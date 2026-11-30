@@ -1,0 +1,585 @@
+# Yaad — Product & Technical Specification (v1.1)
+
+Android app for one learner: spaced-repetition flashcards (Anki-like) + AI tutor (Claude & Gemini) + voice practice + AI images + reliable backups.
+Single user, no accounts and no server, sideloaded. Built with Claude Code, phase by phase (§10).
+
+**Changes in v1.1 (2026-11-25):**
+- TEF Canada preparation, with NCLC 7+ in each of the four skills as the default goal (§2).
+- TEF practice now covers all four skills, plus a full mock exam, a skills dashboard and the exam date (§7.5).
+- Optional speaking practice for an IRCC-accepted English test (§7.7).
+- Approved decisions P1–P3: build variants and signing (§3, §9); study-core tables first and the new fields (§4).
+- Screenshot tests, the dev setup and backup exclusions (§3); data-model clarifications (§4).
+- Voice tutor modes for TEF EO A/B and English test speaking (§7.1). The daily task can target my weakest skill (§7.6). References for TEF, IRCC, the English tests and Roborazzi (§12).
+- Roadmap updated (§10). Approved decisions P4–P6: the phase placement of the new items, the Phase 1 addition (exam date, practice target) and the 7.5 default target.
+- `minSdk = 33` (§3).
+
+**Changes on 2026-11-29:** English is the app's default language and the **support language** for learning (§2); Persian is optional. Note type fields renamed to match (§5.1). Decks with cards can't be deleted until backups exist (§5.4). Deck introductions and built-in lessons (§5.3, §5.7). I talk with Claude in English; Claude verifies on my phone itself (CLAUDE.md).
+Later the same day: a speech speed setting per language and a 🐢 slow-replay button next to every play button (§5.5); the first lesson now starts each form with its listening card (§5.7).
+
+**Changes on 2026-11-25 (Phase 1):** queue rules in §5.2; two deck presets ("Français", "English"); the day start hour is one app setting; `NoteType.kind` and built-in keys; review history is kept when a card is deleted (§4).
+
+---
+
+## 0. Ask me first (setup questions)
+Before Phase 0, ask me these in one message, with the defaults shown (answered; the answers are kept in the private notes, not in this repository):
+1. My computer's OS (Windows / macOS / Linux).
+2. My phone model and Android version (Settings → About phone). Sets `minSdk` (default 26).
+3. UI language: Persian, English or both (decided 2026-11-29: both, **English first**; Persian from the menu, with full RTL).
+4. Which AI keys I will have: Claude API key (Claude Console) and/or Gemini API key (Google AI Studio). I'll type keys into the app later, never into chat or code.
+5. Monthly AI budget per provider (default: Claude $50, Gemini $10; editable later).
+6. Do I have existing Anki decks to import? (affects the priority of Phase 8)
+7. Which TEF: TEF Canada or TEF IRN (France)? (affects TEF practice content; default TEF Canada)
+8. App ID / name (default name "Yaad", applicationId `com.yaad.app`).
+
+Write the answers into the private progress log (`private/PROGRESS.md`) under "Decisions".
+
+---
+
+## 1. Vision & principles
+- One place to study: flashcards with spaced repetition, an AI tutor I can talk to, and tools that turn my mistakes into cards.
+- Learning first, tool second: every feature must save study time or make practice better. Simple, fast, reliable.
+- Data safety comes before features. Offline-first core.
+- Human in the loop: AI suggests, I approve.
+- Extensible: clean interfaces, so new ideas (new AI providers, practice modes, card types) are easy to add.
+
+---
+
+## 2. Learner profile
+Each user sets their own profile in the app (Settings → Profile); it is injected into AI prompts. The app ships with neutral defaults: no personal profile is in the code or in this repository.
+- Native language, for example Persian or English.
+- **Support language: English by default.** This is the language the learner learns *through*.
+  - Meanings, translations, explanations and feedback are in the support language: on cards, in built-in lessons, from the AI, in tutor debriefs and in TEF practice.
+  - **Persian is optional:** a setting "Also explain in Persian" (default off; Settings → Profile), plus an optional Persian meaning field on word cards (§5.1). When the setting is on, AI explanations add a short Persian line after the English one.
+  - The app's own screens are a separate choice: English by default, Persian from the menu (§3).
+- **French:** current level (CEFR), time per day, and a goal.
+  - Default goal: **TEF Canada** with **at least NCLC 7 in each of the four skills, separately**: listening (CO), reading (CE), writing (EE) and speaking (EO). IRCC requires the minimum in each of the 4 abilities, so a high score in one skill can't make up for a low one.
+  - **Practice target (safety margin):** mock tests and the dashboard aim a little above the minimum.
+    - Default: estimated level 7.5 in every skill, configurable 7.0 / 7.5 / 8.0.
+    - 7.5 is the app's own decimal scale for estimates, meaning "comfortably inside NCLC 7, not at its lower edge". Official NCLC levels are whole numbers (1–12).
+  - **Exam date:** optional; once set, the app shows a countdown (§7.5.7).
+- **English:** current level, time per day, and a goal. Default goal: **fluent speaking**.
+  - Optional: speaking practice for one IRCC-accepted English test, CELPIP-General, IELTS General Training or PTE Core (§7.7), chosen in Settings (default: none).
+- Known difficulties are added to prompts by native language. For Persian speakers learning French: front rounded vowels /y ø œ/, nasal vowels, liaison/enchaînement, spelling↔sound rules, grammatical gender and articles (Persian has neither), verb conjugation (passé composé vs imparfait, subjonctif), listening to fast connected speech.
+- The profile also stores:
+  - estimated level per skill: French CO/CE/EE/EO from practice and mock tests (§7.5.6), English speaking;
+  - a recurring-errors summary (maintained from the Error Log);
+  - interests (for conversation topics);
+  - the exam date and the chosen English test.
+
+**Express Entry language facts** (background for the TEF Canada and English-test features). From canada.ca, checked 2026-11-25. For planning only: re-check them before relying on them. The app shows them with their source link and "checked on" date, never as advice.
+- Federal Skilled Worker: the first official language needs CLB/NCLC 7 in all four abilities. The second official language gives points from CLB/NCLC 5.
+- NCLC 7+ in all four French abilities is the minimum for the **French-language proficiency** category draws. It also gives **additional CRS points**: +25, or +50 if English is CLB 5+ in all four abilities.
+- Test results must be less than 2 years old, both when the Express Entry profile is created and when the permanent residence application is submitted.
+- In the Express Entry profile, TEF Canada results are entered as the **"Équivalence ancien score"** values from IRCC's TEF table, not the "Score / 699" values (§7.5).
+
+---
+
+## 3. Tech stack & architecture
+- Kotlin (latest stable), Jetpack Compose + Material 3, single Activity, Navigation Compose.
+- DI: Hilt. Async: coroutines + Flow.
+- DB: Room with KSP, `exportSchema = true`, schemas committed, migration tests.
+- Settings: DataStore. Secrets: Android Keystore (AES-GCM); encrypted values stored in DataStore.
+- Background jobs: WorkManager (backups, image-generation queue, AI batch jobs).
+- Networking: OkHttp + kotlinx.serialization; SSE streaming for chat. No Firebase by default.
+- Images: Coil. Camera/gallery through the Activity Result APIs (TakePicture, PickVisualMedia).
+- Audio: MediaRecorder/AudioRecord for recording, Media3 or MediaPlayer for playback, Android TextToSpeech, Android SpeechRecognizer (on-device when available).
+- Card rendering: WebView (androidx.webkit + WebViewAssetLoader) with HTML/CSS templates (§5.1).
+- Modules: `:srs` (pure Kotlin JVM library: FSRS engine and queue logic, no Android) and `:app`.
+- Packages in `:app`: `data/` (db, dao, entities, repositories), `ai/` (providers, prompts, usage, inbox), `media/` (images, audio, tts, stt), `review/`, `tutor/`, `backup/`, `interop/` (import/export), `ui/` (theme, components, screens), `settings/`.
+- Key interfaces (so features are swappable):
+  - `LlmProvider`: `streamChat(messages, options): Flow<ChatEvent>`, `completeJson(prompt, schema, options): JsonObject`, optional capability `transcribe(audio)`.
+  - `ImageGenProvider`: `generate(prompt, options): ImageResult`.
+  - `SpeechToText`: Android implementation first, provider-based later.
+  - `TtsEngine`: Android implementation first.
+  - `RealtimeVoiceSession`: later (Gemini Live, Phase 8).
+  - `Importer` / `Exporter`: CSV and JSON first, APKG later.
+  - `Scheduler` (in `:srs`): FSRS-6 now; a newer FSRS version can be added later.
+- Feature flags (Settings → Experimental) for new or unstable features.
+- UI in English (default) and Persian, with full RTL support for Persian. Text direction is set per card field (French/English LTR, Persian RTL, or automatic). Names I typed myself (decks, presets) keep their own direction in both interfaces.
+- **`minSdk = 33`** (Android 13), the Android version of the development phone. The app uses Android 13 features directly (e.g. the built-in per-app language), with no code paths for older versions.
+- **Build variants** (decision P1):
+  - `release`: the real app I use every day (`com.yaad.app`, "Yaad"), signed with my personal keystore (§9).
+  - `debug`: the dev app (`com.yaad.app.dev`, "Yaad Dev"). It installs side by side, so experiments never touch real data.
+- **Tests:**
+  - JUnit unit tests, FSRS parity tests (§5.2) and Room migration tests (CLAUDE.md rule 1: never lose my data).
+  - **Screenshot tests** with Roborazzi (on Robolectric, runs on the computer without an emulator).
+    - Every screen is captured in en and fa × light and dark. Reference images are committed.
+    - After every UI change, Claude records the images again and looks at them.
+    - To verify in Phase 0: that fa/RTL is picked up through Robolectric qualifiers (e.g. `+fa`). If Compose doesn't pick it up, the test sets `LocalLayoutDirection` explicitly.
+  - WebView card content does not render in host tests (confirmed in Phase 1: a card is an empty area there). Cards are checked on the emulator and the phone, with the sample cards of the dev app (`CardSampleActivity`).
+- **Dev setup:**
+  - The build runs in WSL2 (Ubuntu).
+  - The emulator runs on Windows (Android Studio); `scripts/run.sh` reaches it with Windows `adb.exe`, converting the APK path with `wslpath -w`.
+  - The phone is plugged into Windows by USB and reached with Windows `adb.exe`. Wireless debugging with the WSL `adb` also works, as a fallback.
+- **Platform backup off; secrets separate:**
+  - The app's own zip backups (§9) are the backup mechanism.
+  - Android Auto Backup and device-to-device transfer are off: `android:allowBackup="false"`, plus `dataExtractionRules` that exclude everything.
+  - Secrets (API keys) live in their own DataStore file, apart from normal settings. If a key can't be decrypted (e.g. the Keystore key is gone), the app treats it as not set and asks me to type it again, without crashing.
+
+---
+
+## 4. Data model (Room)
+Phase 1 creates only the study-core tables: Deck, DeckConfig, NoteType, Note, NoteVersion, Card, ReviewLog and Media.
+The other tables are added in their own phases, each through a Migration with a migration test (decision P2).
+- `Deck(id, name /* hierarchy with "::", e.g. "Français::Vocab" */, language fr|en|other, configId, description, createdAt)`. `language` is used for per-language stats, the default TTS/STT language and AI prompts.
+- `DeckConfig(id, name, newPerDay=15, reviewsPerDay=200, desiredRetention=0.90, learningSteps=[1m,10m], relearningSteps=[10m], maxIntervalDays=36500, fuzz=true, burySiblings=true, leechThreshold=8, leechSuspend=false, newCardOrder added|random = added, fsrsParams?)`.
+  - A deck config is a named **preset** that one or more decks use. `leechSuspend` and `newCardOrder` hold the per-preset options from §5.2.
+  - **Two presets come with the app,** each with a starter deck of the same name:
+    - "Français": 15 new cards per day, in the order they were added, so that frequent words come first.
+    - "English": 5 new cards per day.
+  - Every value of a preset, including the 15 and the 5, can be changed in the app (deck options, §5.4).
+  - When "today" begins (`dayStartHour`, default 4:00) is **one app setting**, not part of a preset: daily limits, streaks and statistics are counted for the whole app.
+- `NoteType(id, name, fields: List<FieldDef(name, dir ltr|rtl, kind text|image|audio)>, templates: List<CardTemplate(ord, name, front, back, enabled)>, css, kind standard|cloze, builtInKey?, builtInVersion)`. A disabled template creates no cards; this is how "Word → Meaning" is off by default (§5.1).
+  - `kind` says how cards are made: one per enabled template, or one per cloze number. `builtInKey` marks a built-in type; the app can update a built-in type when a newer `builtInVersion` ships. Built-in types are read-only: I duplicate one to change it (§5.1).
+- `Note(id, guid /* stable, random, unique */, noteTypeId, fieldsJson, tags, source manual|ai|import, createdAt, updatedAt)`
+- `NoteVersion(id, noteId, fieldsJson, changedBy user|ai|import, at)`: history for undo.
+- `Card(id, noteId, ord, deckId, state new|learning|review|relearning, step, due, stability, difficulty, lastReview, reps, lapses, suspended, buriedUntil, flag)`
+- `ReviewLog(id, cardId?, rating 1–4, reviewedAt, durationMs, stateBefore, stabilityAfter, difficultyAfter, scheduledDays)` The history stays when a card is deleted (`cardId` becomes empty), so statistics and the streak don't change afterwards.
+- `Media(id, fileName, sha256, mime, width, height, origin camera|gallery|ai|import|tts|recording, aiModel?, aiPrompt?, createdAt)`
+- `ChatThread(id, title, contextType card|deck|general, contextId?, provider, createdAt)` and `ChatMessage(id, threadId, role, content, provider, model, tokensIn, tokensOut, createdAt)`
+- `TutorSession(id, language, mode, provider, startedAt, endedAt, debriefJson?, metricsJson?)` and `TutorTurn(id, sessionId, speaker, text, audioFile?, startedAt, durationMs)`
+- `ErrorEntry(id, language, original, corrected, explanation /* in the support language */, category gender|article|conjugation|tense|agreement|preposition|word-choice|word-order|pronunciation|style|other, severity, sessionId?, status pending|accepted|dismissed, noteId?, createdAt)`
+- `AiSuggestion(id, kind newNote|editNote|tag|image|deckMove, payloadJson, reason, sourceType, sourceId, status pending|accepted|rejected|edited, createdAt, decidedAt)`
+- `UsageRecord(id, provider, model, feature, tokensIn, tokensOut, images, audioSeconds, estCostUsd, at)`
+- Practice and exam tables (from Phase 5, §7.5 and §7.7). This is a sketch; it is finalized in that phase:
+  - `Exercise(id, skill co|ce|ee|eo|en_speaking, format, source ai|imported|pasted, level, contentJson, mediaId?, createdAt)`
+  - `ExerciseAttempt(id, exerciseId, mode practice|exam|mock, mockId?, startedAt, durationMs, answersJson, rawScore?, estLevel?, feedbackJson?)`
+  - `MockExam(id, startedAt, endedAt, resultsJson)`
+  - `SkillEstimate(id, skill, estLevel, basis practice|mock|official, at)`
+  - `NclcBand(id, test co|ce|ee|eo, nclc, minScore, maxScore, sourceUrl, sourceDate)`: the editable IRCC table (§7.5), seeded from SPEC.
+- `PromptOverride(name /* PK, e.g. "tutor_system" */, baseVersion, content, updatedAt)`, added in Phase 3 (§6.3).
+  - Deleting the row = "reset to default".
+  - `baseVersion` lets the app warn when the default prompt in `assets/prompts/` is newer than my override.
+- The user-editable tables above are app data, so they go into backups. Secrets never do.
+
+---
+
+## 5. Study core
+
+### 5.1 Note types & templates
+- Template syntax (Anki-compatible subset): `{{Field}}`, `{{FrontSide}}`, `{{#Field}}…{{/Field}}`, `{{^Field}}…{{/Field}}`, `{{cloze:Text}}` with `{{c1::answer::hint}}`, `{{tts fr_FR:Field}}` (play button using Android TTS; `{{tts:Field}}` reads in the language of the card's deck, and cloze marks are never read aloud), `{{type:Field}}` (optional), `[sound:file]`, `<img src="file">`.
+- Rendering: sanitized HTML in a WebView. Local files only (WebViewAssetLoader); block all network requests. JavaScript is off, also for built-in templates: play buttons are `yaad://` links that the app handles itself, and the answer is revealed by loading the back side.
+- Built-in note types (I can duplicate them and edit templates/CSS in-app with a live preview):
+  1. **Basic** (Front, Back) and **Basic + reverse**.
+  2. **French Word (picture)**. Fields: Word (with article, e.g. "la pomme"), Gender (m/f/–), Meaning (English), MeaningFa (optional Persian meaning), Picture, MyPhoto, Audio, Sentence, SentenceMeaning (English), IPA, Notes. Cards:
+     - (a) *Picture → Word*: I say the word **with its article** aloud. The back shows the word colored by gender (blue = masculine, red = feminine; configurable), audio and sentence.
+     - (b) *Audio → Meaning* (listening: audio autoplays, no text on the front).
+     - (c) *Word → Meaning* (recognition; disabled by default).
+     - If MyPhoto is filled, it is shown instead of Picture.
+     - A note without any picture still gets card (a): the English meaning is the prompt (the Persian one only if there is no English one), and the back doesn't repeat it. This is how verb forms and other words without a picture are practised ("we have" → I say "nous avons"). A note without a recording still gets card (b): the phone reads the word aloud (TTS).
+     - The Persian meaning, when filled, is shown small under the English one.
+     - A card is only made when its front has something to show for that note.
+  3. **Minimal Pair**. Fields: WordA, MeaningA, PictureA, AudioA, WordB, MeaningB, PictureB, AudioB, Note. Two cards: the front plays A (or B) and shows both options: their pictures if there are any, and always the two written words; I pick one; the back reveals the answer with its meaning. Trains pairs like rue/roue, vin/vent, tu/tout, ils sont/ils ont.
+  4. **Phrase (production)**. Fields: Situation (in the support language), Phrase, Example, Audio, Notes. Card: Situation → I say the Phrase aloud. This is the main type for English speaking chunks.
+  5. **Cloze**. Fields: Text, Meaning (English translation, shown with the question so it says which word is wanted), Extra, Audio. Without a recording the back reads the full sentence aloud (TTS).
+  6. **Error Fix**. Fields: Intended (what I wanted to say, in the support language), Correct, MyAttempt, Explanation (English by default), Category. Card: Intended → I produce Correct. The back shows Correct with a read-aloud button, then MyAttempt (small, struck through) and the explanation.
+- Every new note gets a stable random `guid`, never derived from field contents.
+
+### 5.2 Scheduler (`:srs`)
+- FSRS-6, ported from **py-fsrs** (MIT). Keep its license in `THIRD_PARTY_NOTICES.md`.
+- Ratings Again/Hard/Good/Easy, learning and relearning steps, desired retention per deck config, maximum interval, fuzzing, default parameters from py-fsrs.
+- **Parity tests:** generate golden test vectors with py-fsrs (`pip install fsrs` on my computer), commit them as JSON, and assert that the Kotlin port matches them (intervals, stability, difficulty within a small tolerance) for many random review sequences.
+- Queue: learning cards due now → reviews due → new cards (daily limit; added order or random, per config). Bury siblings. Leech detection (tag "leech", optional suspend).
+  - A **study day** starts at `dayStartHour` (4:00) in my time zone, not at midnight.
+  - A review card is due on a day, not at a minute: every review card due before the study day ends can be studied from the start of that day.
+  - When only learning cards are left and the next one is due within 20 minutes, it is shown early. Otherwise the app says when to come back.
+  - The new-card limit and the review limit are counted separately. Learning cards are never limited.
+  - Bury siblings: a note shows at most one of its new or review cards per day. Answering a card hides those siblings until the next study day. Cards in learning steps are not hidden.
+  - Leech: a card becomes a leech at its 8th lapse (`leechThreshold`), and is reported again after every 4 more.
+  - The interval on a rating button is exactly the one that is applied, including fuzz.
+- Undo last answer. Show the next interval on each rating button.
+- Later (Phase 8): parameter optimization. Export ReviewLog, run the py-fsrs Optimizer on my computer, import the parameters.
+
+### 5.3 Review screen
+- Front → tap "Show answer" → back + 4 rating buttons with intervals.
+- Toolbar: undo, edit note, flag, suspend, bury, **Ask AI** (§6.4), **Speak** (§7.2).
+- Audio autoplay (setting). Session progress (due/new left). Daily goal and streak.
+- **Deck introduction:** a deck's description is shown like a card (same renderer, sanitized HTML) on its own screen before studying, with a "Start studying" button. Two marks make play buttons: `[tts fr_FR:nous avons]` (read aloud) and `[sound:file.mp3]`. Lesson decks (§5.7) explain their topic there. A deck without a description starts studying at once.
+- If the phone has no voice for the deck's language, the introduction and the review screen say so and offer a button to the phone's voice settings (§5.5).
+
+### 5.4 Browse & edit
+- Search by text, deck, tag, state, flag, "added today", "has no picture". Sorting. Multi-select bulk actions: move, tag, suspend, delete (with confirmation), generate images (§6.7), generate TTS audio, send to AI for improvement (→ Inbox).
+- Deleting a deck: **until backups exist (Phase 2) only a deck without cards can be deleted**; a deck with cards (its own or in sub-decks) says how many it holds and that they must be moved or deleted first. After Phase 2, delete-with-confirmation comes back (the confirmation states what goes with the deck).
+- Deck options: choose the preset when creating a deck, and edit its values later (new cards per day, reviews per day, order of new cards, steps, desired retention, …). If several decks share the preset, the screen says so.
+- Note editor: fields by type; image from camera / gallery / AI / remove; audio by recording / TTS / remove; card preview; version history with restore.
+
+### 5.5 Media
+- Images stored as WebP, longest side ≤ 1024 px (configurable), deduplicated by sha256, in app-private `media/`.
+- Unused-media cleanup tool (with confirmation).
+- TTS uses the engines installed on the phone. For each language the app takes the first engine that has an installed voice (the phone's default engine first), so French works as soon as any engine has a French voice.
+- TTS: check that voice data exists for fr-FR / en-US / en-GB. If it's missing, guide me to install it (`TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA`). The voice is configurable (task 1.16).
+- **Speech speed** (Settings → Speech speed): one value for French and one for English, a slider from 0.5× to 1.5× in steps of 0.1×, defaults **0.85× for French** and **1.0× for English**, each with a "Play sample" button. Any other language is read at 1.0×. It applies to everything the app reads aloud: cards, lesson introductions, and later the tutor.
+  - The app always sets the speed and a normal pitch itself. The phone's own text-to-speech speed and pitch are never used (on my phone they were 3.05× and 2.12×, which made the first lesson far too fast).
+- **Slow replay:** next to every ▶ there is a 🐢 button that reads at 0.6× (or at the normal speed, if that is even slower). The review screen also has one in its top bar, next to "Play the audio again". Recorded audio files get the same button with task 1.11.
+
+### 5.6 Stats (simple v1)
+Reviews per day, true retention (last 30 days), due forecast (next 14 days), streak, study time, cards by state. Per language and deck.
+
+### 5.7 Built-in lessons
+- A lesson that comes with the app is a deck with an introduction (§5.3) and ready-made notes. It is added to my decks once, at app start; a lesson I change or delete is never brought back or overwritten. Its notes carry fixed guids and the tag `lesson-<key>`, so they are never added twice and can be found again (for example to move them into the real app by export and import, Phase 2).
+- All lesson text is in the support language (§2). French content is checked by hand (spelling, accents, IPA, liaison) before it ships; audio is TTS (fr-FR).
+- First lesson: **"Français::Grammaire::01 être & avoir (présent)"**.
+  - Introduction: what the two verbs mean, both conjugation tables (je/j', tu, il, elle, on, nous, vous, ils, elles) with IPA, English meaning and a play button per form, and seven points: elision (j'ai); liaison (nous‿avons, vous‿avez, vous‿êtes, ils‿ont, elles‿ont, on‿a, on‿est; ‿ is never written; pronoun + verb liaison is always made); enchaînement (il est [i.lɛ], elle a [ɛ.la]); ils sont /s/ vs ils‿ont /z/; the /y/ of *tu* vs the /u/ of *tout*; *on* = "we" in everyday speech; avoir where English says "to be" (age, physical states and some feelings: faim, soif, froid, chaud, peur), with a warning against *je suis chaud / froid*.
+  - 18 forms as French Word notes: a production card (English cue → I say the French) and a listening card (audio → meaning) each.
+  - 18 gap sentences (Cloze) with English translations and audio, so that every form appears in a sentence; notes on the missing article before a job, and on the liaisons in *deux‿enfants* and *elles‿ont vingt‿ans*. 2 Minimal Pair notes (ils sont / ils ont, elles sont / elles ont) without pictures.
+  - New cards come in lesson order: être, its sentences, avoir, its sentences. For each form the **listening card comes first** and the production card a day later (one card per note a day), so I hear a form before I have to say it. Each sont/ont pair comes right after the second of its two forms (ils ont, elles ont).
+- A lesson has a version. A newer version (coming with an app update):
+  - adds the notes that are new in it, never ones I deleted (if I deleted the whole lesson, it stays deleted);
+  - updates the notes I haven't edited myself; their old content stays in the note's history;
+  - replaces the introduction only while it is still the one the app wrote;
+  - puts the cards I haven't studied yet in the lesson's order.
+  It never deletes anything, and studied cards keep their schedule.
+- French text in lessons has a non-breaking space before ? and !, so they never wrap onto a new line.
+- The full content of every lesson is exported to `docs/lessons/` (a test keeps it in step), so a second reviewer can check the French.
+- Later lessons follow the same shape. AI-written lessons (Phase 3+) go through the AI Inbox like any other AI content (§6.6).
+
+---
+
+## 6. AI features
+
+### 6.1 Providers & settings
+- Providers: **Claude** (Anthropic Messages API) and **Gemini** (Gemini API `generateContent`; prefer stable APIs over beta ones). Docs in §12.
+- Settings → AI: API key per provider (masked, with "Test connection"), model per feature, provider per feature, monthly budget, editable price table (used only for estimates).
+- Default models at time of writing (Nov 2026). **Verify them in the docs and keep them configurable:**
+  - Claude: chat and tutor `claude-sonnet-5-5`; quick/cheap tasks (live corrections, JSON extraction) `claude-haiku-5-5`; optional deep analysis `claude-opus-5-5`.
+  - Gemini: the current Flash text model for chat and transcription. Images: the cheapest current "Nano Banana" image model (e.g. `gemini-3.1-flash-lite-image`). Realtime voice (Phase 8): the current native-audio Live model.
+- At time of writing the Claude API doesn't accept audio input (verify). Voice with Claude always goes STT → text → Claude → TTS.
+- Default provider per feature: Ask AI, Tutor, Debrief/error extraction and Card generation → Claude. Images, transcription of long recordings (optional) and realtime voice → Gemini.
+
+### 6.2 Reliability & cost
+- Timeouts, retries with backoff on 429/5xx, clear error messages in the app's language, a cancel button.
+- On failure, offer to retry with the other provider.
+- Structured outputs: request JSON that follows a schema (Claude: tool use / structured outputs, per current docs; Gemini: response schema). Validate it; retry once on invalid JSON; never apply invalid data.
+- A UsageRecord for every call (token counts from the API response). Budget: warn at 80 %, block at 100 % (override with confirmation). Bulk operations show the item count and estimated cost before running.
+
+### 6.3 Prompt templates
+- Stored as files in `assets/prompts/` (e.g. `tutor_system.md`, `debrief.md`, `card_generation.md`, `ask_ai.md`, `image_prompt.md`), with variables like `{{learner_profile}}`, `{{language}}`, `{{level}}`, `{{recurring_errors}}`, `{{card_fields}}`.
+- Settings → Advanced → Prompts: view, edit, reset to default (my overrides are saved in the DB). Each template has a version number.
+- All prompts follow the pedagogy rules in §8.
+
+- Every prompt gets the learner profile (§2), including the **support language** (English) and whether Persian explanations are wanted. No prompt hardcodes a language for explanations.
+
+### 6.4 Ask AI (chat)
+- From any card (context = note fields + deck + profile) or as a general chat. Provider switch in the chat header. Streaming. Markdown rendering, with RTL/LTR handled per paragraph.
+- Quick actions: "Explain this", "More examples", "Compare with English" (and with Persian when "Also explain in Persian" is on), "Make a memory hook", "Is my sentence correct?".
+- "Save to card" appends the selected answer to the note's Notes field (through the Inbox if that setting is on).
+- Threads are saved; long threads are summarized to stay within the context window.
+
+### 6.5 Card generation
+- Sources: pasted text, a photo of a textbook page (vision), a word list, a chat answer, a tutor debrief, the Error Log, unknown words from TEF practice (§7.5).
+- The AI returns notes for a chosen note type: French nouns always with article and gender, English meaning (plus a Persian meaning when "Also explain in Persian" is on), one example sentence with its English translation at my level, optional IPA, uncertain items flagged.
+- Dedupe against existing notes (normalized word/phrase per note type). Results go to the Inbox.
+
+### 6.6 AI Inbox (human in the loop)
+- Pending suggestions grouped by source, each with a preview/diff. Actions: accept, edit then accept, reject; bulk accept/reject.
+- Settings: auto-accept per kind (off by default for every kind).
+- Accepted edits create NoteVersion entries (undoable). The AI can never delete, and never overwrites MyPhoto.
+
+### 6.7 AI images (Gemini)
+- Per note ("Generate image") or in bulk for selected notes (with cost confirmation). Runs as a WorkManager queue with progress and retry.
+- The prompt is built from Word + Meaning + an optional memory hook + a style preset ("simple flat illustration", "photo-realistic", "cartoon", custom). Rules: one clear subject, plain background, the same style across a deck, **no text, letters or numbers in the image**, culturally neutral, family-friendly.
+- For abstract words, tell me that pictures work best for concrete words, and suggest a memory-hook scene or an example sentence instead.
+- Keep up to 3 alternatives per note; I choose one. Store the model and prompt in Media.
+
+---
+
+## 7. Voice & speaking practice
+
+### 7.1 Voice tutor (v1 pipeline, works with Claude or Gemini)
+- Mic button (push-to-talk, or tap to start with end-of-speech detection) → Android SpeechRecognizer (fr-FR / en-US / en-GB, on-device preferred) with partial results → the transcript is shown and I can edit it before sending → LLM reply (streamed) → TTS speaks it. Fallback: type instead of speaking.
+- Optionally save my audio for each turn (setting, default on) for playback and metrics.
+- Modes: Free talk (topics from my interests) · Role-plays (café, renting an apartment, doctor, phone call, job interview, work meeting) · TEF EO Sections A and B (§7.5.3) · English interview/meeting · English test speaking (optional, §7.7) · 4/3/2 drill (§7.3) · Shadowing (§7.3).
+- **Live corrections panel** (default on, silent): after each of my turns, a cheap model checks that turn and shows up to 2 corrections in a collapsible panel. The tutor does not interrupt the conversation by voice (setting "Interrupt to correct": off / gentle / always; default off).
+- "Gentle" mode: once per major error, the tutor asks me to try again before giving the correct form.
+- End of session → **Debrief** (structured JSON):
+  - errors {original, corrected, explanation, category, severity}; the explanation is in the support language (§2)
+  - more natural phrasings {mine, better}
+  - vocabulary gaps (words I said in English or Persian instead, or avoided)
+  - 3 strengths and 3 focus points for next time
+  - estimated level indicators, always labelled "estimate"
+- Debrief → ErrorEntry (pending) → I review → accepted items become suggested cards (Error Fix / Phrase / Cloze / French Word) in the Inbox, with one-tap "accept all".
+- Accepted errors update the recurring-errors summary in my profile, which is fed into future prompts.
+- **Known limitation (show it in Help):** speech recognition tends to output the most likely *correct* sentence, so some grammar and pronunciation mistakes never appear in the transcript. Pronunciation scoring is not reliable; use a human tutor for that.
+
+### 7.2 Speak-the-answer (review)
+- On production cards (Picture → Word, Phrase, Error Fix): tap the mic → STT → compare with the expected answer (normalize case, punctuation and apostrophes; accents strict or lenient per setting) → show a match or the differences. Advisory only; I still choose the rating.
+
+### 7.3 Fluency drills
+- **4/3/2:** pick a topic → speak for 4 min, then 3 min, then 2 min on the same topic (timers and beeps). Each round is recorded. Long recordings are transcribed after recording (a provider that accepts audio, e.g. Gemini, or chunked on-device STT).
+- Approximate metrics per round: words per minute, pauses > 0.5 s (energy-based detection), mean length of run, self-corrections (from the transcript). Chart over weeks. Monthly benchmark: same topic, 2 minutes.
+- **Shadowing:** sentence list (from my cards, or generated at my level) → play TTS/native audio → I repeat → transcript compared → next sentence. Speed control.
+
+### 7.4 Pronunciation help (light)
+- Minimal Pair cards (§5.1) and shadowing (§7.3). No automatic pronunciation score in v1.
+
+### 7.5 TEF Canada practice (unofficial)
+Default goal: NCLC 7+ in every skill, with the practice target from §2. The practice copies the real exam format. **Every score is an "unofficial estimate"**, and the app labels it that way everywhere.
+
+**Rules for exam facts**
+- Never invent official rules.
+- Every format or score fact shown in the app carries its source link and a "checked on" date.
+- **Before implementing each part, re-check the official site** (Le français des affaires: lefrancaisdesaffaires.fr; IRCC: canada.ca).
+- Exam: TEF Canada only. TEF IRN is out of scope.
+
+**Reference: current exam format.** Official site, checked 2026-11-25. The latest format change found took effect on 11 Dec 2023: fewer CO/CE questions, same durations.
+
+| Test | Format | Time |
+|---|---|---|
+| CO: listening (compréhension de l'oral) | 40 MCQ, 4 options, one correct. **Each audio plays only once**; it starts automatically after a few seconds to read the questions. Answer as you go; **no going back**. | 40 min |
+| CE: reading (compréhension de l'écrit) | 40 MCQ, 4 options, one correct. Free navigation between questions. | 60 min |
+| EE: writing (expression écrite) | Section A, 25 min: continue an article (≥ 80 words). Section B, 35 min: express and justify a point of view (≥ 200 words). Typed on a computer (virtual keyboard for accents). | 60 min |
+| EO: speaking (expression orale) | Face to face with an examiner, recorded. Section A, 5 min: obtain information. Section B, 10 min: present arguments to convince. | 15 min |
+
+- All four tests are taken on the same day.
+- No notes or scrap paper are allowed in CO, CE or EO.
+- CO/CE are marked automatically. EE/EO are each assessed by two assessors.
+- Results give a score per test (0–699), a CEFR level and an NCLC level.
+- **Validity:**
+  - The TEF site: 2 years from the certificate's issue date.
+  - IRCC: results must be less than 2 years old when the Express Entry profile is created and when the PR application is submitted. Its FSW page counts the 2 years from the **test date**.
+  - The app uses the stricter rule, the test date, for any expiry date.
+
+**IRCC NCLC table** for TEF Canada, from the Express Entry language-testing page (page date 2026-10-16), "Équivalence ancien score" column. The app keeps it as an editable reference table, with its source and date. It is used to convert my **real** results; practice estimates don't produce TEF scores.
+
+| NCLC | EO (speaking) | CO (listening) | CE (reading) | EE (writing) |
+|---|---|---|---|---|
+| 10 | 393–450 | 316–360 | 263–300 | 393–450 |
+| 9 | 371–392 | 298–315 | 248–262 | 371–392 |
+| 8 | 349–370 | 280–297 | 233–247 | 349–370 |
+| **7** | **310–348** | **249–279** | **207–232** | **310–348** |
+| 6 | 271–309 | 217–248 | 181–206 | 271–309 |
+| 5 | 226–270 | 181–216 | 151–180 | 226–270 |
+| 4 | 181–225 | 145–180 | 121–150 | 181–225 |
+
+#### 7.5.1 Listening (CO)
+- **Exam mode:** like the real test.
+  - Official: each audio plays **once**, with no replay. Its questions show for a few seconds before the audio starts automatically, and they stay visible.
+  - Official: I answer the 4-option MCQs as I go, with no going back. A timer runs.
+  - App rule (not stated officially): the audio can't be paused in exam mode.
+- **Practice mode:**
+  - Replay is allowed.
+  - After I answer, I see the transcript and a short explanation in the support language (English).
+  - Unknown words become suggested cards in the Inbox.
+- **Sources:**
+  1. **AI-written texts at my level**, played with Android TTS, with different voices per speaker where available. Formats: dialogues, announcements, voicemails, radio or news style, interviews.
+     - **Speed rises gradually:** it goes up when my recent accuracy is high (default ≥ 80 % over the last 10 items) and down when accuracy drops. The start speed, step and range are configurable.
+     - Difficulty also rises toward B2 as my level estimate grows.
+  2. **My own audio + its transcript** (podcast, news clip). I import them, and the AI writes TEF-style questions from the transcript. The audio plays as recorded.
+- TTS sounds cleaner than real recordings, so source 2 matters for real exam conditions. The Help screen says so.
+
+#### 7.5.2 Reading (CE)
+- **Text types:** ads, notices and signs, forms, emails and letters, news articles, opinion texts.
+  - This list is *unverified*: it comes from common prep material, not from the official site. **Before Phase 5, check the real CE document types** on the official site or its sample tests, and replace this list with a sourced one and its check date.
+  - Difficulty rises from my level toward B2/C1.
+  - Or I paste or photograph my own text, and the AI writes the questions.
+- **Exam mode:**
+  - 4-option MCQ with a timer. The default time budget matches the real test: 60 min for 40 questions, 1.5 min per question.
+  - Free navigation, as in the real test.
+- **Practice mode:**
+  - A short explanation in the support language (English) after each answer.
+  - Unknown words become suggested cards in the Inbox.
+
+#### 7.5.3 Speaking (EO), in the voice tutor (§7.1)
+Official format: two role-plays with an examiner. Section A, 5 min: obtain information. Section B, 10 min: present arguments to convince. The scenario details below are app practice choices; check them against the official sample tests before implementing.
+- **Section A (5-minute timer):**
+  - The AI shows an ad or notice (job, rental, course…).
+  - I ask questions with "vous" to get information (target: about 10, configurable). The AI answers briefly, as the advertiser.
+- **Section B (10-minute timer):**
+  - The AI shows an ad or situation and plays someone who doubts it (e.g. a friend).
+  - I have to convince them, and the AI pushes back on every argument.
+- **Feedback:** see "Feedback for EE and EO" under §7.5.4. It is built in Phase 6 for EO and extended to EE in Phase 7.
+
+#### 7.5.4 Writing (EE)
+- **Section A (25 min, ≥ 80 words):** continue an article. Practice prompt (app choice): the AI writes the start of a short article, e.g. a fait divers.
+- **Section B (35 min, ≥ 200 words):** express and justify a point of view. Practice prompt (app choice): e.g. a letter or forum post reacting to a statement.
+- Before writing the prompt templates, check the real EE genres against the official sample tests.
+- Word counter, timer and accent input help.
+
+**Feedback for EE and EO**
+- Rubric criteria: task fulfilment, coherence and cohesion, lexical range, grammatical accuracy; for EO also fluency and interaction. Before implementing, align them with the official assessment criteria.
+- Output: an estimated level per section ("unofficial estimate") and the 3–5 most important errors (pedagogy rules, §8).
+- The errors go to the Error Log (§7.1).
+
+#### 7.5.5 Full mock exam
+- **Format:** all four tests with the **official TEF Canada timing** (today: CO 40 min, CE 60 min, EE 60 min, EO 15 min). Before implementing, check the official site for the timings and the order of the tests.
+- **Exam conditions:**
+  - audio plays once (official), with no pause (app rule);
+  - no hints and no explanations until the end;
+  - no going back in CO.
+- I can also take one test alone under exam conditions.
+- **Result:**
+  - an estimated NCLC per skill, compared with the NCLC 7 line and my practice target;
+  - saved for the dashboard;
+  - weak points become suggested practice.
+
+#### 7.5.6 Skills dashboard
+- Estimated NCLC for CO, CE, EE and EO, with a line at **NCLC 7** (the default goal: the Express Entry minimum for the FSW first official language and the French-language category, §2) and a line at **the practice target** (§2).
+- Shows the exam-date countdown (§7.5.7) when a date is set.
+- Trend over time. Mock exams weigh more than practice.
+- **The weakest skill is highlighted**, with suggested practice for it (e.g. "CO is lowest: 3 listening sets in exam mode this week").
+- Always labelled **"unofficial estimate"**, with links to the official TEF Canada and IRCC pages.
+- **Estimation method:** written down in the code and in Help.
+  - It is conservative: when unsure, it rounds down.
+  - MCQ skills use accuracy on items of known difficulty; EE/EO use the rubric.
+  - Optionally, I can enter my real TEF results; they are converted with the IRCC table and used to calibrate the estimates.
+
+#### 7.5.7 Exam date & countdown
+- An optional exam date, not set yet.
+- Once it is set, Home and the dashboard show the days left.
+- Reminder: results must be less than 2 years old, both when the Express Entry profile is created and when the PR application is submitted (§2). Any expiry date the app works out counts from the test date, IRCC's stricter rule, and is shown with its source and check date.
+
+### 7.6 Daily task (notification)
+- Optional morning notification with a "task of the day" (e.g. a 4/3/2 topic, a TEF EO Section A ad, or a practice set for my weakest skill) and the number of due cards.
+
+### 7.7 English test speaking practice (optional)
+- The main English goal stays fluent speaking (§2). This mode is extra.
+- It is off by default. In Settings I pick one test: **CELPIP-General**, **IELTS General Training** or **PTE Core**. These are the versions IRCC accepts for Express Entry: IELTS must be General Training and PTE must be Core.
+- **How it works:**
+  - The speaking tasks follow that test's format, with timers for preparation and for speaking.
+  - They run in the voice tutor (§7.1).
+  - Feedback uses the test's public criteria, with an estimated CLB that is always labelled "unofficial estimate".
+- **Format notes** (checked 2026-11-25; verify on the official site before implementing):
+  - *IELTS General Training:* a live examiner, recorded, 11–14 min in 3 parts. Part 1: interview, 4–5 min. Part 2: long turn, 1 min to prepare and up to 2 min to speak. Part 3: discussion, 4–5 min. Criteria: fluency and coherence, lexical resource, grammatical range and accuracy, pronunciation.
+  - *PTE Core:* answers are recorded through the test interface (the microphone opens for each item), and each response can be recorded only once. The page implies a computer-delivered test with no live examiner but doesn't say so. Items include Read Aloud, Repeat Sentence, Describe Image (25 s to prepare, 40 s to answer), Respond to a Situation (20 s to prepare, 40 s to answer) and Answer Short Question (about 10 s).
+  - *CELPIP-General:* computer-delivered, 8 speaking tasks, about 15 min. These details come only from a third-party source and **must be verified on celpip.ca**.
+- **IRCC speaking scores.** From the FSW table on the canada.ca Express Entry "Language test results" page, page date 2026-10-16. The separate equivalency-chart page returned 404.
+
+  | Test | CLB 7 | CLB 9 | CLB 10+ |
+  |---|---|---|---|
+  | CELPIP | 7 | 9 | 10+ |
+  | IELTS | 6.0 | 7.0 | 7.5–9.0 |
+  | PTE Core | 68–75 | 84–88 | 89+ |
+
+  The Federal Skilled Trades and CEC tables stop at "CLB 9 and above" (CELPIP 9+). The IELTS and PTE Core values are the same in all three programs.
+
+- Note: the extra French CRS points rise from +25 to +50 only if English is CLB 5+ in **all four** abilities (§2). This mode trains only speaking.
+
+---
+
+## 8. Pedagogy rules for all AI prompts
+1. I produce first. Give hints before answers, and don't write my answers for me. (Unrestricted AI help can raise practice scores but hurt later performance without AI.)
+2. Corrective feedback: prefer prompting me to self-correct over just giving the correct form. Focus on the 3–5 most important errors per session. Short explanations in the support language (English by default; plus a Persian line when "Also explain in Persian" is on), with an example.
+3. Keep the tutor's language about one level above mine, mostly high-frequency words. Short turns in voice mode.
+4. Explicit grammar is welcome when I ask; compare French with English where it helps, and with Persian when that makes a point clearer (Persian has no grammatical gender and no articles, for example).
+5. French nouns always come with their article/gender.
+6. Any score (CEFR, NCLC, CLB, TEF, IELTS, CELPIP, PTE) is an unofficial estimate.
+7. Don't invent facts (exam rules, grammar rules); say so when unsure.
+8. Stay in the target language during conversation unless I switch to English or Persian, or ask for an explanation.
+
+---
+
+## 9. Backup, restore, import/export (data safety)
+- **Backup file:** `yaad-backup-YYYYMMDD-HHmm.zip` containing:
+  - a consistent DB snapshot (WAL checkpoint and copy while writes are paused, or `VACUUM INTO` where the SQLite version supports it)
+  - `media/`
+  - `settings.json` (no API keys)
+  - `manifest.json` (app version, schema version, row counts, SHA-256 of every file)
+- **Manual backup:** "Back up now" writes a backup file to a location I choose with the system file picker (Storage Access Framework): a local folder, a USB stick, or a cloud app's provider.
+- **Automatic backup:** daily (WorkManager) to app storage, plus an optional persisted folder (SAF, `takePersistableUriPermission`). Retention: 7 daily + 4 weekly + 6 monthly (configurable). Also an automatic backup before any schema migration and before any restore.
+- **Restore:** pick a zip → validate the manifest, checksums and schema version → safety backup of the current data → replace → restart. Older backups are migrated forward.
+
+### 9.1 Backup to my own Google Drive (Phase 2; added 2026-11-29)
+**Requirement.** Each user's data is backed up to **their own Google Drive**, so they can move all decks with their full review history to another phone, or restore everything if the phone breaks.
+- "Back up now", automatic daily backups, and "Restore" on a new phone (also offered on first start when a backup is found).
+- A backup holds cards, review history, media and settings, **never API keys**.
+- Each user's data goes only to their own Drive. Nothing goes to the developer or to any other server.
+- This is backup and restore, not live sync. Two-way sync between phones used at the same time is a separate, bigger idea for later.
+
+**Options researched (2026-11-29).**
+- **(a) System file picker (SAF) with a Google Drive location.**
+  - Pros: no Google Cloud setup, no sign-in code, nothing to register; works the same for anyone who builds the app; works with any provider (local folder, USB, Nextcloud, Drive).
+  - Cons: Google Drive's document provider is reported **not to support picking a folder** (`ACTION_OPEN_DOCUMENT_TREE`; a provider needs `FLAG_SUPPORTS_IS_CHILD` for that), so the app can't keep a folder of dated backups there. The fallback is one file chosen once with `ACTION_CREATE_DOCUMENT` and overwritten every day: no history of backups, and a bad backup replaces the last good one. Background writes go through the Drive app, which uploads later; failures are hard to see. Reports are third-party and not recent: **confirm with a test on a device before deciding.**
+- **(b) Google Drive API (REST v3) with Google sign-in and a narrow scope.**
+  - Scopes: `drive.file` (only files the app created; they are visible to the user in a "Yaad backups" folder) or `drive.appdata` (a hidden app folder the user can't see; it is deleted when the user removes the app from Drive). **Both are non-sensitive scopes: Google's app verification is not mandatory**, only an optional "brand verification" to show the app name and logo on the consent screen.
+  - Android side: `AuthorizationClient` from Google Play services (`Identity.getAuthorizationClient(…).authorize(…)` with the Drive scope) returns an access token on the phone; no server and no refresh token stored on the device. Once I have agreed, later calls work silently, so a WorkManager job can back up every day; if consent is needed again, the job stops and the app asks me.
+  - Google Cloud setup, once per signing key: a Google Cloud project, the OAuth consent screen (External, **"In production"**: in "Testing" mode grants expire after 7 days), the Drive API enabled, and an OAuth client of type **Android** with the package name and the **SHA-1 of the signing certificate**. No client secret or API key goes into the app or the repository.
+  - **For people who build from source:** their signing key differs, so they create their own Google Cloud project and Android OAuth client (free, about 15 minutes; steps in the README). A build without one hides the Drive option; manual backups with the file picker always work.
+  - Cons: a dependency on Google Play services (`play-services-auth`, to be approved, CLAUDE.md rule 7); the consent screen shows the developer contact address of the Cloud project; the app needs network access for this feature only.
+- **(c) Android's own backup** (Auto Backup to the Google account) is not used: limited to 25 MB per app (too small with media), restored only when the app is installed, with no "Back up now" or choice of backup, and it is turned off on purpose (§3).
+
+**Proposal: (b) with `drive.file`, next to the file-picker backups.**
+- Visible files in "Yaad backups" on my Drive, which I can download or delete myself, survive removing the app's access, and can be checked outside the app. Dated backup files with the same retention as local backups (7 daily + 4 weekly + 6 monthly).
+- Restore on a new phone: sign in, the app lists the backups it made, I pick one.
+- Uploads only on Wi-Fi by default; a backup is written locally first and then uploaded, so a failed upload never loses data.
+- Optional: encrypt backups with a passphrase I choose (AES-GCM), so Google can't read their content. Losing the passphrase means losing the backup, and the app says so.
+- Before building: test (a) and (b) on a device with a test Google account, and confirm the current Google docs (CLAUDE.md rule 4).
+- **Export:** CSV per deck (fields + tags + guid) and full JSON (all DB data, including review logs, sessions and the error log; settings without API keys; never secrets). **Import:** CSV (map columns; update by guid or first field) and JSON.
+- **Anki interop (Phase 8):** import `.apkg` (notes, note types → templates, media; review history optional, converted to ReviewLog with FSRS states recomputed). Export `.apkg` (legacy schema), so my data can always go back to Anki. Use genanki and the Anki manual as format references.
+- **Signing key:** release builds (the real app, §3) are signed with my own keystore, created in Phase 0.
+  - The keystore and its `keystore.properties` (passwords) live in `~/.yaad-keys/`, outside the repo. `keystore.properties` is also gitignored.
+  - Explain how I back up the keystore and its passwords. Without them, updates can't be installed over the existing app.
+  - The dev app (`com.yaad.app.dev`) is separate, so testing never risks the real app's data.
+- **Never uninstall without a backup.** Show this warning in Settings → About.
+
+---
+
+## 10. Roadmap
+Each phase ends with an APK on my phone, verified there by Claude, and a short checklist in English of what is left for me to check.
+- **Phase 0 — Setup.**
+  - Check/install the toolchain: SDK command-line tools in WSL, JDK, adb. Android Studio on Windows is only for the emulator.
+  - Create the project (`:app`, `:srs`), version catalog, Hilt, a Compose theme with RTL, git + `.gitignore`.
+  - Build variants and the signing key (§3, §9). Screenshot tests (§3). `scripts/run.sh` (build → install → open).
+  - Create `docs/PROGRESS.md`, `docs/IDEAS.md` and `THIRD_PARTY_NOTICES.md`.
+  - Run on the Windows emulator and on my phone (USB or wireless debugging).
+  - ✅ The app opens on my phone and `./gradlew test` passes.
+- **Phase 1 — Offline study core:** §4 study-core entities, §5.1 note types & templates, §5.2 FSRS-6 with parity tests, §5.3 review, §5.4 browse/edit, §5.5 media (camera/gallery, TTS), §5.6 basic stats, §5.7 the first built-in lesson, en/fa UI.
+  - Also: exam date + countdown on Home, and the practice target (§2, §7.5.7). Small and offline.
+  - ✅ I can add 30 cards with pictures and review them for 3 days without problems.
+- **Phase 2 — Data safety:** §9 backup, restore, CSV and JSON, and §9.1 backup to my own Google Drive (decide between the options first).
+  - ✅ I back up to a Drive folder, clear the app's data, restore, and everything (including review history) is identical.
+- **Phase 3 — AI foundation + Ask AI:** §6.1–6.4.
+  - ✅ I can ask about a card with both providers and see the usage/cost.
+- **Phase 4 — Inbox + card generation:** §6.5–6.6, plus undo of accepted AI edits. This reuses the NoteVersion history from Phase 1 (`changedBy = ai`).
+- **Phase 5 — AI images + TEF comprehension:**
+  - §6.7 AI images;
+  - §7.5.1 listening (CO) and §7.5.2 reading (CE): practice and exam modes, AI texts, my own texts and audio, the TTS speed ladder;
+  - §7.5.6 skills dashboard v1, with CO and CE data and the exam-date countdown (§7.5.7).
+  - ✅ I do a CO set in exam mode (audio plays once) and a timed CE set, and the dashboard shows estimated CO/CE NCLC labelled "unofficial estimate".
+- **Phase 6 — Voice tutor v1 + TEF speaking:**
+  - §7.1–7.2, plus the Error Log screens, plus `{{type:Field}}` (§5.1, deferred from Phase 1; approved with the plan);
+  - §7.5.3 EO Sections A/B with timers, and the EO part of "Feedback for EE and EO" (§7.5.4);
+  - §7.7 English test speaking (optional).
+  - ✅ I do EO Section A and B by voice and get rubric feedback with an estimated level; my errors reach the Error Log.
+- **Phase 7 — Drills, writing & full mock exam:**
+  - §7.3 drills;
+  - §7.5.4 EE Sections A/B (the feedback rubric from Phase 6, extended to EE);
+  - §7.5.5 full mock exam with the official TEF Canada timing;
+  - §7.5.6 complete dashboard: all four skills, weakest-skill suggestions;
+  - §7.6 daily task.
+  - ✅ I complete a full mock exam with the official timing and see estimated NCLC for all four skills against the NCLC 7 line and my target.
+- **Phase 8 — Optional:**
+  - Anki `.apkg` import/export.
+  - Gemini Live realtime voice behind `RealtimeVoiceSession`.
+  - FSRS parameter optimization through exported logs.
+  - Home-screen widget.
+  - A newer FSRS version once it is stable.
+
+---
+
+## 11. Non-goals (v1)
+Multiple users, my own cloud sync server, Play Store release, iOS, on-device FSRS optimizer, automatic pronunciation scoring.
+
+---
+
+## 12. References (check current versions before implementing)
+- Claude API docs: https://docs.claude.com
+- Gemini API docs: https://ai.google.dev/gemini-api/docs. Image generation: https://ai.google.dev/gemini-api/docs/image-generation
+- py-fsrs (MIT; reference FSRS-6 implementation): https://github.com/open-spaced-repetition/py-fsrs. Other ports: https://github.com/open-spaced-repetition/awesome-fsrs
+- Anki manual (template syntax, packaged decks): https://docs.ankiweb.net
+- genanki (reference for the .apkg structure): https://github.com/kerrickstaley/genanki
+- Android developers: https://developer.android.com
+- TEF Canada (official, Le français des affaires / CCI Paris Île-de-France):
+  - format: https://www.lefrancaisdesaffaires.fr/en/candidate/test-evaluation-francais/tef-canada/examination/
+  - overview: https://www.lefrancaisdesaffaires.fr/en/candidate/test-evaluation-francais/tef-canada/presentation/
+  - results and scoring: https://www.lefrancaisdesaffaires.fr/en/candidate/test-evaluation-francais/tef-canada/results/
+  - 2023 format change: https://www.lefrancaisdesaffaires.fr/evolutions-tef-2023/
+- IRCC (canada.ca):
+  - language tests and the TEF→NCLC table: https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/documents/language-requirements/language-testing.html
+  - English test → CLB: https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/documents/language-test.html
+  - CRS grid: https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/eligibility/criteria-comprehensive-ranking-system/grid.html
+  - category-based selection: https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/rounds-invitations/category-based-selection.html
+- English tests (official):
+  - IELTS General Training speaking: https://ielts.org/take-a-test/test-types/ielts-general-training-test/ielts-general-training-format-speaking
+  - PTE Core: https://www.pearsonpte.com/pte-core/test-format/speaking-writing/
+  - CELPIP: https://www.celpip.ca
+- Roborazzi (screenshot tests): https://github.com/takahirom/roborazzi. Robolectric: https://robolectric.org

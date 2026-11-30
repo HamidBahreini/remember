@@ -1,0 +1,29 @@
+package com.yaad.app.ui.components
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import com.yaad.app.R
+import java.text.NumberFormat
+import java.util.Locale
+
+/** The locale of the app's own language (not always the phone's). */
+val currentLocale: Locale
+    @Composable @ReadOnlyComposable get() = LocalConfiguration.current.locales[0]
+
+/** [number] with the digits of the app language: "15" in English, "۱۵" in Persian. */
+@Composable
+@ReadOnlyComposable
+fun localizedNumber(number: Int): String = String.format(currentLocale, "%d", number)
+
+/** A speed in percent as the app shows it: 85 → "0.85×", 100 → "1.0×", in the digits of the app language. */
+@Composable
+@ReadOnlyComposable
+fun speedText(percent: Int): String {
+    val format = NumberFormat.getNumberInstance(currentLocale).apply {
+        minimumFractionDigits = 1
+        maximumFractionDigits = 2
+    }
+    return stringResource(R.string.speed_value, format.format(percent / 100.0))
+}

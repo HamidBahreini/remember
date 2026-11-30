@@ -1,0 +1,110 @@
+# Yaad
+
+Yaad (یاد, "memory") is an Android app for learning French and English. It is a spaced-repetition flashcard app, like AnkiDroid, with built-in lessons, text-to-speech, and, later, AI help from Claude and Gemini that runs on your own API keys.
+
+It is built for one learner on one phone: no account, no server, no ads, no tracking.
+
+> **Status: early development.** Phase 1 of 8 (the offline study core) is in progress. You can already study the built-in French lesson with audio, and create decks. Adding your own cards comes next (note editor), then browsing, pictures and recordings. See [`docs/PROGRESS.md`](docs/PROGRESS.md) and the full plan in [`SPEC.md`](SPEC.md).
+
+## Screenshots
+
+| Decks | Lesson introduction | Listening card | Gap sentence | Settings | Persian, dark |
+|---|---|---|---|---|---|
+| ![Home with the deck list](docs/images/home.png) | ![Lesson introduction with play buttons](docs/images/lesson-intro.png) | ![Back of a listening card](docs/images/listening-card.png) | ![Back of a gap-sentence card](docs/images/gap-card.png) | ![Speech speed settings](docs/images/settings.png) | ![Home in Persian with the dark theme](docs/images/home-fa-dark.png) |
+
+Taken on the Android emulator with fresh app data.
+
+## Features
+
+**Working now**
+- **Spaced repetition with FSRS-6**, a Kotlin port of [py-fsrs](https://github.com/open-spaced-repetition/py-fsrs) that matches it on 6,854 test reviews. Learning steps, daily limits, one card per note a day, difficult-card (leech) handling, and a study day that starts at 4:00.
+- **Decks and sub-decks** with editable study presets ("Français": 15 new cards a day; "English": 5).
+- **Cards drawn from HTML templates** in a locked-down WebView: no JavaScript, no network, only the app's own media. Built-in note types: French word (with picture, gender colours and audio), minimal pair, phrase, gap sentence (cloze) and error fix.
+- **Text-to-speech** with the phone's own voices: a speed per language (French 0.85×, English 1.0× by default) and a 🐢 button next to every ▶ that reads slowly.
+- **A built-in French lesson**, "être & avoir (présent)": an introduction with both conjugation tables, IPA and notes on liaison and enchaînement, then listening, say-it and gap-sentence cards. The full content is in [`docs/lessons/01-etre-avoir.md`](docs/lessons/01-etre-avoir.md).
+- **English and Persian interface** (Persian fully right-to-left), light and dark theme.
+- **TEF Canada exam-date countdown** on the home screen.
+
+**Planned** (see SPEC §10)
+- Note editor, browse and search, pictures from the camera or gallery, audio recording, statistics.
+- **Backups to your own Google Drive** (Phase 2): "Back up now", automatic daily backups, and restore on a new phone, with all cards, review history, media and settings (never API keys). Your data goes only to your own Drive. Plus backups to any folder you choose, CSV/JSON import and export, later Anki `.apkg`.
+- Ask AI about a card (Claude or Gemini), AI-suggested cards that wait in an inbox for your approval, AI pictures.
+- A voice tutor that writes down your mistakes and turns them into cards.
+- TEF Canada practice for all four skills, with a mock exam and unofficial level estimates.
+
+## Privacy
+- **Your study data stays on your phone.** Cards, review history, pictures and recordings are stored only in the app's private storage. Android's cloud backup and device-to-device transfer are turned off for the app. Backups (Phase 2) are files that you create yourself, in a place you choose, or in your own Google Drive; they never go to the developer or to any other server.
+- **No account, no server, no analytics, no telemetry, no ads.**
+- **AI features (planned) talk directly to the provider** (Anthropic or Google) from your phone, using your own API key. Nothing goes through any other server. Only the text that a request needs is sent.
+- **API keys are never in the code or the repository.** You type them into the app's settings, where they are stored encrypted with Android Keystore. They are never logged and never included in backups.
+- **Cards can't reach the internet.** The card view blocks all network access and runs no JavaScript.
+- Text-to-speech uses the voices installed on your phone and works offline once a voice is installed.
+
+## Building
+
+The project is developed in **WSL2 (Ubuntu) on Windows**; Android Studio on Windows is used only for the emulator. Building on plain Linux works the same way. The helper scripts in `scripts/` expect WSL with the Windows `adb.exe`.
+
+1. Install JDK 21 and the Android SDK command-line tools in WSL. Then install the SDK packages:
+   ```sh
+   sudo apt install openjdk-21-jdk unzip
+   # cmdline-tools from https://developer.android.com/studio#command-line-tools-only, unpacked to ~/Android/Sdk/cmdline-tools/latest
+   ~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-37.2" "build-tools;36.0.0"
+   export ANDROID_HOME=$HOME/Android/Sdk JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+   ```
+2. Build and test:
+   ```sh
+   ./gradlew assembleDebug   # the dev app: app/build/outputs/apk/debug/app-debug.apk
+   ./gradlew test            # unit and screenshot tests, no emulator needed
+   ```
+3. Run it: start an emulator in Android Studio on Windows (or plug in a phone with USB debugging on), then:
+   ```sh
+   scripts/run.sh            # builds, installs and opens the dev app ("Yaad Dev")
+   ```
+
+There are three app variants, which can be installed side by side:
+
+| Variant | App ID | Name | Use |
+|---|---|---|---|
+| `release` | `com.yaad.app` | Yaad | the app you study with |
+| `debug` | `com.yaad.app.dev` | Yaad Dev | development |
+| `uitest` | `com.yaad.app.uitest` | Yaad UI Test | automated tests on a device |
+
+## Signing (your own key)
+
+Release builds are signed with **your own key**, which never goes into the repository. Create it once:
+
+```sh
+mkdir -p ~/.yaad-keys && chmod 700 ~/.yaad-keys
+keytool -genkeypair -v -keystore ~/.yaad-keys/yaad-release.jks -alias yaad \
+  -keyalg RSA -keysize 4096 -validity 36500
+```
+
+Then create `~/.yaad-keys/keystore.properties` (use your own passwords and the full path to the keystore):
+
+```properties
+storeFile=/home/YOUR_USER/.yaad-keys/yaad-release.jks
+storePassword=...
+keyAlias=yaad
+keyPassword=...
+```
+
+Now `./gradlew assembleRelease` builds a signed `app-release.apk`. To keep the files somewhere else, pass `-Pyaad.keystoreProperties=/path/to/keystore.properties`. Without them, a release build stops with a clear message instead of producing an unsigned app.
+
+**Back up the `~/.yaad-keys` folder** (for example on a USB stick). An app signed with a different key can't be installed over the existing one, so losing the key means reinstalling the app and restoring your data from a backup. `.gitignore` excludes `*.jks`, `*.keystore` and `keystore.properties`.
+
+## API keys (planned, Phase 3)
+
+AI features use your own keys: a Claude key from the [Claude Console](https://console.anthropic.com) and/or a Gemini key from [Google AI Studio](https://aistudio.google.com). In the app, open **Settings → AI**, paste a key and tap "Test connection". The key is stored encrypted on the phone. Each provider gets a monthly budget, and the app shows usage and estimated cost. **Never put a key in the code, in a file of this repository, or in an issue.**
+
+## Project layout
+
+- `app/`: the Android app (Kotlin, Jetpack Compose, Material 3, Hilt, Room, DataStore, WebView).
+- `srs/`: the FSRS-6 scheduler and the study queue, in pure Kotlin with no Android dependencies.
+- `scripts/`: `run.sh` (build, install and open) and `ui.sh` (drive the app on a device for checks).
+- `tools/fsrs-golden/`: generates the py-fsrs test vectors that the Kotlin port is checked against.
+- `docs/`: progress, lesson content and the screenshots above.
+- `SPEC.md`: the product and technical specification. `CLAUDE.md`: the rules for [Claude Code](https://claude.com/claude-code), which helps build the app.
+
+## License
+
+[MIT](LICENSE). Third-party code and libraries, with their licenses: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

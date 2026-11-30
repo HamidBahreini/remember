@@ -1,0 +1,222 @@
+#!/usr/bin/env bash
+# Drive the app's UI on a device from WSL: look at the screen, tap, type, change language and theme.
+# Used to verify features on the emulator and on my phone (CLAUDE.md, "Testing on my phone").
+#
+# Usage: scripts/ui.sh [-s SERIAL | -t emulator|phone] COMMAND [ARGS]
+#   state                 Is the screen on and unlocked? (exit 1 if not; never tries to unlock)
+#   focus                 Which window has the input focus
+#
+# Every command that looks at the screen or touches it (shot, dump, has, wait, tap, tapxy, type, clear,
+# key, swipe) refuses to run unless a Yaad app is in front, so it never reads or touches anything else.
+#   shot FILE             Save a screenshot (PNG) to FILE
+#   dump                  List what is on screen: "x y  text" for every text and content description
+#   has TEXT              Exit 0 if TEXT is on screen (part of a text or content description)
+#   wait TEXT [SECONDS]   Wait until TEXT is on screen (default 10 s); exit 1 if it never appears
+#   tap TEXT [N]          Tap the centre of the N-th (default first) element showing TEXT
+#                         TEXT matches as a part; write =TEXT for an exact match (also in has and wait)
+#   tapxy X Y             Tap at pixel X Y
+#   type TEXT             Type TEXT into the focused field (ASCII only; a limit of `adb shell input`)
+#   clear [N]             Delete N characters (default 40) from the end of the focused field
+#   key NAME              Press a key: back, home, enter, or any Android KEYCODE name
+#   swipe up|down         Scroll the screen by about half its height
+#   night get|yes|no|auto Read or set the system dark theme (put it back after a test!)
+#   lang PKG en|fa        Set the app language of package PKG
+#   start PKG [ACTIVITY]  Force-stop PKG and open its launcher activity (or ACTIVITY, with extras after it)
+#   packages              Which Yaad apps are installed, with their versions
+#   session start|end     Start of an on-device session: remember Do Not Disturb, media volume and dark
+#                         theme, then turn Do Not Disturb on (no notifications pop up while I test).
+#                         Start refuses unless the home screen or the UI test app is in front.
+#                         End: put all three back as they were. Run both in every session on my phone.
+#
+# The serial can also come from the environment variable UI_SERIAL.
+# UI_WAIT_FRONT=SECONDS: wait up to that long for a Yaad app to be in front again before giving up.
+# UI_PACKAGE=PKG: only PKG counts as "a Yaad app in front" (automated tests: com.yaad.app.uitest).
+# Only the UI test app (com.yaad.app.uitest) should be driven by automated tests.
+set -euo pipefail
+
+die() { echo "ui.sh: $*" >&2; exit 1; }
+
+ADB="${ADB_EXE:-}"
+if [[ -z "$ADB" ]]; then
+  la="$(cmd.exe /c 'echo %LOCALAPPDATA%' 2>/dev/null | tr -d '\r')" || true
+  [[ -n "$la" && "$la" != *%* ]] && ADB="$(wslpath -u "$la")/Android/Sdk/platform-tools/adb.exe"
+fi
+[[ -n "$ADB" && -f "$ADB" ]] || die "Windows adb.exe not found (set ADB_EXE)"
+
+serial="${UI_SERIAL:-}"
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -s) serial="$2"; shift 2 ;;
+    -t)
+      devices="$("$ADB" devices | tr -d '\r' | awk 'NR>1 && $2=="device" {print $1}')"
+      if [[ "$2" == "emulator" ]]; then serial="$(grep '^emulator-' <<<"$devices" | head -n1 || true)"
+      elif [[ "$2" == "phone" ]]; then serial="$(grep -v '^emulator-' <<<"$devices" | head -n1 || true)"
+      else die "-t must be emulator or phone"; fi
+      [[ -n "$serial" ]] || die "no $2 is connected"
+      shift 2 ;;
+    *) break ;;
+  esac
+done
+[[ -n "$serial" ]] || die "which device? use -s SERIAL, -t emulator|phone, or set UI_SERIAL"
+[[ $# -ge 1 ]] || die "no command (see the top of this file)"
+
+adb() { "$ADB" -s "$serial" "$@"; }
+sh() { adb shell "$@" | tr -d '\r'; }
+
+# Prints one line per visible element: "x y<TAB>text". x y is the centre of the element.
+dump() {
+  sh uiautomator dump /sdcard/yaad-ui.xml >/dev/null 2>&1 || true
+  adb exec-out cat /sdcard/yaad-ui.xml | python3 -c '
+import re, sys, html
+data = sys.stdin.buffer.read().decode("utf-8", "replace")
+for node in re.findall(r"<node [^>]*>", data):
+    bounds = re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", node)
+    if not bounds: continue
+    x1, y1, x2, y2 = map(int, bounds.groups())
+    for attribute in ("text", "content-desc"):
+        value = re.search(attribute + r"=\"([^\"]*)\"", node)
+        if value and value.group(1):
+            print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}\t{html.unescape(value.group(1))}")
+'
+}
+
+# The centre of the N-th element whose text contains $1 (or equals it, if $1 starts with "="); empty if there is none.
+find() {
+  dump | awk -F'\t' -v want="$1" -v n="${2:-1}" '
+    BEGIN { exact = substr(want, 1, 1) == "="; if (exact) want = substr(want, 2) }
+    (exact ? $2 == want : index($2, want)) { if (++count == n) { print $1; exit } }'
+}
+
+# What has the input focus: a window of a Yaad app, or something else (another app, the notification shade)?
+focus() { sh dumpsys window | awk -F'mCurrentFocus=' '/mCurrentFocus=/ {print $2; exit}' || true; }
+
+focused_app() { sh dumpsys window | awk -F'mFocusedApp=' '/mFocusedApp=/ {print $2; exit}' || true; }
+
+# Looking at the screen and touching it are only allowed while a Yaad app is in front. This keeps the
+# script out of whatever else is on my phone (other apps, notifications), and out of my way while I use it.
+# With UI_WAIT_FRONT=SECONDS it first waits that long for a Yaad app to come back to the front by itself
+# (for example after I glanced at a notification); it never brings the app forward on its own.
+# With UI_PACKAGE=PKG only that app counts (automated tests set com.yaad.app.uitest), so a test never
+# touches the Dev app I may be studying in at the same time.
+need_yaad_in_front() {
+  local current waited=0 wanted="${UI_PACKAGE:-com.yaad.app}"
+  while :; do
+    current="$(focus)"
+    [[ "$current" == *"$wanted"* ]] && return 0
+    # A drop-down menu is a window of its own, without the app's name; it counts while the app is the focused app.
+    [[ "$current" == *"Pop-Up Window"* && "$(focused_app)" == *"$wanted"* ]] && return 0
+    [[ "$waited" -ge "${UI_WAIT_FRONT:-0}" ]] && break
+    sleep 3; waited=$((waited + 3))
+  done
+  # The name of another app is not printed: what I have open is none of the script's business.
+  [[ "$current" == *com.yaad.app* ]] || current="another app or the system"
+  die "$wanted is not in front (focus: ${current:-unknown}); not looking, not touching"
+}
+
+command="$1"; shift
+case "$command" in
+  shot|dump|has|wait|tap|tapxy|type|clear|key|swipe) need_yaad_in_front ;;
+esac
+case "$command" in
+  focus) focus ;;
+  state)
+    awake="$(sh dumpsys power | grep -c 'mWakefulness=Awake' || true)"
+    locked="$(sh dumpsys window | grep -c 'isKeyguardShowing=true' || true)"
+    if [[ "$awake" -ge 1 && "$locked" -eq 0 ]]; then echo "screen on, unlocked"; else echo "screen off or locked"; exit 1; fi ;;
+  shot)
+    [[ $# -ge 1 ]] || die "shot needs a file name"
+    mkdir -p "$(dirname "$1")"
+    adb exec-out screencap -p > "$1"
+    [[ "$(head -c 8 "$1" | od -An -tx1 | tr -d ' \n')" == "89504e470d0a1a0a" ]] || die "screenshot failed: $1"
+    echo "$1" ;;
+  dump) dump ;;
+  has) [[ -n "$(find "$1")" ]] ;;
+  wait)
+    for _ in $(seq 1 "${2:-10}"); do
+      [[ -n "$(find "$1")" ]] && exit 0
+      sleep 1
+    done
+    die "'$1' did not appear on screen" ;;
+  tap)
+    point="$(find "$1" "${2:-1}")"
+    [[ -n "$point" ]] || die "nothing on screen shows '$1'"
+    # shellcheck disable=SC2086
+    sh input tap $point ;;
+  tapxy) sh input tap "$1" "$2" ;;
+  type)
+    # `input text` needs spaces written as %s; other shell characters are quoted for the device shell.
+    text="${1// /%s}"
+    adb shell input text "'${text//\'/\'\\\'\'}'" ;;
+  clear)
+    sh input keyevent KEYCODE_MOVE_END
+    keys=""; for _ in $(seq 1 "${1:-40}"); do keys+=" KEYCODE_DEL"; done
+    # shellcheck disable=SC2086
+    sh input keyevent $keys ;;
+  key)
+    case "$1" in
+      back) sh input keyevent KEYCODE_BACK ;;
+      home) sh input keyevent KEYCODE_HOME ;;
+      enter) sh input keyevent KEYCODE_ENTER ;;
+      *) sh input keyevent "$1" ;;
+    esac ;;
+  swipe)
+    size="$(sh wm size | awk -F': ' '/Physical/ {print $2}')"; w="${size%x*}"; h="${size#*x}"
+    if [[ "$1" == "up" ]]; then sh input swipe $((w / 2)) $((h * 7 / 10)) $((w / 2)) $((h * 3 / 10)) 300
+    else sh input swipe $((w / 2)) $((h * 3 / 10)) $((w / 2)) $((h * 7 / 10)) 300; fi ;;
+  night)
+    case "$1" in
+      get) sh cmd uimode night | sed 's/Night mode: //' ;;
+      yes|no|auto) sh cmd uimode night "$1" >/dev/null ;;
+      *) die "night needs get, yes, no or auto" ;;
+    esac ;;
+  lang)
+    [[ "$1" == com.yaad.app* ]] || die "lang is only for the Yaad apps"
+    sh cmd locale set-app-locales "$1" --locales "$2" >/dev/null ;;
+  start)
+    pkg="$1"; shift
+    sh am force-stop "$pkg"
+    if [[ $# -ge 1 ]]; then
+      activity="$1"; shift
+      sh am start -W -n "$pkg/$activity" "$@" >/dev/null
+    else
+      sh am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$pkg/com.yaad.app.MainActivity" >/dev/null
+    fi ;;
+  packages)
+    for pkg in com.yaad.app com.yaad.app.dev com.yaad.app.uitest; do
+      info="$(sh dumpsys package "$pkg" || true)"
+      version="$(awk -F= '/versionName=/ && !seen++ {print $2}' <<<"$info")"
+      updated="$(awk -F= '/lastUpdateTime=/ && !seen++ {print $2}' <<<"$info")"
+      echo "$pkg: ${version:-not installed}${updated:+ (updated $updated)}"
+    done ;;
+  session)
+    state_file="${XDG_STATE_HOME:-$HOME/.local/state}/yaad/ui-session-$serial"
+    zen_names=(off priority on alarms) # Settings.Global.zen_mode 0..3 → `cmd notification set_dnd`
+    case "${1:-}" in
+      start)
+        # Only when I'm not using the phone: the home screen or the UI test app must be in front.
+        front="$(focus)"
+        if [[ "$front" != *com.yaad.app.uitest* && "$front" != *[Ll]auncher* ]]; then
+          [[ "$front" == *com.yaad.app* ]] || front="another app or the system"
+          die "the phone looks in use ($front in front); not starting. Ask me first."
+        fi
+        mkdir -p "$(dirname "$state_file")"
+        if [[ ! -f "$state_file" ]]; then # a second "start" keeps the first saved state
+          zen="$(sh settings get global zen_mode)"
+          volume="$(sh cmd media_session volume --stream 3 --get | sed -n 's/.*volume is \([0-9]*\).*/\1/p')"
+          night="$(sh cmd uimode night | sed 's/Night mode: //')"
+          printf 'zen=%s\nvolume=%s\nnight=%s\n' "${zen:-0}" "$volume" "$night" > "$state_file"
+        fi
+        sh cmd notification set_dnd on >/dev/null
+        echo "session started: Do Not Disturb on (saved: $(tr '\n' ' ' < "$state_file"))" ;;
+      end)
+        [[ -f "$state_file" ]] || die "no session was started on $serial"
+        zen="$(sed -n 's/^zen=//p' "$state_file")"; volume="$(sed -n 's/^volume=//p' "$state_file")"; night="$(sed -n 's/^night=//p' "$state_file")"
+        sh cmd notification set_dnd "${zen_names[${zen:-0}]:-off}" >/dev/null
+        [[ -n "$volume" ]] && sh cmd media_session volume --stream 3 --set "$volume" >/dev/null
+        [[ "$night" =~ ^(yes|no|auto)$ ]] && sh cmd uimode night "$night" >/dev/null
+        rm -f "$state_file"
+        echo "session ended: Do Not Disturb $(sh settings get global zen_mode | sed 's/^0$/off/'), media volume $volume, dark theme $night" ;;
+      *) die "session needs start or end" ;;
+    esac ;;
+  *) die "unknown command: $command" ;;
+esac

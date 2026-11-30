@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">یاد</string>
+
+    <string name="language_label">زبان برنامه</string>
+
+    <string name="action_cancel">انصراف</string>
+    <string name="action_save">ذخیره</string>
+    <string name="action_create">ساختن</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_back">برگشت</string>
+    <string name="list_separator">"، "</string>
+    <string name="more_options">گزینه‌های بیشتر</string>
+
+    <string name="home_decks_title">دسته‌ها</string>
+    <string name="home_new_deck">دستهٔ جدید</string>
+    <string name="home_no_decks">هنوز دسته‌ای نداری. با «دستهٔ جدید» یکی بساز.</string>
+    <string name="count_new">جدید</string>
+    <string name="count_learning">یادگیری</string>
+    <string name="count_review">مرور</string>
+    <plurals name="deck_total_cards">
+        <item quantity="one">%d کارت</item>
+        <item quantity="other">%d کارت</item>
+    </plurals>
+    <string name="deck_no_cards">هنوز کارتی ندارد</string>
+    <string name="deck_menu_add_sub_deck">زیردستهٔ جدید</string>
+    <string name="deck_menu_rename">تغییر نام</string>
+    <string name="deck_menu_options">تنظیم‌های مطالعه</string>
+    <string name="deck_menu_delete">حذف</string>
+    <string name="deck_menu_for">گزینه‌های «%1$s»</string>
+
+    <string name="exam_set_title">تاریخ آزمون TEF Canada را تعیین کن</string>
+    <string name="exam_set_body">بعد از آن، روزهای مانده همین‌جا نشان داده می‌شود.</string>
+    <plurals name="exam_days_left">
+        <item quantity="one">%d روز تا آزمون TEF Canada</item>
+        <item quantity="other">%d روز تا آزمون TEF Canada</item>
+    </plurals>
+    <string name="exam_today">آزمون TEF Canada امروز است. موفق باشی!</string>
+    <string name="exam_passed">تاریخ آزمون گذشته است.</string>
+    <string name="exam_passed_body">برای تعیین تاریخ جدید یا حذف آن، اینجا را بزن.</string>
+    <string name="exam_date_line">تاریخ آزمون: %1$s</string>
+    <string name="exam_picker_title">تاریخ آزمون</string>
+    <string name="exam_remove">حذف تاریخ</string>
+    <string name="action_ok">تأیید</string>
+
+    <string name="deck_create_title">دستهٔ جدید</string>
+    <string name="deck_create_inside">داخل «%1$s» ساخته می‌شود.</string>
+    <string name="deck_rename_title">تغییر نام دسته</string>
+    <string name="deck_name_label">نام دسته</string>
+    <string name="deck_name_empty">نام دسته را بنویس.</string>
+    <string name="deck_name_taken">دسته‌ای با این نام هست. نام دیگری انتخاب کن.</string>
+    <string name="deck_name_has_separator">نام نباید «::» داشته باشد. برای ساختن دسته داخل دستهٔ دیگر، «زیردستهٔ جدید» را بزن.</string>
+    <string name="deck_language_label">زبان کارت‌ها</string>
+    <string name="deck_language_french">فرانسوی</string>
+    <string name="deck_language_english">انگلیسی</string>
+    <string name="deck_language_other">زبان دیگر</string>
+    <string name="deck_preset_label">تنظیم مطالعه</string>
+    <plurals name="preset_new_per_day">
+        <item quantity="one">%d کارت جدید در روز</item>
+        <item quantity="other">%d کارت جدید در روز</item>
+    </plurals>
+    <string name="preset_order_added">به ترتیب افزودن</string>
+    <string name="preset_order_random">به ترتیب تصادفی</string>
+    <string name="preset_summary">%1$s، %2$s</string>
+    <string name="deck_delete_title">«%1$s» حذف شود؟</string>
+    <string name="deck_delete_empty">این دسته کارتی ندارد.</string>
+    <string name="deck_delete_blocked_title">«%1$s» هنوز قابل حذف نیست</string>
+    <plurals name="deck_delete_blocked_cards">
+        <item quantity="one">این دسته (با زیردسته‌هایش) %d کارت دارد. اول آن کارت را جابه‌جا یا حذف کن.</item>
+        <item quantity="other">این دسته (با زیردسته‌هایش) %d کارت دارد. اول آن کارت‌ها را جابه‌جا یا حذف کن.</item>
+    </plurals>
+    <string name="deck_delete_blocked_why">فعلاً فقط دستهٔ خالی حذف می‌شود تا پیش از آماده شدن پشتیبان‌گیری هیچ کارتی از بین نرود.</string>
+    <plurals name="deck_delete_sub_decks">
+        <item quantity="one">%d زیردستهٔ آن هم حذف می‌شود.</item>
+        <item quantity="other">%d زیردستهٔ آن هم حذف می‌شود.</item>
+    </plurals>
+    <string name="deck_delete_no_undo">این کار برگشت ندارد.</string>
+
+    <string name="review_show_answer">نمایش جواب</string>
+    <string name="rating_again">دوباره</string>
+    <string name="rating_hard">سخت</string>
+    <string name="rating_good">خوب</string>
+    <string name="rating_easy">آسان</string>
+    <string name="interval_minutes">%1$s دقیقه</string>
+    <string name="interval_hours">%1$s ساعت</string>
+    <string name="interval_days">%1$s روز</string>
+    <string name="interval_months">%1$s ماه</string>
+    <string name="interval_years">%1$s سال</string>
+    <string name="review_remaining">%1$s: %2$s</string>
+    <string name="review_undo">برگرداندن</string>
+    <string name="review_replay">پخش دوبارهٔ صدا</string>
+    <string name="review_bury">این کارت تا فردا پنهان شود</string>
+    <string name="review_suspend">کنار گذاشتن این کارت</string>
+    <string name="review_done_title">برای امروز تمام شد</string>
+    <string name="review_done_body">امروز کارت دیگری برای مطالعه در این دسته نیست.</string>
+    <string name="review_wait_title">یک استراحت کوتاه</string>
+    <plurals name="review_wait_body">
+        <item quantity="one">کارت بعدی %d دقیقهٔ دیگر برمی‌گردد.</item>
+        <item quantity="other">کارت بعدی %d دقیقهٔ دیگر برمی‌گردد.</item>
+    </plurals>
+    <string name="review_back_to_decks">برگشت به دسته‌ها</string>
+    <string name="voice_missing">صدای %1$s روی این گوشی نصب نیست و کارت‌ها بی‌صدا می‌مانند.</string>
+    <string name="voice_not_supported">این گوشی برای %1$s صدایی ندارد و کارت‌ها بی‌صدا می‌مانند.</string>
+    <string name="voice_install">نصب صدا</string>
+    <string name="deck_intro_start">شروع مطالعه</string>
+    <string name="deck_intro_nothing_due">الان کارتی برای مطالعه نیست</string>
+
+    <string name="options_title">تنظیم‌های مطالعه</string>
+    <string name="options_preset_label">تنظیمی که این دسته استفاده می‌کند</string>
+    <string name="options_shared">این دسته‌ها هم از همین تنظیم استفاده می‌کنند: %1$s. هر تغییری اینجا، روی آن‌ها هم اثر دارد.</string>
+    <string name="options_not_shared">فقط همین دسته از این تنظیم استفاده می‌کند.</string>
+    <string name="options_section_daily">هر روز</string>
+    <string name="options_new_per_day">کارت جدید در روز</string>
+    <string name="options_reviews_per_day">حداکثر مرور در روز</string>
+    <string name="options_error_cards_per_day">یک عدد از ۰ تا ۹۹۹۹ بنویس.</string>
+    <string name="options_order_label">ترتیب کارت‌های جدید</string>
+    <string name="options_order_added">به ترتیبی که اضافه کرده‌ام</string>
+    <string name="options_order_random">تصادفی</string>
+    <string name="options_section_advanced">پیشرفته</string>
+    <string name="options_advanced_hint">مقدارهای پایین همین‌طور که هستند خوب کار می‌کنند. فقط وقتی دلیلش را می‌دانی عوضشان کن.</string>
+    <string name="options_retention">درصد به‌یادآوری دلخواه</string>
+    <string name="options_retention_help">از هر ۱۰۰ مرور می‌خواهی چند تا را درست جواب بدهی. عدد بالاتر یعنی مرور بیشتر در روز.</string>
+    <string name="options_error_retention">یک عدد از ۷۰ تا ۹۹ بنویس.</string>
+    <string name="options_learning_steps">گام‌های یادگیری</string>
+    <string name="options_learning_steps_help">فاصله‌های انتظار برای کارت جدید، مثلاً ⁦1m 10m⁩. حرف s یعنی ثانیه، m دقیقه، h ساعت و d روز.</string>
+    <string name="options_relearning_steps">گام‌های بازآموزی</string>
+    <string name="options_relearning_steps_help">فاصله‌های انتظار برای کارتی که فراموش کرده‌ای.</string>
+    <string name="options_error_steps">گام‌ها را این‌طور بنویس: ⁦1m 10m⁩</string>
+    <string name="options_max_interval">بیشترین فاصلهٔ مرور (روز)</string>
+    <string name="options_error_max_interval">یک عدد از ۱ تا ۳۶۵۰۰ بنویس.</string>
+    <string name="options_bury_siblings">از هر یادداشت روزی یک کارت</string>
+    <string name="options_bury_siblings_help">کارت‌های دیگرِ همان یادداشت تا فردا می‌مانند.</string>
+    <string name="options_leech_threshold">کارت بعد از چند بار فراموشی «دشوار» حساب شود</string>
+    <string name="options_error_leech_threshold">یک عدد از ۱ تا ۹۹ بنویس.</string>
+    <string name="options_leech_suspend">کارت دشوار کنار گذاشته شود</string>
+    <string name="options_leech_suspend_help">کارتِ کنارگذاشته تا وقتی خودت برش نگردانی نمایش داده نمی‌شود.</string>
+    <string name="options_fuzz">پخش کردن مرورها در چند روز</string>
+    <string name="options_fuzz_help">هر فاصله را کمی جابه‌جا می‌کند تا کارت‌هایی که با هم یاد گرفته‌ای همه در یک روز برنگردند.</string>
+    <string name="options_preset_name">نام تنظیم</string>
+    <string name="options_error_name_empty">یک نام بنویس.</string>
+    <string name="options_error_name_taken">تنظیم دیگری همین نام را دارد.</string>
+    <string name="options_fix_errors">چند مقدار باید درست شود؛ با رنگ قرمز مشخص شده‌اند.</string>
+    <string name="options_save_shared">ذخیره برای همهٔ این دسته‌ها</string>
+    <string name="options_save_only_this_deck">ذخیره فقط برای همین دسته</string>
+    <string name="options_leave_title">بدون ذخیره خارج می‌شوی؟</string>
+    <string name="options_leave_body">تغییرهایت از بین می‌رود.</string>
+    <string name="options_leave_confirm">خروج</string>
+    <string name="options_leave_stay">ادامهٔ ویرایش</string>
+
+    <!-- \u2066 and \u2069 keep the version number left-to-right inside the Persian sentence. -->
+    <string name="home_version">نسخهٔ \u2066%1$s\u2069</string>
+
+    <string name="db_problem_title">برنامه هنوز نتوانست باز شود</string>
+    <string name="db_problem_what_happened">این به‌روزرسانی باید شیوهٔ ذخیرهٔ کارت‌هایت را تغییر بدهد. برنامه قبل از این کار از همهٔ داده‌هایت یک کپی ایمنی می‌گیرد. این کپی گرفته نشد، برای همین برنامه جلوتر نرفت.</string>
+    <string name="db_problem_data_is_safe">کارت‌ها و سابقهٔ مرورت دست‌نخورده‌اند. چیزی تغییر نکرده و چیزی پاک نشده است.</string>
+    <string name="db_problem_what_to_do_title">چه کار کنی</string>
+    <string name="db_problem_step_free_space">۱. کمی از حافظهٔ گوشی را خالی کن. کپی حدود \u2068%1$s\u2069 جا می‌خواهد و الان \u2068%2$s\u2069 خالی است. معمولاً پاک کردن چند ویدیو یا برنامهٔ بی‌استفاده کافی است.</string>
+    <string name="db_problem_step_retry">۲. به همین صفحه برگرد و «تلاش دوباره» را بزن.</string>
+    <string name="db_problem_step_do_not_uninstall">۳. اگر باز هم نشد، «یاد» را حذف نکن: حذف برنامه داده‌هایت را پاک می‌کند. برنامه را همین‌طور نگه دار و جزئیات فنی پایین را گزارش کن.</string>
+    <string name="db_problem_retry">تلاش دوباره</string>
+    <string name="db_problem_detail">جزئیات فنی: \u2068%1$s\u2069</string>
+    <!-- Settings (task 1.16 adds more; speech speed came first, 2026-11-29) -->
+    <string name="menu_settings">تنظیمات</string>
+    <string name="settings_title">تنظیمات</string>
+    <string name="settings_speech_speed">سرعت گفتار</string>
+    <string name="settings_speech_speed_help">سرعت خواندن کارت‌ها و مقدمهٔ درس‌ها. ۱٫۰× سرعت عادی صداست. تنظیم سرعت متن‌به‌گفتارِ خودِ گوشی استفاده نمی‌شود.</string>
+    <string name="settings_speech_slow_help">دکمه‌های 🐢 همیشه با سرعت %1$s می‌خوانند.</string>
+    <string name="settings_speed_of">سرعت گفتار برای %1$s</string>
+    <string name="settings_play_sample">پخش نمونه</string>
+    <string name="settings_sample_failed">این گوشی صدایی برای %1$s ندارد.</string>
+    <string name="speed_value">%1$s×</string>
+    <string name="review_replay_slowly">پخش دوبارهٔ صدا، آهسته</string>
+</resources>

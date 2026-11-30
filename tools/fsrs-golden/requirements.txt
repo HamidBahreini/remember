@@ -1,0 +1,4 @@
+# Reference implementation for the FSRS-6 golden test vectors (see generate.py).
+# Install with: pip install --require-hashes -r requirements.txt
+fsrs==6.3.3 --hash=sha256:0e06323c564fdb429bf65f8d0d3d5ace05b19e005ac080f015dc8631ad3901e2
+typing-extensions==4.16.0 --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8

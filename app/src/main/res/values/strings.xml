@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Yaad</string>
+
+    <!-- Language names are shown in their own language, so they are not translated. -->
+    <string name="language_fa" translatable="false">فارسی</string>
+    <string name="language_en" translatable="false">English</string>
+    <string name="language_label">App language</string>
+
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_create">Create</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_back">Back</string>
+    <string name="list_separator">", "</string>
+    <string name="more_options">More options</string>
+
+    <!-- Home: the deck list -->
+    <string name="home_decks_title">Decks</string>
+    <string name="home_new_deck">New deck</string>
+    <string name="home_no_decks">You have no decks yet. Create one with “New deck”.</string>
+    <string name="count_new">New</string>
+    <string name="count_learning">Learning</string>
+    <string name="count_review">Review</string>
+    <plurals name="deck_total_cards">
+        <item quantity="one">%d card</item>
+        <item quantity="other">%d cards</item>
+    </plurals>
+    <string name="deck_no_cards">No cards yet</string>
+    <string name="deck_menu_add_sub_deck">Add sub-deck</string>
+    <string name="deck_menu_rename">Rename</string>
+    <string name="deck_menu_options">Study options</string>
+    <string name="deck_menu_delete">Delete</string>
+    <string name="deck_menu_for">Options for “%1$s”</string>
+
+    <!-- Home: the exam date -->
+    <string name="exam_set_title">Set your TEF Canada exam date</string>
+    <string name="exam_set_body">Home then shows how many days are left.</string>
+    <plurals name="exam_days_left">
+        <item quantity="one">%d day until TEF Canada</item>
+        <item quantity="other">%d days until TEF Canada</item>
+    </plurals>
+    <string name="exam_today">Your TEF Canada exam is today. Good luck!</string>
+    <string name="exam_passed">The exam date has passed.</string>
+    <string name="exam_passed_body">Tap to set a new date or to remove it.</string>
+    <string name="exam_date_line">Exam date: %1$s</string>
+    <string name="exam_date_with_jalali" translatable="false">%1$s (%2$s)</string>
+    <string name="exam_picker_title">Exam date</string>
+    <string name="exam_remove">Remove date</string>
+    <string name="action_ok">OK</string>
+
+    <!-- Creating, renaming and deleting a deck -->
+    <string name="deck_create_title">New deck</string>
+    <string name="deck_create_inside">It is created inside “%1$s”.</string>
+    <string name="deck_rename_title">Rename deck</string>
+    <string name="deck_name_label">Deck name</string>
+    <string name="deck_name_empty">Type a name for the deck.</string>
+    <string name="deck_name_taken">A deck with this name already exists. Choose another name.</string>
+    <string name="deck_name_has_separator">The name can’t contain “::”. To make a deck inside another one, use “Add sub-deck”.</string>
+    <string name="deck_language_label">Language of the cards</string>
+    <string name="deck_language_french">French</string>
+    <string name="deck_language_english">English</string>
+    <string name="deck_language_other">Other</string>
+    <string name="deck_preset_label">Study preset</string>
+    <plurals name="preset_new_per_day">
+        <item quantity="one">%d new card a day</item>
+        <item quantity="other">%d new cards a day</item>
+    </plurals>
+    <string name="preset_order_added">in the order added</string>
+    <string name="preset_order_random">in random order</string>
+    <string name="preset_summary">%1$s, %2$s</string>
+    <string name="deck_delete_title">Delete “%1$s”?</string>
+    <string name="deck_delete_empty">This deck has no cards.</string>
+    <string name="deck_delete_blocked_title">“%1$s” can’t be deleted yet</string>
+    <plurals name="deck_delete_blocked_cards">
+        <item quantity="one">It holds %d card (sub-decks included). Move or delete that card first.</item>
+        <item quantity="other">It holds %d cards (sub-decks included). Move or delete those cards first.</item>
+    </plurals>
+    <string name="deck_delete_blocked_why">For now only an empty deck can be deleted, so that no cards are lost before the app can make backups.</string>
+    <plurals name="deck_delete_sub_decks">
+        <item quantity="one">Its %d sub-deck will be deleted too.</item>
+        <item quantity="other">Its %d sub-decks will be deleted too.</item>
+    </plurals>
+    <string name="deck_delete_no_undo">This can’t be undone.</string>
+
+    <!-- Studying -->
+    <string name="review_show_answer">Show answer</string>
+    <string name="rating_again">Again</string>
+    <string name="rating_hard">Hard</string>
+    <string name="rating_good">Good</string>
+    <string name="rating_easy">Easy</string>
+    <string name="interval_minutes">%1$s min</string>
+    <string name="interval_hours">%1$s h</string>
+    <string name="interval_days">%1$s d</string>
+    <string name="interval_months">%1$s mo</string>
+    <string name="interval_years">%1$s y</string>
+    <string name="review_remaining">%1$s: %2$s</string>
+    <string name="review_undo">Undo</string>
+    <string name="review_replay">Play the audio again</string>
+    <string name="review_bury">Hide this card until tomorrow</string>
+    <string name="review_suspend">Set this card aside</string>
+    <string name="review_done_title">Done for today</string>
+    <string name="review_done_body">There are no more cards to study in this deck today.</string>
+    <string name="review_wait_title">A short break</string>
+    <plurals name="review_wait_body">
+        <item quantity="one">The next card comes back in %d minute.</item>
+        <item quantity="other">The next card comes back in %d minutes.</item>
+    </plurals>
+    <string name="review_back_to_decks">Back to my decks</string>
+    <string name="voice_missing">The %1$s voice is not installed on this phone, so the cards stay silent.</string>
+    <string name="voice_not_supported">This phone has no voice for %1$s, so the cards stay silent.</string>
+    <string name="voice_install">Install a voice</string>
+    <string name="deck_intro_start">Start studying</string>
+    <string name="deck_intro_nothing_due">Nothing to study right now</string>
+
+    <!-- Deck options: the study preset of a deck -->
+    <string name="options_title">Study options</string>
+    <string name="options_preset_label">Preset this deck uses</string>
+    <string name="options_shared">Also used by: %1$s. A change here changes those decks too.</string>
+    <string name="options_not_shared">Only this deck uses this preset.</string>
+    <string name="options_section_daily">Every day</string>
+    <string name="options_new_per_day">New cards per day</string>
+    <string name="options_reviews_per_day">Reviews per day, at most</string>
+    <string name="options_error_cards_per_day">Type a number from 0 to 9999.</string>
+    <string name="options_order_label">Order of new cards</string>
+    <string name="options_order_added">In the order I added them</string>
+    <string name="options_order_random">Random</string>
+    <string name="options_section_advanced">Advanced</string>
+    <string name="options_advanced_hint">The values below work well as they are. Change them only if you know why.</string>
+    <string name="options_retention">Desired retention (%)</string>
+    <string name="options_retention_help">Out of 100 reviews, how many you want to answer correctly. A higher number means more reviews per day.</string>
+    <string name="options_error_retention">Type a number from 70 to 99.</string>
+    <string name="options_learning_steps">Learning steps</string>
+    <string name="options_learning_steps_help">Waiting times for a new card, for example 1m 10m (s = seconds, m = minutes, h = hours, d = days).</string>
+    <string name="options_relearning_steps">Relearning steps</string>
+    <string name="options_relearning_steps_help">Waiting times for a card you forgot.</string>
+    <string name="options_error_steps">Write the steps like this: 1m 10m</string>
+    <string name="options_max_interval">Longest interval (days)</string>
+    <string name="options_error_max_interval">Type a number from 1 to 36500.</string>
+    <string name="options_bury_siblings">One card per note a day</string>
+    <string name="options_bury_siblings_help">The other cards of the same note wait until tomorrow.</string>
+    <string name="options_leech_threshold">Mark a card as difficult after forgetting it this many times</string>
+    <string name="options_error_leech_threshold">Type a number from 1 to 99.</string>
+    <string name="options_leech_suspend">Set difficult cards aside</string>
+    <string name="options_leech_suspend_help">A card that is set aside is not shown until you bring it back.</string>
+    <string name="options_fuzz">Spread reviews over a few days</string>
+    <string name="options_fuzz_help">Shifts every interval a little, so cards you learned together don’t all come back on the same day.</string>
+    <string name="options_preset_name">Preset name</string>
+    <string name="options_error_name_empty">Type a name.</string>
+    <string name="options_error_name_taken">Another preset has this name.</string>
+    <string name="options_fix_errors">Some values need fixing. They are marked in red.</string>
+    <string name="options_save_shared">Save for all these decks</string>
+    <string name="options_save_only_this_deck">Save only for this deck</string>
+    <string name="options_leave_title">Leave without saving?</string>
+    <string name="options_leave_body">Your changes will be lost.</string>
+    <string name="options_leave_confirm">Leave</string>
+    <string name="options_leave_stay">Keep editing</string>
+
+    <string name="home_version">Version %1$s</string>
+
+    <!-- Shown when an app update can't make the safety copy of the database. -->
+    <string name="db_problem_title">The app could not start yet</string>
+    <string name="db_problem_what_happened">This update needs to change the way your cards are stored. Before it does that, the app makes a safety copy of all your data. That copy could not be made, so the app stopped.</string>
+    <string name="db_problem_data_is_safe">Your cards and your review history are untouched. Nothing was changed or deleted.</string>
+    <string name="db_problem_what_to_do_title">What to do</string>
+    <string name="db_problem_step_free_space">1. Free some space on the phone. The copy needs about %1$s; right now %2$s is free. Deleting a few videos or unused apps is usually enough.</string>
+    <string name="db_problem_step_retry">2. Come back here and tap “Try again”.</string>
+    <string name="db_problem_step_do_not_uninstall">3. If it still does not work, do not uninstall Yaad: uninstalling deletes your data. Leave the app as it is and report the technical detail below.</string>
+    <string name="db_problem_retry">Try again</string>
+    <string name="db_problem_detail">Technical detail: %1$s</string>
+    <!-- Settings (task 1.16 adds more; speech speed came first, 2026-11-29) -->
+    <string name="menu_settings">Settings</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_speech_speed">Speech speed</string>
+    <string name="settings_speech_speed_help">How fast cards and lesson introductions are read aloud. 1.0× is the voice’s normal speed. Your phone’s own text-to-speech speed is not used.</string>
+    <string name="settings_speech_slow_help">The 🐢 buttons always read at %1$s.</string>
+    <string name="settings_speed_of">Speech speed for %1$s</string>
+    <string name="settings_play_sample">Play sample</string>
+    <string name="settings_sample_failed">This phone has no voice for %1$s.</string>
+    <string name="speed_value">%1$s×</string>
+    <string name="review_replay_slowly">Play the audio again, slowly</string>
+</resources>

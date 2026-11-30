@@ -1,0 +1,50 @@
+# --- Personal files of the owner (profile, progress log, device notes). Never commit these. ---
+private/
+
+# --- Secrets (CLAUDE.md rule 2). Never commit these. ---
+# Note: "secrets*" also matches directories, so don't name a source folder "secrets...".
+local.properties
+*.jks
+*.keystore
+keystore.properties
+secrets*
+
+# --- Gradle / Android build output ---
+.gradle/
+build/
+.kotlin/
+*.apk
+*.aab
+*.ap_
+captures/
+.cxx/
+.externalNativeBuild/
+
+# --- Screenshot tests: keep reference images, ignore diff output ---
+*_compare.png
+*_actual.png
+
+# --- IDE / editor ---
+.idea/
+*.iml
+.vscode/
+
+# --- Python tools (FSRS golden vectors) ---
+.venv/
+__pycache__/
+*.pyc
+
+# --- Claude Code local settings ---
+.claude/settings.local.json
+CLAUDE.local.md
+
+# --- Logs and screenshots taken on a device (UI-test reference images in app/src/test/screenshots stay) ---
+*.log
+logcat*.txt
+/screenshots/
+/device-screenshots/
+/shots/
+
+# --- OS ---
+.DS_Store
+Thumbs.db

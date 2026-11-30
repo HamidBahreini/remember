@@ -1,0 +1,57 @@
+# Yaad — Progress
+
+The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases is SPEC §10.
+(The owner's detailed log, with personal decisions and device notes, is kept outside the repository.)
+
+## Status
+- **Phase 0 (setup):** done.
+- **Phase 1 (offline study core):** in progress.
+  - Done: scheduler engine, database, card rendering, Home with the deck list, the core of the review screen and of text-to-speech, the first built-in lesson, speech speed with slow replay.
+  - Next: 1.10 note editor, then 1.13 browse, then 1.11 media.
+- **Tests:** 49 in `:srs`, 213 in `:app` (76 of them compare screenshots in English/Persian × light/dark).
+
+## Phase 0 — Setup
+- [x] 0.1 Toolchain (JDK 21, Android command-line tools, SDK packages).
+- [x] 0.2 Git repository, `.gitignore`, `.gitattributes`.
+- [x] 0.3 Gradle skeleton: wrapper with checksum, version catalog, `:app` and `:srs`.
+- [x] 0.4 `:srs` module (pure Kotlin/JVM).
+- [x] 0.5 `:app` module: Compose, Material 3, Hilt, RTL-ready theme, English and Persian.
+- [x] 0.6 Build variants and release signing (the keystore stays outside the repository; see README).
+- [x] 0.7 Screenshot tests (Roborazzi on Robolectric).
+- [x] 0.8 `scripts/run.sh` (build, install and open on the emulator or a phone).
+- [x] 0.9 Docs and `THIRD_PARTY_NOTICES.md`.
+- [x] 0.10 Quality gate: build, tests, lint, screenshot checks.
+- [x] 0.11 Running on the emulator and on a phone.
+
+## Phase 1 — Offline study core
+### 1A. Scheduler engine (`:srs`)
+- [x] 1.1 FSRS-6 port from py-fsrs (MIT).
+- [x] 1.2 Parity tests against golden vectors generated with py-fsrs.
+- [x] 1.3 Study calendar (day start hour), queue and reviewer.
+
+### 1B. Data layer (Room)
+- [x] 1.4 Schema v1 (study-core tables) with exported schemas and safety guards.
+- [x] 1.5 Repositories, starter presets ("Français", "English") and built-in note types.
+
+### 1C. Card rendering
+- [x] 1.6 Template engine and HTML sanitizer.
+- [x] 1.7 WebView card renderer: no JavaScript, no network, local media only.
+
+### 1D. Screens
+- [x] 1.8 Home: deck tree with today's counts, create/rename/delete decks, study options (presets), exam-date countdown.
+- [x] 1.18 First built-in lesson "01 être & avoir (présent)" with a deck introduction (content: `docs/lessons/01-etre-avoir.md`).
+- [x] 1.9 Review screen, core: show answer, four ratings with their intervals, undo, bury, suspend, autoplay.
+- [x] 1.12 Text-to-speech, core: per-language engine choice, play buttons, missing-voice warning.
+- [x] 1.19 Speech speed per language (Settings) and a slow-replay button next to every play button.
+- [ ] 1.10 Note editor: fields with their text direction, deck and tags, card preview, version history with restore.
+- [ ] 1.13 Browse: search, filters, sorting, bulk actions (move, tag, suspend, delete with confirmation).
+- [ ] 1.11 Media: camera and gallery pictures (WebP, deduplicated), audio recording and playback, unused-media cleanup.
+- [ ] 1.14 Note type manager: duplicate a built-in type; edit fields, templates and CSS with a live preview.
+- [ ] 1.15 Stats (SPEC §5.6), daily goal and streak.
+- [ ] 1.16 Settings: language, theme, autoplay, voice, daily goal, day start hour, profile.
+
+### 1E. Wrap-up
+- [ ] 1.17 Phase check: all strings in English and Persian, RTL pass, screenshots reviewed, lint clean, tested on a phone.
+
+## Later phases
+See SPEC §10: backups (also to your own Google Drive, SPEC §9.1) and import/export (2), AI foundation and Ask AI (3), AI Inbox and card generation (4), AI pictures and TEF listening/reading (5), voice tutor and TEF speaking (6), drills, TEF writing and a full mock exam (7), optional extras (8).

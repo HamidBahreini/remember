@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The dev app has an orange icon; the real app is teal. -->
+    <color name="ic_launcher_background">#B3541E</color>
+</resources>

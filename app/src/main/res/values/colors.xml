@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#006A63</color>
+    <!-- Window background shown before Compose draws. Matches the theme's surface color. -->
+    <color name="window_background">#F4FBF9</color>
+</resources>

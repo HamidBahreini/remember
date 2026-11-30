@@ -1,0 +1,134 @@
+package com.yaad.app.data
+
+import com.yaad.app.data.seed.BuiltInLessons
+import com.yaad.app.data.seed.Lesson
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/**
+ * Keeps `docs/lessons/` in step with the built-in lessons: every lesson's full content as Markdown,
+ * for a second reviewer to check the French.
+ *
+ * After changing a lesson, write the files with `YAAD_WRITE_LESSON_DOCS=1 ./gradlew :app:testDebugUnitTest
+ * --tests '*LessonDocTest*'`; without that variable this test only checks that they are up to date.
+ */
+class LessonDocTest {
+    private val docs = mapOf(BuiltInLessons.EtreAvoirPresent to "01-etre-avoir.md")
+
+    @Test
+    fun `the lesson documents match the lessons`() {
+        val folder = File("../docs/lessons") // tests run in the app module's folder
+        val write = System.getenv("YAAD_WRITE_LESSON_DOCS") == "1"
+        for ((lesson, fileName) in docs) {
+            val file = File(folder, fileName)
+            val markdown = LessonDoc.markdown(lesson)
+            if (write) {
+                folder.mkdirs()
+                file.writeText(markdown)
+            }
+            assertEquals("$fileName is out of date: see the top of LessonDocTest", markdown, if (file.exists()) file.readText() else "")
+        }
+    }
+}
+
+/** A lesson as Markdown. The intro HTML is simple and written by me, so a few patterns are enough. */
+object LessonDoc {
+    private const val Nbsp = ' '
+
+    fun markdown(lesson: Lesson): String = buildString {
+        val forms = lesson.notes.filter { it.noteTypeKey == "french-word" }
+        val sentences = lesson.notes.filter { it.noteTypeKey == "cloze" }
+        val pairs = lesson.notes.filter { it.noteTypeKey == "minimal-pair" }
+        appendLine("# Lesson: ${lesson.deckName.substringAfterLast("::")}")
+        appendLine()
+        appendLine("Built-in lesson `${lesson.key}`, version ${lesson.version}, deck “${lesson.deckName.replace("::", " › ")}”.")
+        appendLine("Generated from `BuiltInLessons.kt` by `LessonDocTest`. Don’t edit this file by hand.")
+        appendLine()
+        appendLine("**For the reviewer.** Please check the spelling, accents, IPA and liaisons, and whether the English")
+        appendLine("meanings and the sentences sound natural. Notation: ‿ marks a liaison; in the IPA a dot separates")
+        appendLine("syllables. ▶ in the app is a button that reads the French aloud (text-to-speech, fr-FR), 🐢 reads it")
+        appendLine("slowly. In the app a non-breaking space comes before ? and ! in French; here it looks like a normal space.")
+        appendLine()
+        appendLine("## 1. Introduction (shown before studying)")
+        appendLine()
+        appendLine(introMarkdown(lesson.intro))
+        appendLine()
+        appendLine("## 2. The ${forms.size} forms")
+        appendLine()
+        appendLine("Every form has two cards: **Listen** (I hear the French and say what it means) and, a day later,")
+        appendLine("**Say it** (I see the English cue and say the French aloud). The note is shown on the back of both.")
+        appendLine()
+        appendLine("| # | French | IPA | English cue | Note |")
+        appendLine("|---|---|---|---|---|")
+        forms.forEachIndexed { index, note ->
+            val f = note.fields
+            appendLine("| ${index + 1} | ${f["Word"]} | /${f["IPA"]}/ | ${inline(f["Meaning"])} | ${inline(f["Notes"])} |")
+        }
+        appendLine()
+        appendLine("## 3. Gap sentences (${sentences.size})")
+        appendLine()
+        appendLine("The card shows the sentence with the verb missing and the English meaning; the back reads the")
+        appendLine("whole sentence aloud. The answer is in [brackets] here.")
+        appendLine()
+        appendLine("| # | French | English | Note |")
+        appendLine("|---|---|---|---|")
+        sentences.forEachIndexed { index, note ->
+            val f = note.fields
+            val french = f.getValue("Text").replace(Regex("""\{\{c1::([^}]+)\}\}"""), "[$1]").replace(Nbsp, ' ')
+            appendLine("| ${index + 1} | $french | ${inline(f["Meaning"])} | ${inline(f["Extra"])} |")
+        }
+        appendLine()
+        appendLine("## 4. sont or ont? (${pairs.size} pairs)")
+        appendLine()
+        appendLine("The card reads one of the two aloud and shows both written; I pick the one I heard.")
+        appendLine("Each pair has two cards, one for each word.")
+        appendLine()
+        appendLine("| A | meaning | B | meaning | Note |")
+        appendLine("|---|---|---|---|---|")
+        for (note in pairs) {
+            val f = note.fields
+            appendLine("| ${f["WordA"]} | ${f["MeaningA"]} | ${f["WordB"]} | ${f["MeaningB"]} | ${inline(f["Note"])} |")
+        }
+    }
+
+    /** One table cell: HTML bold/italic as Markdown, no line breaks or pipes. */
+    private fun inline(html: String?): String = (html ?: "")
+        .replace(Regex("<br>"), " ")
+        .replace(Regex("</?b>"), "**")
+        .replace(Regex("</?i>"), "*")
+        .replace("|", "\\|")
+        .replace(Nbsp, ' ')
+        .replace(Regex("\\s+"), " ")
+        .trim()
+
+    private fun introMarkdown(html: String): String {
+        var text = html
+            .replace(Regex("""\s*\[tts [^]]+]"""), " ▶") // a play button
+            .replace("<span class=\"tie\">‿</span>", "‿")
+            .replace(Regex("""<span class="fr">(.*?)</span>"""), "<b>$1</b>")
+            .replace(Regex("""</?span[^>]*>"""), "")
+        // Tables: one row per line.
+        text = Regex("""<table class="forms">(.*?)</table>""", RegexOption.DOT_MATCHES_ALL).replace(text) { table ->
+            val rows = Regex("""<tr>(.*?)</tr>""").findAll(table.groupValues[1]).map { row ->
+                Regex("""<td[^>]*>(.*?)</td>""").findAll(row.groupValues[1]).map { inline(it.groupValues[1]) }.toList()
+            }.toList()
+            "\n| French | IPA | Meaning | |\n|---|---|---|---|\n" + rows.joinToString("\n") { "| " + it.joinToString(" | ") + " |" } + "\n"
+        }
+        // Numbered and plain lists.
+        text = Regex("""<ol>(.*?)</ol>""", RegexOption.DOT_MATCHES_ALL).replace(text) { list ->
+            var number = 0
+            "\n" + Regex("""<li>(.*?)</li>""", RegexOption.DOT_MATCHES_ALL).findAll(list.groupValues[1])
+                .joinToString("\n") { "${++number}. " + inline(it.groupValues[1]) } + "\n"
+        }
+        text = Regex("""<ul>(.*?)</ul>""", RegexOption.DOT_MATCHES_ALL).replace(text) { list ->
+            "\n" + Regex("""<li>(.*?)</li>""", RegexOption.DOT_MATCHES_ALL).findAll(list.groupValues[1])
+                .joinToString("\n") { "- " + inline(it.groupValues[1]) } + "\n"
+        }
+        text = text
+            .replace(Regex("""<h2>(.*?)</h2>""")) { "\n### " + inline(it.groupValues[1]) + "\n" }
+            .replace(Regex("""<h3>(.*?)</h3>""")) { "\n#### " + inline(it.groupValues[1]) + "\n" }
+            .replace(Regex("""<p>(.*?)</p>""", RegexOption.DOT_MATCHES_ALL)) { "\n" + inline(it.groupValues[1]) + "\n" }
+        return text.lines().joinToString("\n") { it.trim() }.replace(Regex("\n{3,}"), "\n\n").trim()
+    }
+}
