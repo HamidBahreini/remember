@@ -41,7 +41,7 @@ class StudyScreenshotTest(private val variant: ScreenshotVariant) {
     }
     private val side = RenderedSide("", emptyList(), emptyList())
     private val card = ReviewCard(
-        cardId = 1, css = "", templateOrd = 0, front = side, back = side, showingBack = false,
+        cardId = 1, noteId = 1, css = "", templateOrd = 0, front = side, back = side, showingBack = false,
         intervals = mapOf(
             Rating.Again to Interval(1.0, Interval.Unit.Minutes), Rating.Hard to Interval(6.0, Interval.Unit.Minutes),
             Rating.Good to Interval(10.0, Interval.Unit.Minutes), Rating.Easy to Interval(1.5, Interval.Unit.Months),
@@ -55,7 +55,7 @@ class StudyScreenshotTest(private val variant: ScreenshotVariant) {
     private fun review(name: String, state: ReviewUiState) = captureScreen(name, variant) {
         ReviewScreen(
             state = state, mediaDirectory = File("unused"), onShowAnswer = {}, onAnswer = {}, onUndo = {}, onReplay = {},
-            onReplaySlowly = {}, onBury = {}, onSuspend = {}, onPlay = {}, onBack = {}, cardArea = standIn,
+            onReplaySlowly = {}, onBury = {}, onSuspend = {}, onEditNote = {}, onPlay = {}, onBack = {}, cardArea = standIn,
         )
     }
 

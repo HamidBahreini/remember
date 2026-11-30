@@ -120,6 +120,16 @@ class NoteRepository @Inject constructor(
         }
     }
 
+    suspend fun note(noteId: Long): NoteEntity? = notes.byId(noteId)
+
+    /** The deck of the note's first card (all cards of a note normally share one deck); null if it has no cards. */
+    suspend fun deckOf(noteId: Long): Long? = cards.ofNote(noteId).firstOrNull()?.deckId
+
+    /** Moves all cards of a note to another deck. Their schedules and history stay as they are. */
+    suspend fun moveNote(noteId: Long, deckId: Long) {
+        cards.moveNote(noteId, deckId)
+    }
+
     /** The history of a note, newest first. */
     suspend fun history(noteId: Long): List<NoteVersionEntity> = notes.versionsOf(noteId)
 

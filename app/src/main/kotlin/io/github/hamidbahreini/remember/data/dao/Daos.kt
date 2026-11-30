@@ -98,6 +98,7 @@ interface CardDao {
 
     @Query("SELECT * FROM card WHERE id = :id") suspend fun byId(id: Long): CardEntity?
     @Query("SELECT * FROM card WHERE noteId = :noteId ORDER BY ord") suspend fun ofNote(noteId: Long): List<CardEntity>
+    @Query("UPDATE card SET deckId = :deckId WHERE noteId = :noteId") suspend fun moveNote(noteId: Long, deckId: Long): Int
     @Query("SELECT * FROM card WHERE deckId IN (:deckIds)") suspend fun inDecks(deckIds: List<Long>): List<CardEntity>
     @Query("SELECT COUNT(*) FROM card WHERE deckId = :deckId") suspend fun countInDeck(deckId: Long): Int
     @Query("SELECT COUNT(*) FROM card WHERE deckId IN (:deckIds)") suspend fun countInDecks(deckIds: List<Long>): Int

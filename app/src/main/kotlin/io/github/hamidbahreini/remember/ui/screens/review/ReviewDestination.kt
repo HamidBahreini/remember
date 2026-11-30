@@ -9,10 +9,11 @@ import java.io.File
 
 /** The review screen connected to its data. */
 @Composable
-fun ReviewDestination(mediaDirectory: File, onBack: () -> Unit, viewModel: ReviewViewModel = hiltViewModel()) {
+fun ReviewDestination(mediaDirectory: File, onEditNote: (noteId: Long) -> Unit, onBack: () -> Unit, viewModel: ReviewViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
         viewModel.recheckVoice()
+        viewModel.refreshCard() // back from the note editor
         onPauseOrDispose { }
     }
     ReviewScreen(
@@ -25,6 +26,7 @@ fun ReviewDestination(mediaDirectory: File, onBack: () -> Unit, viewModel: Revie
         onReplaySlowly = { viewModel.replay(slow = true) },
         onBury = viewModel::bury,
         onSuspend = viewModel::suspendCard,
+        onEditNote = onEditNote,
         onPlay = viewModel::play,
         onBack = onBack,
     )

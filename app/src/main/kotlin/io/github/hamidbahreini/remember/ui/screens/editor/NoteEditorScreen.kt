@@ -1,0 +1,480 @@
+package io.github.hamidbahreini.remember.ui.screens.editor
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import io.github.hamidbahreini.remember.R
+import io.github.hamidbahreini.remember.data.entities.ChangedBy
+import io.github.hamidbahreini.remember.data.entities.FieldDef
+import io.github.hamidbahreini.remember.data.entities.FieldDirection
+import io.github.hamidbahreini.remember.data.entities.FieldKind
+import io.github.hamidbahreini.remember.data.entities.NoteTypeEntity
+import io.github.hamidbahreini.remember.data.entities.NoteTypeKind
+import io.github.hamidbahreini.remember.data.entities.NoteVersionEntity
+import io.github.hamidbahreini.remember.review.template.CardFaces
+import io.github.hamidbahreini.remember.review.template.CardPage
+import io.github.hamidbahreini.remember.review.template.HtmlSanitizer
+import io.github.hamidbahreini.remember.review.template.PlayItem
+import io.github.hamidbahreini.remember.review.template.PlayTap
+import io.github.hamidbahreini.remember.review.template.TemplateRenderer
+import io.github.hamidbahreini.remember.ui.components.CardView
+import io.github.hamidbahreini.remember.ui.components.cardColors
+import io.github.hamidbahreini.remember.ui.components.currentLocale
+import io.github.hamidbahreini.remember.ui.components.inOwnDirection
+import io.github.hamidbahreini.remember.ui.components.localizedNumber
+import java.io.File
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.DecimalStyle
+import java.time.format.FormatStyle
+
+/**
+ * Adding or editing a note (SPEC §5.4): note type (when adding), deck, one text field per field of the type
+ * in that field's own text direction, tags, the cards the note makes with a preview, and (when editing)
+ * the history of the note.
+ *
+ * @param previewArea draws a card in the preview. The app uses [CardView]; host screenshot tests pass a
+ *   stand-in, because they can't render card content.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NoteEditorScreen(
+    state: NoteEditorUiState,
+    mediaDirectory: File,
+    onSelectNoteType: (Long) -> Unit,
+    onSelectDeck: (Long) -> Unit,
+    onFieldChange: (String, String) -> Unit,
+    onTagsChange: (String) -> Unit,
+    onSave: () -> Unit,
+    onOpenHistory: () -> Unit,
+    onCloseHistory: () -> Unit,
+    onUseVersion: (NoteVersionEntity) -> Unit,
+    onAddedShown: () -> Unit,
+    onRestoredShown: () -> Unit,
+    onPlay: (PlayTap) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    startWithPreview: Boolean = false,
+    previewArea: @Composable (page: String, modifier: Modifier) -> Unit = { page, areaModifier ->
+        CardView(page = page, mediaDirectory = mediaDirectory, onPlay = onPlay, modifier = areaModifier)
+    },
+) {
+    var askBeforeLeaving by remember { mutableStateOf(false) }
+    var previewOpen by remember { mutableStateOf(startWithPreview) }
+    val leave = { if (state.changed) askBeforeLeaving = true else onBack() }
+    BackHandler(enabled = state.changed) { askBeforeLeaving = true }
+
+    val snackbar = remember { SnackbarHostState() }
+    val added = state.addedCards?.let { pluralStringResource(R.plurals.editor_added, it, localizedNumber(it)) }
+    LaunchedEffect(added) {
+        if (added != null) {
+            snackbar.showSnackbar(added)
+            onAddedShown()
+        }
+    }
+    val restored = state.restoredVersionAt?.let { stringResource(R.string.editor_restored, versionTime(it)) }
+    LaunchedEffect(restored) {
+        if (restored != null) {
+            snackbar.showSnackbar(restored)
+            onRestoredShown()
+        }
+    }
+
+    Scaffold(
+        modifier = modifier,
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(if (state.isNew) R.string.editor_title_add else R.string.editor_title_edit)) },
+                navigationIcon = {
+                    IconButton(onClick = leave) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                    }
+                },
+                actions = {
+                    TextButton(onClick = onSave, enabled = !state.loading && (state.isNew || state.changed)) {
+                        Text(stringResource(if (state.isNew) R.string.editor_add else R.string.action_save))
+                    }
+                    if (!state.isNew) EditorMenu(onOpenHistory)
+                },
+            )
+        },
+    ) { innerPadding ->
+        val type = state.noteType ?: return@Scaffold // still loading
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (state.isNew) {
+                Picker(
+                    label = stringResource(R.string.editor_note_type),
+                    selected = type.name,
+                    choices = state.noteTypes.map { it.id to it.name },
+                    onSelect = onSelectNoteType,
+                )
+            } else {
+                Text(
+                    text = "${stringResource(R.string.editor_note_type)}: ${type.name}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Picker(
+                label = stringResource(R.string.editor_deck),
+                selected = state.deck?.title.orEmpty(),
+                choices = state.decks.map { it.id to it.title },
+                onSelect = onSelectDeck,
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            val clozeFields = if (type.kind == NoteTypeKind.Cloze) type.templates.firstOrNull()?.let { TemplateRenderer.clozeFields(it.front) }.orEmpty() else emptySet()
+            // The "can't be added yet" hint goes under the first picture or audio field only.
+            val firstMediaField = type.fields.firstOrNull { it.kind != FieldKind.Text }?.name
+            for (def in type.fields) {
+                FieldEditor(
+                    def = def,
+                    value = state.fields[def.name].orEmpty(),
+                    version = state.fieldsVersion,
+                    withGapButton = def.name in clozeFields,
+                    withMediaHint = def.name == firstMediaField,
+                    onChange = { onFieldChange(def.name, it) },
+                )
+            }
+            OutlinedTextField(
+                value = state.tags,
+                onValueChange = onTagsChange,
+                label = { Text(stringResource(R.string.editor_tags)) },
+                supportingText = { Text(stringResource(R.string.editor_tags_help)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+                textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            CardsLine(state, type, onPreview = { previewOpen = true })
+            state.problem?.let { problem ->
+                Text(
+                    text = stringResource(
+                        when {
+                            problem == EditorProblem.NoDeck -> R.string.editor_problem_no_deck
+                            type.kind == NoteTypeKind.Cloze -> R.string.editor_problem_no_gap
+                            else -> R.string.editor_problem_no_cards
+                        },
+                    ),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+    }
+
+    if (askBeforeLeaving) {
+        AlertDialog(
+            onDismissRequest = { askBeforeLeaving = false },
+            title = { Text(stringResource(R.string.options_leave_title)) },
+            text = { Text(stringResource(R.string.options_leave_body)) },
+            confirmButton = {
+                TextButton(onClick = { askBeforeLeaving = false; onBack() }) { Text(stringResource(R.string.options_leave_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { askBeforeLeaving = false }) { Text(stringResource(R.string.options_leave_stay)) }
+            },
+        )
+    }
+    state.history?.let { versions -> HistoryDialog(state, versions, onUseVersion, onCloseHistory) }
+    if (previewOpen && state.noteType != null && state.cardOrds.isNotEmpty()) {
+        PreviewDialog(state, state.noteType, previewArea, onClose = { previewOpen = false })
+    }
+}
+
+@Composable
+private fun EditorMenu(onOpenHistory: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.editor_history)) }, onClick = { open = false; onOpenHistory() })
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Picker(label: String, selected: String, choices: List<Pair<Long, String>>, onSelect: (Long) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }) {
+        OutlinedTextField(
+            value = selected,
+            onValueChange = {},
+            readOnly = true,
+            singleLine = true,
+            label = { Text(label) },
+            textStyle = LocalTextStyle.current.inOwnDirection,
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
+            modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+        )
+        ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            for ((id, name) in choices) {
+                DropdownMenuItem(
+                    text = { Text(name, style = LocalTextStyle.current.inOwnDirection) },
+                    onClick = {
+                        open = false
+                        onSelect(id)
+                    },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * One field. Text keeps the field's own direction (French and English left to right, Persian right to left)
+ * in both interfaces. The text of a gap sentence gets a […] button that turns the selected words into a gap.
+ */
+@Composable
+private fun FieldEditor(def: FieldDef, value: String, version: Int, withGapButton: Boolean, withMediaHint: Boolean, onChange: (String) -> Unit) {
+    if (def.kind != FieldKind.Text) {
+        OutlinedTextField(
+            value = value.ifEmpty { stringResource(R.string.editor_media_none) },
+            onValueChange = {},
+            enabled = false,
+            singleLine = true,
+            label = { Text(def.name) },
+            supportingText = if (withMediaHint) { { Text(stringResource(R.string.editor_media_not_yet)) } } else null,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        return
+    }
+    // The text and the selection live here while I type; the view model gets the text.
+    var text by remember(version, def.name) { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    val direction = when (def.dir) {
+        FieldDirection.Ltr -> TextDirection.Ltr
+        FieldDirection.Rtl -> TextDirection.Rtl
+        FieldDirection.Auto -> TextDirection.Content
+    }
+    OutlinedTextField(
+        value = text,
+        onValueChange = {
+            text = it
+            onChange(it.text)
+        },
+        label = { Text(def.name) },
+        textStyle = LocalTextStyle.current.copy(textDirection = direction),
+        trailingIcon = if (withGapButton) {
+            {
+                val description = stringResource(R.string.editor_cloze_button)
+                TextButton(onClick = {
+                    val (newText, cursor) = ClozeEdit.wrap(text.text, text.selection.start, text.selection.end)
+                    text = TextFieldValue(newText, TextRange(cursor))
+                    onChange(newText)
+                }) { Text("[…]", modifier = Modifier.semantics { contentDescription = description }) }
+            }
+        } else {
+            null
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/** "This note makes 2 cards: Picture → Word, Audio → Meaning", with a Preview button. */
+@Composable
+private fun CardsLine(state: NoteEditorUiState, type: NoteTypeEntity, onPreview: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        val names = state.cardOrds.map { cardName(type, it) }
+        Text(
+            text = if (names.isEmpty()) stringResource(R.string.editor_no_cards)
+            else pluralStringResource(R.plurals.editor_cards, names.size, localizedNumber(names.size), names.joinToString(stringResource(R.string.list_separator))),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        OutlinedButton(onClick = onPreview, enabled = names.isNotEmpty()) { Text(stringResource(R.string.editor_preview)) }
+    }
+}
+
+@Composable
+private fun cardName(type: NoteTypeEntity, ord: Int): String =
+    if (type.kind == NoteTypeKind.Cloze) stringResource(R.string.editor_gap_card, localizedNumber(ord + 1))
+    else type.templates.firstOrNull { it.ord == ord }?.name ?: "#${ord + 1}"
+
+/** Each card of the note as it will look, question and answer, read aloud with the deck's language. */
+@Composable
+private fun PreviewDialog(
+    state: NoteEditorUiState,
+    type: NoteTypeEntity,
+    previewArea: @Composable (page: String, modifier: Modifier) -> Unit,
+    onClose: () -> Unit,
+) {
+    var cardIndex by remember { mutableIntStateOf(0) }
+    var showAnswer by remember { mutableStateOf(false) }
+    val ord = state.cardOrds.getOrElse(cardIndex) { state.cardOrds.first() }
+    val faces = CardFaces.render(type, state.fields, ord, state.deck?.language?.ttsLocale ?: PlayItem.Tts.DefaultLocale)
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+            Column {
+                Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.editor_preview), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    IconButton(onClick = onClose) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.editor_close)) }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    state.cardOrds.forEachIndexed { index, cardOrd ->
+                        FilterChip(selected = index == cardIndex, onClick = { cardIndex = index; showAnswer = false }, label = {
+                            Text(cardName(type, cardOrd), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        })
+                    }
+                }
+                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = !showAnswer, onClick = { showAnswer = false }, label = { Text(stringResource(R.string.editor_preview_question)) })
+                    FilterChip(selected = showAnswer, onClick = { showAnswer = true }, label = { Text(stringResource(R.string.editor_preview_answer)) })
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                if (faces != null) {
+                    previewArea(
+                        CardPage.build((if (showAnswer) faces.back else faces.front).html, type.css, cardColors(), ord),
+                        Modifier.weight(1f).fillMaxWidth(),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The versions of the note, newest first. An older one can be put back into the editor. */
+@Composable
+private fun HistoryDialog(
+    state: NoteEditorUiState,
+    versions: List<NoteVersionEntity>,
+    onUseVersion: (NoteVersionEntity) -> Unit,
+    onClose: () -> Unit,
+) {
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+            Column {
+                Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.editor_history), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    IconButton(onClick = onClose) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.editor_close)) }
+                }
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(versions, key = { it.id }) { version ->
+                        VersionCard(state, version, isCurrent = version == versions.first(), onUse = { onUseVersion(version) })
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VersionCard(state: NoteEditorUiState, version: NoteVersionEntity, isCurrent: Boolean, onUse: () -> Unit) {
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            val who = stringResource(
+                when (version.changedBy) {
+                    ChangedBy.User -> R.string.editor_history_by_user
+                    ChangedBy.Ai -> R.string.editor_history_by_ai
+                    ChangedBy.Import -> R.string.editor_history_by_import
+                },
+            )
+            Text("${versionTime(version.at)} · $who", style = MaterialTheme.typography.titleSmall)
+            val types = state.noteType?.fields.orEmpty()
+            for (def in types) {
+                val value = HtmlSanitizer.plainText(version.fields[def.name].orEmpty())
+                if (value.isEmpty()) continue
+                Text(
+                    text = "${def.name}: $value",
+                    style = MaterialTheme.typography.bodySmall.inOwnDirection,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (isCurrent) {
+                Text(stringResource(R.string.editor_history_current), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            } else {
+                TextButton(onClick = onUse, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.editor_history_use)) }
+            }
+        }
+    }
+}
+
+/** A moment as date and time in the app language, in the phone's time zone. */
+@Composable
+private fun versionTime(at: java.time.Instant): String =
+    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+        .withLocale(currentLocale)
+        .withDecimalStyle(DecimalStyle.of(currentLocale)) // Persian digits in the Persian interface
+        .format(at.atZone(ZoneId.systemDefault()))

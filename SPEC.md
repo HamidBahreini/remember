@@ -202,7 +202,11 @@ The other tables are added in their own phases, each through a Migration with a 
 - Search by text, deck, tag, state, flag, "added today", "has no picture". Sorting. Multi-select bulk actions: move, tag, suspend, delete (with confirmation), generate images (§6.7), generate TTS audio, send to AI for improvement (→ Inbox).
 - Deleting a deck: **until backups exist (Phase 2) only a deck without cards can be deleted**; a deck with cards (its own or in sub-decks) says how many it holds and that they must be moved or deleted first. After Phase 2, delete-with-confirmation comes back (the confirmation states what goes with the deck).
 - Deck options: choose the preset when creating a deck, and edit its values later (new cards per day, reviews per day, order of new cards, steps, desired retention, …). If several decks share the preset, the screen says so.
-- Note editor: fields by type; image from camera / gallery / AI / remove; audio by recording / TTS / remove; card preview; version history with restore.
+- Note editor: fields by type, each in its own text direction; image from camera / gallery / AI / remove; audio by recording / TTS / remove; card preview; version history with restore.
+  - Opened with "Add note" from a deck's menu (that deck preselected; a French deck starts with the French Word type) and with "Edit note" from the review screen, which shows the edited card right away.
+  - A gap sentence's text has a […] button: the selected words become the next gap (`{{cN::…}}`).
+  - A note that makes no card can't be saved; the editor says what is missing. After adding, the form stays open with the same type, deck and tags, ready for the next note.
+  - Restoring from the history loads the older version into the editor; saving it adds a new version, so nothing in the history is lost.
 
 ### 5.5 Media
 - Images stored as WebP, longest side ≤ 1024 px (configurable), deduplicated by sha256, in app-private `media/`.

@@ -77,6 +77,7 @@ fun ReviewScreen(
     onReplaySlowly: () -> Unit,
     onBury: () -> Unit,
     onSuspend: () -> Unit,
+    onEditNote: (noteId: Long) -> Unit,
     onPlay: (PlayTap) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -102,7 +103,7 @@ fun ReviewScreen(
                             Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.review_replay))
                         }
                         SlowReplayButton(onReplaySlowly)
-                        CardMenu(onBury, onSuspend)
+                        CardMenu(onEditNote = { onEditNote(card.noteId) }, onBury = onBury, onSuspend = onSuspend)
                     }
                 },
             )
@@ -180,13 +181,14 @@ private fun SlowReplayButton(onClick: () -> Unit) {
 }
 
 @Composable
-private fun CardMenu(onBury: () -> Unit, onSuspend: () -> Unit) {
+private fun CardMenu(onEditNote: () -> Unit, onBury: () -> Unit, onSuspend: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
             Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.review_edit_note)) }, onClick = { open = false; onEditNote() })
             DropdownMenuItem(text = { Text(stringResource(R.string.review_bury)) }, onClick = { open = false; onBury() })
             DropdownMenuItem(text = { Text(stringResource(R.string.review_suspend)) }, onClick = { open = false; onSuspend() })
         }

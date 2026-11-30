@@ -72,6 +72,7 @@ fun HomeScreen(
     onOpenDeck: (DeckRow) -> Unit,
     onNewDeck: () -> Unit,
     onAddSubDeck: (DeckRow) -> Unit,
+    onAddNote: (DeckRow) -> Unit,
     onRename: (DeckRow) -> Unit,
     onOptions: (DeckRow) -> Unit,
     onDelete: (DeckRow) -> Unit,
@@ -115,7 +116,7 @@ fun HomeScreen(
                 }
             }
             items(decks, key = { it.id }) { deck ->
-                DeckLine(deck, onOpenDeck, onAddSubDeck, onRename, onOptions, onDelete)
+                DeckLine(deck, onOpenDeck, onAddSubDeck, onAddNote, onRename, onOptions, onDelete)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
         }
@@ -211,6 +212,7 @@ private fun DeckLine(
     deck: DeckRow,
     onOpenDeck: (DeckRow) -> Unit,
     onAddSubDeck: (DeckRow) -> Unit,
+    onAddNote: (DeckRow) -> Unit,
     onRename: (DeckRow) -> Unit,
     onOptions: (DeckRow) -> Unit,
     onDelete: (DeckRow) -> Unit,
@@ -258,6 +260,7 @@ private fun DeckLine(
                         action(deck)
                     },
                 )
+                item(R.string.deck_menu_add_note, onAddNote)
                 item(R.string.deck_menu_options, onOptions)
                 item(R.string.deck_menu_add_sub_deck, onAddSubDeck)
                 item(R.string.deck_menu_rename, onRename)

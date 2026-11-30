@@ -179,4 +179,41 @@
     <string name="settings_sample_failed">This phone has no voice for %1$s.</string>
     <string name="speed_value">%1$s×</string>
     <string name="review_replay_slowly">Play the audio again, slowly</string>
+    <!-- Note editor (task 1.10) -->
+    <string name="editor_title_add">Add note</string>
+    <string name="editor_title_edit">Edit note</string>
+    <string name="editor_add">Add</string>
+    <string name="editor_note_type">Note type</string>
+    <string name="editor_deck">Deck</string>
+    <string name="editor_tags">Tags</string>
+    <string name="editor_tags_help">Separate tags with spaces.</string>
+    <plurals name="editor_cards">
+        <item quantity="one">This note makes %1$s card: %2$s</item>
+        <item quantity="other">This note makes %1$s cards: %2$s</item>
+    </plurals>
+    <string name="editor_no_cards">This note makes no cards yet.</string>
+    <string name="editor_gap_card">Gap %1$s</string>
+    <string name="editor_problem_no_cards">Fill in what a card shows on its front, for example the word or its meaning.</string>
+    <string name="editor_problem_no_gap">Mark at least one gap: select words in the text and tap […].</string>
+    <string name="editor_problem_no_deck">Create a deck first.</string>
+    <string name="editor_cloze_button">Make a gap from the selected words</string>
+    <string name="editor_media_none">None</string>
+    <string name="editor_media_not_yet">Pictures and recordings can’t be added here yet.</string>
+    <string name="editor_preview">Preview</string>
+    <string name="editor_preview_question">Question</string>
+    <string name="editor_preview_answer">Answer</string>
+    <string name="editor_close">Close</string>
+    <string name="editor_history">History</string>
+    <string name="editor_history_current">Current version</string>
+    <string name="editor_history_use">Use this version</string>
+    <string name="editor_history_by_user">by you</string>
+    <string name="editor_history_by_ai">by AI</string>
+    <string name="editor_history_by_import">by the app or an import</string>
+    <string name="editor_restored">The version of %1$s is in the editor. Save to keep it.</string>
+    <plurals name="editor_added">
+        <item quantity="one">Added, with %1$s card.</item>
+        <item quantity="other">Added, with %1$s cards.</item>
+    </plurals>
+    <string name="deck_menu_add_note">Add note</string>
+    <string name="review_edit_note">Edit note</string>
 </resources>

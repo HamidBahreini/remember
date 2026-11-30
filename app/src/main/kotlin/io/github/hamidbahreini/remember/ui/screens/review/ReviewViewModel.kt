@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 /** The card on screen. [intervals] says when each rating would bring it back. */
 data class ReviewCard(
     val cardId: Long,
+    val noteId: Long,
     val css: String,
     val templateOrd: Int,
     val front: RenderedSide,
@@ -138,6 +139,23 @@ class ReviewViewModel @Inject constructor(
         viewModelScope.launch { mutableState.update { it.copy(voice = tts.status(it.language.ttsLocale)) } }
     }
 
+    /**
+     * Draws the card on screen again from the database, for example after I edited its note.
+     * The side shown stays the same, and nothing is read aloud.
+     */
+    fun refreshCard() {
+        val card = (mutableState.value.stage as? ReviewStage.Studying)?.card ?: return
+        viewModelScope.launch {
+            val content = study.cardToShow(card.cardId) ?: return@launch showNext() // the card is gone
+            val faces = CardFaces.render(content.noteType, content.note.fields, content.card.ord, content.deck.language.ttsLocale) ?: return@launch
+            mutableState.update { state ->
+                val shown = (state.stage as? ReviewStage.Studying)?.card
+                if (shown?.cardId != card.cardId) state
+                else state.copy(stage = ReviewStage.Studying(shown.copy(css = content.noteType.css, front = faces.front, back = faces.back)))
+            }
+        }
+    }
+
     override fun onCleared() {
         player.stop()
     }
@@ -168,7 +186,7 @@ class ReviewViewModel @Inject constructor(
                 val faces = CardFaces.render(content.noteType, content.note.fields, content.card.ord, content.deck.language.ttsLocale)
                     ?: CardFaces(MissingTemplate, MissingTemplate)
                 val intervals = study.preview(content.card.id).mapValues { (_, schedule) -> Interval.of(Duration.between(now, schedule.due)) }
-                ReviewStage.Studying(ReviewCard(content.card.id, content.noteType.css, content.card.ord, faces.front, faces.back, showingBack = false, intervals))
+                ReviewStage.Studying(ReviewCard(content.card.id, content.note.id, content.noteType.css, content.card.ord, faces.front, faces.back, showingBack = false, intervals))
             }
             queue.learning.isNotEmpty() -> {
                 val wait = Duration.between(now, queue.nextLearningDue() ?: now)

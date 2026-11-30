@@ -170,4 +170,41 @@
     <string name="settings_sample_failed">این گوشی صدایی برای %1$s ندارد.</string>
     <string name="speed_value">%1$s×</string>
     <string name="review_replay_slowly">پخش دوبارهٔ صدا، آهسته</string>
+    <!-- Note editor (task 1.10) -->
+    <string name="editor_title_add">یادداشت جدید</string>
+    <string name="editor_title_edit">ویرایش یادداشت</string>
+    <string name="editor_add">افزودن</string>
+    <string name="editor_note_type">نوع یادداشت</string>
+    <string name="editor_deck">دسته</string>
+    <string name="editor_tags">برچسب‌ها</string>
+    <string name="editor_tags_help">برچسب‌ها را با فاصله از هم جدا کن.</string>
+    <plurals name="editor_cards">
+        <item quantity="one">این یادداشت %1$s کارت می‌سازد: %2$s</item>
+        <item quantity="other">این یادداشت %1$s کارت می‌سازد: %2$s</item>
+    </plurals>
+    <string name="editor_no_cards">این یادداشت هنوز کارتی نمی‌سازد.</string>
+    <string name="editor_gap_card">جای خالی %1$s</string>
+    <string name="editor_problem_no_cards">چیزی را که کارت در رو نشان می‌دهد پر کن، مثلاً خود کلمه یا معنی‌اش.</string>
+    <string name="editor_problem_no_gap">دست‌کم یک جای خالی بساز: کلمه‌هایی از متن را انتخاب کن و […] را بزن.</string>
+    <string name="editor_problem_no_deck">اول یک دسته بساز.</string>
+    <string name="editor_cloze_button">جای خالی از کلمه‌های انتخاب‌شده</string>
+    <string name="editor_media_none">ندارد</string>
+    <string name="editor_media_not_yet">فعلاً نمی‌شود اینجا تصویر یا صدا اضافه کرد.</string>
+    <string name="editor_preview">پیش‌نمایش</string>
+    <string name="editor_preview_question">سؤال</string>
+    <string name="editor_preview_answer">جواب</string>
+    <string name="editor_close">بستن</string>
+    <string name="editor_history">تاریخچه</string>
+    <string name="editor_history_current">نسخهٔ فعلی</string>
+    <string name="editor_history_use">استفاده از این نسخه</string>
+    <string name="editor_history_by_user">توسط خودت</string>
+    <string name="editor_history_by_ai">توسط هوش مصنوعی</string>
+    <string name="editor_history_by_import">توسط برنامه یا هنگام وارد کردن</string>
+    <string name="editor_restored">نسخهٔ %1$s در ویرایشگر است. برای نگه داشتنش ذخیره کن.</string>
+    <plurals name="editor_added">
+        <item quantity="one">اضافه شد، با %1$s کارت.</item>
+        <item quantity="other">اضافه شد، با %1$s کارت.</item>
+    </plurals>
+    <string name="deck_menu_add_note">یادداشت جدید</string>
+    <string name="review_edit_note">ویرایش یادداشت</string>
 </resources>

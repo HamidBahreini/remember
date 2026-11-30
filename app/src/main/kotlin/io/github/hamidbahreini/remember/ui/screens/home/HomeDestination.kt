@@ -30,6 +30,7 @@ fun HomeDestination(
     versionName: String,
     onOpenDeckOptions: (deckId: Long) -> Unit,
     onOpenSettings: () -> Unit,
+    onAddNote: (deckId: Long) -> Unit,
     onOpenDeck: (deckId: Long, hasIntro: Boolean) -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -52,6 +53,7 @@ fun HomeDestination(
         onOpenDeck = { onOpenDeck(it.id, it.hasIntro) },
         onNewDeck = { dialog = HomeDialog.Create(parent = null) },
         onAddSubDeck = { dialog = HomeDialog.Create(parent = it) },
+        onAddNote = { onAddNote(it.id) },
         onRename = { dialog = HomeDialog.Rename(it) },
         onOptions = { onOpenDeckOptions(it.id) },
         onDelete = { deck -> scope.launch { dialog = HomeDialog.Delete(deck, viewModel.deletionPreview(deck.id)) } },
