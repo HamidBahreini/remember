@@ -12,24 +12,27 @@ plugins {
     alias(libs.plugins.room)
 }
 
-// Release signing (SPEC §9). The keystore and its passwords live outside the repo, in ~/.yaad-keys/.
-// Another location can be given with -Pyaad.keystoreProperties=/path/to/keystore.properties.
+// Release signing (SPEC §9). The keystore and its passwords live outside the repo, in ~/.remember-keys/
+// (or ~/.yaad-keys/, the folder used before the app was renamed).
+// Another location can be given with -Premember.keystoreProperties=/path/to/keystore.properties.
 val keystorePropertiesFile: File =
-    providers.gradleProperty("yaad.keystoreProperties").orNull?.let(::File)
-        ?: File(System.getProperty("user.home"), ".yaad-keys/keystore.properties")
+    providers.gradleProperty("remember.keystoreProperties").orNull?.let(::File)
+        ?: listOf(".remember-keys", ".yaad-keys").map { File(System.getProperty("user.home"), "$it/keystore.properties") }
+            .firstOrNull { it.isFile }
+        ?: File(System.getProperty("user.home"), ".remember-keys/keystore.properties")
 val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.isFile) keystorePropertiesFile.inputStream().use(::load)
 }
 
 android {
-    namespace = "com.yaad.app"
+    namespace = "io.github.hamidbahreini.remember"
     // Compose needs API 37.1 or newer to compile against. targetSdk stays a whole number.
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
 
     defaultConfig {
-        applicationId = "com.yaad.app"
+        applicationId = "io.github.hamidbahreini.remember"
         minSdk = 33
         targetSdk = 37
         versionCode = 1
@@ -137,7 +140,7 @@ val checkReleaseSigning = tasks.register("checkReleaseSigning") {
         if (!configured) {
             throw GradleException(
                 "Release signing is not set up: $path was not found.\n" +
-                    "Restore your backup of the ~/.yaad-keys folder, or create your own key if you have never " +
+                    "Restore your backup of the ~/.remember-keys folder, or create your own key if you have never " +
                     "released this app (README, \"Signing\")."
             )
         }

@@ -1,7 +1,7 @@
-# CLAUDE.md — Yaad (language-learning app)
+# CLAUDE.md — Remember (language-learning app)
 
 ## What this project is
-Yaad is a single-user Android app for learning French and English. It is a spaced-repetition flashcard app (like AnkiDroid) with built-in AI:
+Remember is a single-user Android app for learning French and English. It is a spaced-repetition flashcard app (like AnkiDroid) with built-in AI:
 - ask Claude or Gemini questions from inside the app,
 - talk to a voice tutor that writes down mistakes and turns them into cards,
 - generate pictures for cards with Gemini,
@@ -37,19 +37,19 @@ Use the latest stable versions, managed in `gradle/libs.versions.toml`.
 ## Commands
 Everything runs inside WSL (Ubuntu). Android Studio on Windows is used **only for the emulator**. Don't open or build this project from Windows: it would rewrite `local.properties` with a Windows SDK path.
 - **Build, install and open:** `scripts/run.sh` (`--help` for all options).
-  - Default: dev app (`com.yaad.app.dev`) on the emulator if one is running, else on the phone.
-  - `--target emulator|phone`, `--serial SERIAL`, `--release` (real app `com.yaad.app`), `--uitest` (UI test app `com.yaad.app.uitest`; add `--fresh` to clear its data first), `--no-build`, `--avd NAME` (start a Windows emulator first), `--screenshot out.png` (save a device screenshot after launch), `--devices` (list devices on both adb servers).
+  - Default: dev app (`io.github.hamidbahreini.remember.dev`) on the emulator if one is running, else on the phone.
+  - `--target emulator|phone`, `--serial SERIAL`, `--release` (real app `io.github.hamidbahreini.remember`), `--uitest` (UI test app `io.github.hamidbahreini.remember.uitest`; add `--fresh` to clear its data first), `--no-build`, `--avd NAME` (start a Windows emulator first), `--screenshot out.png` (save a device screenshot after launch), `--devices` (list devices on both adb servers).
   - Emulator: the script uses Windows `adb.exe` and converts the APK path with `wslpath -w`. Gradle's `installDebug` uses the WSL adb and can't see the Windows emulator.
   - Phone: plugged into Windows by USB, with USB debugging on, reached through Windows `adb.exe`: `scripts/run.sh --target phone` (add `--release` for the real app). Wireless debugging with the WSL `adb` works as a fallback.
 - **Drive the UI on a device:** `scripts/ui.sh -t emulator|phone COMMAND` (see the top of the file): `state`, `focus`, `shot FILE`, `dump`, `has TEXT`, `wait TEXT`, `tap TEXT` (`=TEXT` for an exact match), `tapxy X Y`, `type TEXT`, `clear`, `key back`, `swipe up|down`, `night yes|no|auto`, `lang PKG en|fa`, `start PKG [ACTIVITY]`, `packages`.
-  - Commands that look at the screen or touch it refuse to run unless a Yaad app is in front, so the script never reads or touches anything else on the phone.
+  - Commands that look at the screen or touch it refuse to run unless one of the project's apps is in front, so the script never reads or touches anything else on the phone.
   - `session start` / `session end`: see "Testing on a phone".
-  - Automated walkthroughs set `UI_PACKAGE=com.yaad.app.uitest`, so they never touch the Dev app, even while someone is studying in it.
-- **Speech check** (dev and UI test apps only): `scripts/ui.sh -t phone start com.yaad.app.uitest com.yaad.app.dev.TtsCheckActivity` writes one French phrase at several speeds to WAV files in the app's `files/tts-check/` (copy them with `adb.exe exec-out run-as com.yaad.app.uitest cat files/tts-check/NAME.wav`) and logs their lengths with the tag `YaadTtsCheck`. The app's log tag `YaadTts` shows every spoken text with its speed and duration. This is how speech is checked without ears.
-- **Lesson documents:** `docs/lessons/` holds the full content of each built-in lesson for review. After changing a lesson: `YAAD_WRITE_LESSON_DOCS=1 ./gradlew :app:testDebugUnitTest --tests '*LessonDocTest*'` (without the variable the test only checks the files are up to date).
-- **Card gallery** (every built-in note type, front and back; dev and UI test apps only): `scripts/ui.sh -t emulator start com.yaad.app.uitest com.yaad.app.dev.CardSampleActivity --ei page N` (N = 0–4), then `shot`. Host tests can't draw card content, so this is how templates are checked.
+  - Automated walkthroughs set `UI_PACKAGE=io.github.hamidbahreini.remember.uitest`, so they never touch the Dev app, even while someone is studying in it.
+- **Speech check** (dev and UI test apps only): `scripts/ui.sh -t phone start io.github.hamidbahreini.remember.uitest io.github.hamidbahreini.remember.dev.TtsCheckActivity` writes one French phrase at several speeds to WAV files in the app's `files/tts-check/` (copy them with `adb.exe exec-out run-as io.github.hamidbahreini.remember.uitest cat files/tts-check/NAME.wav`) and logs their lengths with the tag `RememberTtsCheck`. The app's log tag `RememberTts` shows every spoken text with its speed and duration. This is how speech is checked without ears.
+- **Lesson documents:** `docs/lessons/` holds the full content of each built-in lesson for review. After changing a lesson: `REMEMBER_WRITE_LESSON_DOCS=1 ./gradlew :app:testDebugUnitTest --tests '*LessonDocTest*'` (without the variable the test only checks the files are up to date).
+- **Card gallery** (every built-in note type, front and back; dev and UI test apps only): `scripts/ui.sh -t emulator start io.github.hamidbahreini.remember.uitest io.github.hamidbahreini.remember.dev.CardSampleActivity --ei page N` (N = 0–4), then `shot`. Host tests can't draw card content, so this is how templates are checked.
 - Build: `./gradlew assembleDebug` (dev app) · `./gradlew assembleUitest` (UI test app) · `./gradlew assembleRelease` (real app)
-  - The real app is signed with the owner's key in `~/.yaad-keys/` (keystore + `keystore.properties`), outside the repo (README, "Signing"). Never copy it into the project, print its password, or create a new key: an app signed with another key can't update the installed one.
+  - The real app is signed with the owner's key in `~/.remember-keys/` (or the older `~/.yaad-keys/`; keystore + `keystore.properties`), outside the repo (README, "Signing"). Never copy it into the project, print its password, or create a new key: an app signed with another key can't update the installed one.
 - Unit tests: `./gradlew test`
 - Screenshot tests (Roborazzi, en/fa × light/dark): record `./gradlew recordRoborazziDebug`, check `./gradlew verifyRoborazziDebug`. Reference images live in `app/src/test/screenshots/` (generated from test data).
   - A new screen gets a test like `HomeScreenScreenshotTest`, using `captureScreen(name, variant) { … }`.
@@ -61,9 +61,9 @@ Everything runs inside WSL (Ubuntu). Android Studio on Windows is used **only fo
 ## Testing on a phone
 Features are verified on the phone by Claude, not left to the owner.
 - **Start every on-device session with `scripts/ui.sh -t phone session start` and end it with `session end`.** Start turns on Do Not Disturb (so no notification pops up during the test) and remembers Do Not Disturb, media volume and dark theme; end puts all three back. If Do Not Disturb can't be turned on, ask the owner to do it. Start refuses while the phone is in use (anything but the home screen or the UI test app in front): then ask.
-- **The real app (`com.yaad.app`) is off limits** unless the owner explicitly asks: never install over it, uninstall it, clear its data, or run tests against it.
-- **The Dev app (`com.yaad.app.dev`) holds real study data.** Never wipe it without asking, and treat its database like the real one (schema changes need a Migration). Installing a new Dev build over it is fine.
-- **Automated on-device tests run against the UI test build** (`com.yaad.app.uitest`, "Yaad UI Test"): `scripts/run.sh --uitest`. Its data can be created and cleared freely.
+- **The real app (`io.github.hamidbahreini.remember`) is off limits** unless the owner explicitly asks: never install over it, uninstall it, clear its data, or run tests against it.
+- **The Dev app (`io.github.hamidbahreini.remember.dev`) holds real study data.** Never wipe it without asking, and treat its database like the real one (schema changes need a Migration). Installing a new Dev build over it is fine.
+- **Automated on-device tests run against the UI test build** (`io.github.hamidbahreini.remember.uitest`, "Remember UI Test"): `scripts/run.sh --uitest`. Its data can be created and cleared freely.
 - Drive the UI yourself (`scripts/ui.sh`: screenshots, `uiautomator dump`, taps, text input, and/or instrumented UI tests) and **look at every screenshot you take**. Delete the test decks you create. Screenshots and logs from the phone stay outside the repository.
 - If you change a phone setting for a test (for example dark mode), put it back afterwards.
 - If the phone is locked or its screen is off, ask the owner to unlock it. Never try to get around the lock.

@@ -1,6 +1,6 @@
-# Yaad
+# Remember
 
-Yaad (یاد, "memory") is an Android app for learning French and English. It is a spaced-repetition flashcard app, like AnkiDroid, with built-in lessons, text-to-speech, and, later, AI help from Claude and Gemini that runs on your own API keys.
+Remember (in Persian: یاد) is an Android app for learning French and English. It is a spaced-repetition flashcard app, like AnkiDroid, with built-in lessons, text-to-speech, and, later, AI help from Claude and Gemini that runs on your own API keys.
 
 It is built for one learner on one phone: no account, no server, no ads, no tracking.
 
@@ -58,39 +58,39 @@ The project is developed in **WSL2 (Ubuntu) on Windows**; Android Studio on Wind
    ```
 3. Run it: start an emulator in Android Studio on Windows (or plug in a phone with USB debugging on), then:
    ```sh
-   scripts/run.sh            # builds, installs and opens the dev app ("Yaad Dev")
+   scripts/run.sh            # builds, installs and opens the dev app ("Remember Dev")
    ```
 
 There are three app variants, which can be installed side by side:
 
 | Variant | App ID | Name | Use |
 |---|---|---|---|
-| `release` | `com.yaad.app` | Yaad | the app you study with |
-| `debug` | `com.yaad.app.dev` | Yaad Dev | development |
-| `uitest` | `com.yaad.app.uitest` | Yaad UI Test | automated tests on a device |
+| `release` | `io.github.hamidbahreini.remember` | Remember | the app you study with |
+| `debug` | `io.github.hamidbahreini.remember.dev` | Remember Dev | development |
+| `uitest` | `io.github.hamidbahreini.remember.uitest` | Remember UI Test | automated tests on a device |
 
 ## Signing (your own key)
 
 Release builds are signed with **your own key**, which never goes into the repository. Create it once:
 
 ```sh
-mkdir -p ~/.yaad-keys && chmod 700 ~/.yaad-keys
-keytool -genkeypair -v -keystore ~/.yaad-keys/yaad-release.jks -alias yaad \
+mkdir -p ~/.remember-keys && chmod 700 ~/.remember-keys
+keytool -genkeypair -v -keystore ~/.remember-keys/remember-release.jks -alias remember \
   -keyalg RSA -keysize 4096 -validity 36500
 ```
 
-Then create `~/.yaad-keys/keystore.properties` (use your own passwords and the full path to the keystore):
+Then create `~/.remember-keys/keystore.properties` (use your own passwords and the full path to the keystore):
 
 ```properties
-storeFile=/home/YOUR_USER/.yaad-keys/yaad-release.jks
+storeFile=/home/YOUR_USER/.remember-keys/remember-release.jks
 storePassword=...
-keyAlias=yaad
+keyAlias=remember
 keyPassword=...
 ```
 
-Now `./gradlew assembleRelease` builds a signed `app-release.apk`. To keep the files somewhere else, pass `-Pyaad.keystoreProperties=/path/to/keystore.properties`. Without them, a release build stops with a clear message instead of producing an unsigned app.
+Now `./gradlew assembleRelease` builds a signed `app-release.apk`. To keep the files somewhere else, pass `-Premember.keystoreProperties=/path/to/keystore.properties`. Without them, a release build stops with a clear message instead of producing an unsigned app.
 
-**Back up the `~/.yaad-keys` folder** (for example on a USB stick). An app signed with a different key can't be installed over the existing one, so losing the key means reinstalling the app and restoring your data from a backup. `.gitignore` excludes `*.jks`, `*.keystore` and `keystore.properties`.
+**Back up the `~/.remember-keys` folder** (for example on a USB stick). An app signed with a different key can't be installed over the existing one, so losing the key means reinstalling the app and restoring your data from a backup. `.gitignore` excludes `*.jks`, `*.keystore` and `keystore.properties`.
 
 ## API keys (planned, Phase 3)
 

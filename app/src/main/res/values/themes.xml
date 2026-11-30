@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- The UI is drawn with Compose (ui/theme). This theme only styles the window before the first frame. -->
-    <style name="Theme.Yaad" parent="android:Theme.Material.Light.NoActionBar">
+    <style name="Theme.Remember" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
     </style>
 </resources>

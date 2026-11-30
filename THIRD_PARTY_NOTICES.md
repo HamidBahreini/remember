@@ -1,6 +1,6 @@
 # Third-party notices
 
-Yaad uses code written by other people. This file lists that code and its licenses.
+Remember uses code written by other people. This file lists that code and its licenses.
 
 Rule (CLAUDE.md rule 6): code that is ported or copied into this project must have a permissive license
 (MIT, BSD, Apache-2.0), and its license text goes into this file. No GPL or AGPL code (for example Anki or
@@ -10,7 +10,7 @@ AnkiDroid) is copied into the project.
 
 ### py-fsrs (the FSRS-6 scheduler)
 
-- **What:** `srs/src/main/kotlin/com/yaad/srs/Fsrs6Scheduler.kt`, `Fsrs6Config.kt` (the scheduling logic,
+- **What:** `srs/src/main/kotlin/io/github/hamidbahreini/remember/srs/Fsrs6Scheduler.kt`, `Fsrs6Config.kt` (the scheduling logic,
   the default parameters and their bounds) are a Kotlin port of py-fsrs 6.3.3.
 - **Source:** <https://github.com/open-spaced-repetition/py-fsrs>
 - **Also used, not copied:** py-fsrs itself is installed in a local Python environment

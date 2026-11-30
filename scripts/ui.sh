@@ -7,7 +7,7 @@
 #   focus                 Which window has the input focus
 #
 # Every command that looks at the screen or touches it (shot, dump, has, wait, tap, tapxy, type, clear,
-# key, swipe) refuses to run unless a Yaad app is in front, so it never reads or touches anything else.
+# key, swipe) refuses to run unless a Remember app is in front, so it never reads or touches anything else.
 #   shot FILE             Save a screenshot (PNG) to FILE
 #   dump                  List what is on screen: "x y  text" for every text and content description
 #   has TEXT              Exit 0 if TEXT is on screen (part of a text or content description)
@@ -22,16 +22,16 @@
 #   night get|yes|no|auto Read or set the system dark theme (put it back after a test!)
 #   lang PKG en|fa        Set the app language of package PKG
 #   start PKG [ACTIVITY]  Force-stop PKG and open its launcher activity (or ACTIVITY, with extras after it)
-#   packages              Which Yaad apps are installed, with their versions
+#   packages              Which Remember apps (and the old Yaad apps) are installed, with their versions
 #   session start|end     Start of an on-device session: remember Do Not Disturb, media volume and dark
 #                         theme, then turn Do Not Disturb on (no notifications pop up while I test).
 #                         Start refuses unless the home screen or the UI test app is in front.
 #                         End: put all three back as they were. Run both in every session on my phone.
 #
 # The serial can also come from the environment variable UI_SERIAL.
-# UI_WAIT_FRONT=SECONDS: wait up to that long for a Yaad app to be in front again before giving up.
-# UI_PACKAGE=PKG: only PKG counts as "a Yaad app in front" (automated tests: com.yaad.app.uitest).
-# Only the UI test app (com.yaad.app.uitest) should be driven by automated tests.
+# UI_WAIT_FRONT=SECONDS: wait up to that long for a Remember app to be in front again before giving up.
+# UI_PACKAGE=PKG: only PKG counts as "a Remember app in front" (automated tests: io.github.hamidbahreini.remember.uitest).
+# Only the UI test app (io.github.hamidbahreini.remember.uitest) should be driven by automated tests.
 set -euo pipefail
 
 die() { echo "ui.sh: $*" >&2; exit 1; }
@@ -65,8 +65,8 @@ sh() { adb shell "$@" | tr -d '\r'; }
 
 # Prints one line per visible element: "x y<TAB>text". x y is the centre of the element.
 dump() {
-  sh uiautomator dump /sdcard/yaad-ui.xml >/dev/null 2>&1 || true
-  adb exec-out cat /sdcard/yaad-ui.xml | python3 -c '
+  sh uiautomator dump /sdcard/remember-ui.xml >/dev/null 2>&1 || true
+  adb exec-out cat /sdcard/remember-ui.xml | python3 -c '
 import re, sys, html
 data = sys.stdin.buffer.read().decode("utf-8", "replace")
 for node in re.findall(r"<node [^>]*>", data):
@@ -87,19 +87,19 @@ find() {
     (exact ? $2 == want : index($2, want)) { if (++count == n) { print $1; exit } }'
 }
 
-# What has the input focus: a window of a Yaad app, or something else (another app, the notification shade)?
+# What has the input focus: a window of a Remember app, or something else (another app, the notification shade)?
 focus() { sh dumpsys window | awk -F'mCurrentFocus=' '/mCurrentFocus=/ {print $2; exit}' || true; }
 
 focused_app() { sh dumpsys window | awk -F'mFocusedApp=' '/mFocusedApp=/ {print $2; exit}' || true; }
 
-# Looking at the screen and touching it are only allowed while a Yaad app is in front. This keeps the
+# Looking at the screen and touching it are only allowed while a Remember app is in front. This keeps the
 # script out of whatever else is on my phone (other apps, notifications), and out of my way while I use it.
-# With UI_WAIT_FRONT=SECONDS it first waits that long for a Yaad app to come back to the front by itself
+# With UI_WAIT_FRONT=SECONDS it first waits that long for a Remember app to come back to the front by itself
 # (for example after I glanced at a notification); it never brings the app forward on its own.
-# With UI_PACKAGE=PKG only that app counts (automated tests set com.yaad.app.uitest), so a test never
+# With UI_PACKAGE=PKG only that app counts (automated tests set io.github.hamidbahreini.remember.uitest), so a test never
 # touches the Dev app I may be studying in at the same time.
-need_yaad_in_front() {
-  local current waited=0 wanted="${UI_PACKAGE:-com.yaad.app}"
+need_app_in_front() {
+  local current waited=0 wanted="${UI_PACKAGE:-io.github.hamidbahreini.remember}"
   while :; do
     current="$(focus)"
     [[ "$current" == *"$wanted"* ]] && return 0
@@ -109,13 +109,13 @@ need_yaad_in_front() {
     sleep 3; waited=$((waited + 3))
   done
   # The name of another app is not printed: what I have open is none of the script's business.
-  [[ "$current" == *com.yaad.app* ]] || current="another app or the system"
+  [[ "$current" == *io.github.hamidbahreini.remember* ]] || current="another app or the system"
   die "$wanted is not in front (focus: ${current:-unknown}); not looking, not touching"
 }
 
 command="$1"; shift
 case "$command" in
-  shot|dump|has|wait|tap|tapxy|type|clear|key|swipe) need_yaad_in_front ;;
+  shot|dump|has|wait|tap|tapxy|type|clear|key|swipe) need_app_in_front ;;
 esac
 case "$command" in
   focus) focus ;;
@@ -170,7 +170,7 @@ case "$command" in
       *) die "night needs get, yes, no or auto" ;;
     esac ;;
   lang)
-    [[ "$1" == com.yaad.app* ]] || die "lang is only for the Yaad apps"
+    [[ "$1" == io.github.hamidbahreini.remember* ]] || die "lang is only for the Remember apps"
     sh cmd locale set-app-locales "$1" --locales "$2" >/dev/null ;;
   start)
     pkg="$1"; shift
@@ -179,24 +179,24 @@ case "$command" in
       activity="$1"; shift
       sh am start -W -n "$pkg/$activity" "$@" >/dev/null
     else
-      sh am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$pkg/com.yaad.app.MainActivity" >/dev/null
+      sh am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$pkg/io.github.hamidbahreini.remember.MainActivity" >/dev/null
     fi ;;
   packages)
-    for pkg in com.yaad.app com.yaad.app.dev com.yaad.app.uitest; do
+    for pkg in io.github.hamidbahreini.remember io.github.hamidbahreini.remember.dev io.github.hamidbahreini.remember.uitest com.yaad.app com.yaad.app.dev com.yaad.app.uitest; do
       info="$(sh dumpsys package "$pkg" || true)"
       version="$(awk -F= '/versionName=/ && !seen++ {print $2}' <<<"$info")"
       updated="$(awk -F= '/lastUpdateTime=/ && !seen++ {print $2}' <<<"$info")"
       echo "$pkg: ${version:-not installed}${updated:+ (updated $updated)}"
     done ;;
   session)
-    state_file="${XDG_STATE_HOME:-$HOME/.local/state}/yaad/ui-session-$serial"
+    state_file="${XDG_STATE_HOME:-$HOME/.local/state}/remember/ui-session-$serial"
     zen_names=(off priority on alarms) # Settings.Global.zen_mode 0..3 → `cmd notification set_dnd`
     case "${1:-}" in
       start)
         # Only when I'm not using the phone: the home screen or the UI test app must be in front.
         front="$(focus)"
-        if [[ "$front" != *com.yaad.app.uitest* && "$front" != *[Ll]auncher* ]]; then
-          [[ "$front" == *com.yaad.app* ]] || front="another app or the system"
+        if [[ "$front" != *io.github.hamidbahreini.remember.uitest* && "$front" != *[Ll]auncher* ]]; then
+          [[ "$front" == *io.github.hamidbahreini.remember* ]] || front="another app or the system"
           die "the phone looks in use ($front in front); not starting. Ask me first."
         fi
         mkdir -p "$(dirname "$state_file")"

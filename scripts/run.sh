@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build, install and launch Yaad on a device.
+# Build, install and launch Remember on a device.
 #
 # The build runs in WSL. Devices:
 #   - Emulator: runs on Windows (Android Studio). Reached with the Windows adb.exe;
@@ -10,8 +10,8 @@
 # Usage: scripts/run.sh [options]
 #   -t, --target auto|emulator|phone  Where to install (default: auto = emulator if one is running, else phone)
 #   -s, --serial SERIAL               Use this device serial (when several devices are connected)
-#   -r, --release                     Real app (release build, com.yaad.app) instead of the dev app (debug, com.yaad.app.dev)
-#   -u, --uitest                      UI test app (com.yaad.app.uitest): for automated tests; its data may be cleared freely
+#   -r, --release                     Real app (release build, io.github.hamidbahreini.remember) instead of the dev app (debug, io.github.hamidbahreini.remember.dev)
+#   -u, --uitest                      UI test app (io.github.hamidbahreini.remember.uitest): for automated tests; its data may be cleared freely
 #       --fresh                       With --uitest only: clear the UI test app's data before launching it
 #       --no-build                    Skip the Gradle build and install the existing APK
 #       --avd NAME                    Start this Windows emulator (AVD) first if none is running (implies --target emulator)
@@ -21,7 +21,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP_ID="com.yaad.app"
+APP_ID="io.github.hamidbahreini.remember"
 
 target="auto"; serial=""; release=false; uitest=false; fresh=false; build=true; avd=""; screenshot=""; only_devices=false
 
@@ -173,7 +173,7 @@ if $build; then
   (cd "$ROOT" && bash ./gradlew "$task")
 fi
 if $release && [[ ! -f "$apk" && -f "${apk%.apk}-unsigned.apk" ]]; then
-  die "the release APK is unsigned: ~/.yaad-keys/keystore.properties is missing or invalid (see docs/PROGRESS.md, task 0.6)"
+  die "the release APK is unsigned: ~/.remember-keys/keystore.properties (or ~/.yaad-keys/) is missing or invalid (see README, Signing)"
 fi
 [[ -f "$apk" ]] || die "APK not found: $apk (build first)"
 
@@ -209,7 +209,7 @@ echo "Launched $component"
 
 # --- screenshot -------------------------------------------------------------
 if [[ -n "$screenshot" ]]; then
-  if [[ -d "$screenshot" || "$screenshot" == */ ]]; then screenshot="${screenshot%/}/yaad-screen.png"; fi
+  if [[ -d "$screenshot" || "$screenshot" == */ ]]; then screenshot="${screenshot%/}/remember-screen.png"; fi
   mkdir -p "$(dirname "$screenshot")"
   sleep 2
   # exec-out streams the PNG bytes unchanged (no line-ending translation) and leaves no file on the device.

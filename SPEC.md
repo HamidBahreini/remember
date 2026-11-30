@@ -1,4 +1,4 @@
-# Yaad — Product & Technical Specification (v1.1)
+# Remember — Product & Technical Specification (v1.1)
 
 Android app for one learner: spaced-repetition flashcards (Anki-like) + AI tutor (Claude & Gemini) + voice practice + AI images + reliable backups.
 Single user, no accounts and no server, sideloaded. Built with Claude Code, phase by phase (§10).
@@ -14,6 +14,7 @@ Single user, no accounts and no server, sideloaded. Built with Claude Code, phas
 - `minSdk = 33` (§3).
 
 **Changes on 2026-11-29:** English is the app's default language and the **support language** for learning (§2); Persian is optional. Note type fields renamed to match (§5.1). Decks with cards can't be deleted until backups exist (§5.4). Deck introductions and built-in lessons (§5.3, §5.7). I talk with Claude in English; Claude verifies on my phone itself (CLAUDE.md).
+The app was renamed from "Yaad" to **"Remember"** ("یاد" in the Persian UI), with the application ID `io.github.hamidbahreini.remember` (§0, question 8).
 Later the same day: a speech speed setting per language and a 🐢 slow-replay button next to every play button (§5.5); the first lesson now starts each form with its listening card (§5.7).
 
 **Changes on 2026-11-25 (Phase 1):** queue rules in §5.2; two deck presets ("Français", "English"); the day start hour is one app setting; `NoteType.kind` and built-in keys; review history is kept when a card is deleted (§4).
@@ -29,7 +30,7 @@ Before Phase 0, ask me these in one message, with the defaults shown (answered; 
 5. Monthly AI budget per provider (default: Claude $50, Gemini $10; editable later).
 6. Do I have existing Anki decks to import? (affects the priority of Phase 8)
 7. Which TEF: TEF Canada or TEF IRN (France)? (affects TEF practice content; default TEF Canada)
-8. App ID / name (default name "Yaad", applicationId `com.yaad.app`).
+8. App ID / name (decided 2026-11-29: "Remember", in Persian "یاد"; applicationId `io.github.hamidbahreini.remember`, after the owner's GitHub Pages domain, so it is unique).
 
 Write the answers into the private progress log (`private/PROGRESS.md`) under "Decisions".
 
@@ -98,8 +99,8 @@ Each user sets their own profile in the app (Settings → Profile); it is inject
 - UI in English (default) and Persian, with full RTL support for Persian. Text direction is set per card field (French/English LTR, Persian RTL, or automatic). Names I typed myself (decks, presets) keep their own direction in both interfaces.
 - **`minSdk = 33`** (Android 13), the Android version of the development phone. The app uses Android 13 features directly (e.g. the built-in per-app language), with no code paths for older versions.
 - **Build variants** (decision P1):
-  - `release`: the real app I use every day (`com.yaad.app`, "Yaad"), signed with my personal keystore (§9).
-  - `debug`: the dev app (`com.yaad.app.dev`, "Yaad Dev"). It installs side by side, so experiments never touch real data.
+  - `release`: the real app I use every day (`io.github.hamidbahreini.remember`, "Remember"), signed with my personal keystore (§9).
+  - `debug`: the dev app (`io.github.hamidbahreini.remember.dev`, "Remember Dev"). It installs side by side, so experiments never touch real data.
 - **Tests:**
   - JUnit unit tests, FSRS parity tests (§5.2) and Room migration tests (CLAUDE.md rule 1: never lose my data).
   - **Screenshot tests** with Roborazzi (on Robolectric, runs on the computer without an emulator).
@@ -158,7 +159,7 @@ The other tables are added in their own phases, each through a Migration with a 
 
 ### 5.1 Note types & templates
 - Template syntax (Anki-compatible subset): `{{Field}}`, `{{FrontSide}}`, `{{#Field}}…{{/Field}}`, `{{^Field}}…{{/Field}}`, `{{cloze:Text}}` with `{{c1::answer::hint}}`, `{{tts fr_FR:Field}}` (play button using Android TTS; `{{tts:Field}}` reads in the language of the card's deck, and cloze marks are never read aloud), `{{type:Field}}` (optional), `[sound:file]`, `<img src="file">`.
-- Rendering: sanitized HTML in a WebView. Local files only (WebViewAssetLoader); block all network requests. JavaScript is off, also for built-in templates: play buttons are `yaad://` links that the app handles itself, and the answer is revealed by loading the back side.
+- Rendering: sanitized HTML in a WebView. Local files only (WebViewAssetLoader); block all network requests. JavaScript is off, also for built-in templates: play buttons are `remember://` links that the app handles itself, and the answer is revealed by loading the back side.
 - Built-in note types (I can duplicate them and edit templates/CSS in-app with a live preview):
   1. **Basic** (Front, Back) and **Basic + reverse**.
   2. **French Word (picture)**. Fields: Word (with article, e.g. "la pomme"), Gender (m/f/–), Meaning (English), MeaningFa (optional Persian meaning), Picture, MyPhoto, Audio, Sentence, SentenceMeaning (English), IPA, Notes. Cards:
@@ -469,7 +470,7 @@ Official format: two role-plays with an examiner. Section A, 5 min: obtain infor
 ---
 
 ## 9. Backup, restore, import/export (data safety)
-- **Backup file:** `yaad-backup-YYYYMMDD-HHmm.zip` containing:
+- **Backup file:** `remember-backup-YYYYMMDD-HHmm.zip` containing:
   - a consistent DB snapshot (WAL checkpoint and copy while writes are paused, or `VACUUM INTO` where the SQLite version supports it)
   - `media/`
   - `settings.json` (no API keys)
@@ -490,7 +491,7 @@ Official format: two role-plays with an examiner. Section A, 5 min: obtain infor
   - Pros: no Google Cloud setup, no sign-in code, nothing to register; works the same for anyone who builds the app; works with any provider (local folder, USB, Nextcloud, Drive).
   - Cons: Google Drive's document provider is reported **not to support picking a folder** (`ACTION_OPEN_DOCUMENT_TREE`; a provider needs `FLAG_SUPPORTS_IS_CHILD` for that), so the app can't keep a folder of dated backups there. The fallback is one file chosen once with `ACTION_CREATE_DOCUMENT` and overwritten every day: no history of backups, and a bad backup replaces the last good one. Background writes go through the Drive app, which uploads later; failures are hard to see. Reports are third-party and not recent: **confirm with a test on a device before deciding.**
 - **(b) Google Drive API (REST v3) with Google sign-in and a narrow scope.**
-  - Scopes: `drive.file` (only files the app created; they are visible to the user in a "Yaad backups" folder) or `drive.appdata` (a hidden app folder the user can't see; it is deleted when the user removes the app from Drive). **Both are non-sensitive scopes: Google's app verification is not mandatory**, only an optional "brand verification" to show the app name and logo on the consent screen.
+  - Scopes: `drive.file` (only files the app created; they are visible to the user in a "Remember backups" folder) or `drive.appdata` (a hidden app folder the user can't see; it is deleted when the user removes the app from Drive). **Both are non-sensitive scopes: Google's app verification is not mandatory**, only an optional "brand verification" to show the app name and logo on the consent screen.
   - Android side: `AuthorizationClient` from Google Play services (`Identity.getAuthorizationClient(…).authorize(…)` with the Drive scope) returns an access token on the phone; no server and no refresh token stored on the device. Once I have agreed, later calls work silently, so a WorkManager job can back up every day; if consent is needed again, the job stops and the app asks me.
   - Google Cloud setup, once per signing key: a Google Cloud project, the OAuth consent screen (External, **"In production"**: in "Testing" mode grants expire after 7 days), the Drive API enabled, and an OAuth client of type **Android** with the package name and the **SHA-1 of the signing certificate**. No client secret or API key goes into the app or the repository.
   - **For people who build from source:** their signing key differs, so they create their own Google Cloud project and Android OAuth client (free, about 15 minutes; steps in the README). A build without one hides the Drive option; manual backups with the file picker always work.
@@ -498,7 +499,7 @@ Official format: two role-plays with an examiner. Section A, 5 min: obtain infor
 - **(c) Android's own backup** (Auto Backup to the Google account) is not used: limited to 25 MB per app (too small with media), restored only when the app is installed, with no "Back up now" or choice of backup, and it is turned off on purpose (§3).
 
 **Proposal: (b) with `drive.file`, next to the file-picker backups.**
-- Visible files in "Yaad backups" on my Drive, which I can download or delete myself, survive removing the app's access, and can be checked outside the app. Dated backup files with the same retention as local backups (7 daily + 4 weekly + 6 monthly).
+- Visible files in "Remember backups" on my Drive, which I can download or delete myself, survive removing the app's access, and can be checked outside the app. Dated backup files with the same retention as local backups (7 daily + 4 weekly + 6 monthly).
 - Restore on a new phone: sign in, the app lists the backups it made, I pick one.
 - Uploads only on Wi-Fi by default; a backup is written locally first and then uploaded, so a failed upload never loses data.
 - Optional: encrypt backups with a passphrase I choose (AES-GCM), so Google can't read their content. Losing the passphrase means losing the backup, and the app says so.
@@ -506,9 +507,9 @@ Official format: two role-plays with an examiner. Section A, 5 min: obtain infor
 - **Export:** CSV per deck (fields + tags + guid) and full JSON (all DB data, including review logs, sessions and the error log; settings without API keys; never secrets). **Import:** CSV (map columns; update by guid or first field) and JSON.
 - **Anki interop (Phase 8):** import `.apkg` (notes, note types → templates, media; review history optional, converted to ReviewLog with FSRS states recomputed). Export `.apkg` (legacy schema), so my data can always go back to Anki. Use genanki and the Anki manual as format references.
 - **Signing key:** release builds (the real app, §3) are signed with my own keystore, created in Phase 0.
-  - The keystore and its `keystore.properties` (passwords) live in `~/.yaad-keys/`, outside the repo. `keystore.properties` is also gitignored.
+  - The keystore and its `keystore.properties` (passwords) live in `~/.remember-keys/` (builds made before the rename used `~/.yaad-keys/`, which still works), outside the repo. `keystore.properties` is also gitignored.
   - Explain how I back up the keystore and its passwords. Without them, updates can't be installed over the existing app.
-  - The dev app (`com.yaad.app.dev`) is separate, so testing never risks the real app's data.
+  - The dev app (`io.github.hamidbahreini.remember.dev`) is separate, so testing never risks the real app's data.
 - **Never uninstall without a backup.** Show this warning in Settings → About.
 
 ---

@@ -1,9 +1,10 @@
-# Yaad — Progress
+# Remember — Progress
 
 The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases is SPEC §10.
 (The owner's detailed log, with personal decisions and device notes, is kept outside the repository.)
 
 ## Status
+- **2026-11-29:** the app was renamed from "Yaad" to "Remember" (application ID `io.github.hamidbahreini.remember`).
 - **Phase 0 (setup):** done.
 - **Phase 1 (offline study core):** in progress.
   - Done: scheduler engine, database, card rendering, Home with the deck list, the core of the review screen and of text-to-speech, the first built-in lesson, speech speed with slow replay.

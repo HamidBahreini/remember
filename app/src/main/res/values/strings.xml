@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Yaad</string>
+    <string name="app_name">Remember</string>
 
     <!-- Language names are shown in their own language, so they are not translated. -->
     <string name="language_fa" translatable="false">فارسی</string>
@@ -165,7 +165,7 @@
     <string name="db_problem_what_to_do_title">What to do</string>
     <string name="db_problem_step_free_space">1. Free some space on the phone. The copy needs about %1$s; right now %2$s is free. Deleting a few videos or unused apps is usually enough.</string>
     <string name="db_problem_step_retry">2. Come back here and tap “Try again”.</string>
-    <string name="db_problem_step_do_not_uninstall">3. If it still does not work, do not uninstall Yaad: uninstalling deletes your data. Leave the app as it is and report the technical detail below.</string>
+    <string name="db_problem_step_do_not_uninstall">3. If it still does not work, do not uninstall Remember: uninstalling deletes your data. Leave the app as it is and report the technical detail below.</string>
     <string name="db_problem_retry">Try again</string>
     <string name="db_problem_detail">Technical detail: %1$s</string>
     <!-- Settings (task 1.16 adds more; speech speed came first, 2026-11-29) -->

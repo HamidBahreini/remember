@@ -5,25 +5,25 @@
         <!--
             Dev and UI test apps only: a gallery of sample cards of every built-in note type, to check card
             rendering on a device. Start it with:
-              scripts/ui.sh -t emulator start com.yaad.app.uitest com.yaad.app.dev.CardSampleActivity
+              scripts/ui.sh -t emulator start io.github.hamidbahreini.remember.uitest io.github.hamidbahreini.remember.dev.CardSampleActivity
             and choose a page with the integer extra "page" (see the top of CardSampleActivity).
             It has its own task, so it never sits on top of the app's own screens.
         -->
         <activity
-            android:name="com.yaad.app.dev.CardSampleActivity"
+            android:name="io.github.hamidbahreini.remember.dev.CardSampleActivity"
             android:exported="true"
             android:label="Card samples"
-            android:taskAffinity="com.yaad.app.dev.samples" />
+            android:taskAffinity="io.github.hamidbahreini.remember.dev.samples" />
 
         <!--
             Dev and UI test apps only: writes one phrase at several speech speeds to WAV files, so the
             speed setting can be measured on the phone without listening (see the top of TtsCheckActivity).
         -->
         <activity
-            android:name="com.yaad.app.dev.TtsCheckActivity"
+            android:name="io.github.hamidbahreini.remember.dev.TtsCheckActivity"
             android:exported="true"
             android:label="Speech check"
-            android:taskAffinity="com.yaad.app.dev.ttscheck" />
+            android:taskAffinity="io.github.hamidbahreini.remember.dev.ttscheck" />
     </application>
 
 </manifest>

@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Yaad"
+rootProject.name = "Remember"
 include(":app", ":srs")
