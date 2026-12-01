@@ -4,7 +4,7 @@ Remember (in Persian: یاد) is an Android app for learning French and English.
 
 It is built for one learner on one phone: no account, no server, no ads, no tracking.
 
-> **Status: early development.** Phase 1 of 8 (the offline study core) is in progress. You can already study the built-in French lesson with audio, and create decks. Adding your own cards comes next (note editor), then browsing, pictures and recordings. See [`docs/PROGRESS.md`](docs/PROGRESS.md) and the full plan in [`SPEC.md`](SPEC.md).
+> **Status: early development.** Phase 1 of 8 (the offline study core) is in progress. You can already study the built-in French lesson with audio, create decks, add and edit your own notes, and browse them. Pictures and recordings come next. See [`docs/PROGRESS.md`](docs/PROGRESS.md) and the full plan in [`SPEC.md`](SPEC.md).
 
 ## Screenshots
 
@@ -22,11 +22,12 @@ Taken on the Android emulator with fresh app data.
 - **Cards drawn from HTML templates** in a locked-down WebView: no JavaScript, no network, only the app's own media. Built-in note types: French word (with picture, gender colours and audio), minimal pair, phrase, gap sentence (cloze) and error fix.
 - **Text-to-speech** with the phone's own voices: a speed per language (French 0.85×, English 1.0× by default) and a 🐢 button next to every ▶ that reads slowly.
 - **A built-in French lesson**, "être & avoir (présent)": an introduction with both conjugation tables, IPA and notes on liaison and enchaînement, then listening, say-it and gap-sentence cards. The full content is in [`docs/lessons/01-etre-avoir.md`](docs/lessons/01-etre-avoir.md).
+- **Your own notes:** add and edit them with a preview of their cards and a history of every change. Browse all notes with a search that ignores accents, filters (deck, tag, state, flag, added today, no picture) and several orders; move, tag, set aside, flag or delete many at once (with Undo).
 - **English and Persian interface** (Persian fully right-to-left), light and dark theme.
 - **TEF Canada exam-date countdown** on the home screen.
 
 **Planned** (see SPEC §10)
-- Note editor, browse and search, pictures from the camera or gallery, audio recording, statistics.
+- Pictures from the camera or gallery, audio recording, statistics.
 - **Backups to your own Google Drive** (Phase 2): "Back up now", automatic daily backups, and restore on a new phone, with all cards, review history, media and settings (never API keys). Your data goes only to your own Drive. Plus backups to any folder you choose, CSV/JSON import and export, later Anki `.apkg`.
 - Ask AI about a card (Claude or Gemini), AI-suggested cards that wait in an inbox for your approval, AI pictures.
 - A voice tutor that writes down your mistakes and turns them into cards.

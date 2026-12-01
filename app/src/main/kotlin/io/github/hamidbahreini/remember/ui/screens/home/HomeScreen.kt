@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -77,6 +78,8 @@ fun HomeScreen(
     onOptions: (DeckRow) -> Unit,
     onDelete: (DeckRow) -> Unit,
     onExamDate: () -> Unit,
+    /** All notes (null), or the notes of one deck. */
+    onBrowse: (DeckRow?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -84,7 +87,12 @@ fun HomeScreen(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
-                actions = { AppMenu(language, onLanguageChange, onOpenSettings, versionName) },
+                actions = {
+                    IconButton(onClick = { onBrowse(null) }) {
+                        Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.home_browse))
+                    }
+                    AppMenu(language, onLanguageChange, onOpenSettings, versionName)
+                },
             )
         },
         floatingActionButton = {
@@ -116,7 +124,7 @@ fun HomeScreen(
                 }
             }
             items(decks, key = { it.id }) { deck ->
-                DeckLine(deck, onOpenDeck, onAddSubDeck, onAddNote, onRename, onOptions, onDelete)
+                DeckLine(deck, onOpenDeck, onAddSubDeck, onAddNote, onBrowse, onRename, onOptions, onDelete)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
         }
@@ -213,6 +221,7 @@ private fun DeckLine(
     onOpenDeck: (DeckRow) -> Unit,
     onAddSubDeck: (DeckRow) -> Unit,
     onAddNote: (DeckRow) -> Unit,
+    onBrowse: (DeckRow) -> Unit,
     onRename: (DeckRow) -> Unit,
     onOptions: (DeckRow) -> Unit,
     onDelete: (DeckRow) -> Unit,
@@ -261,6 +270,7 @@ private fun DeckLine(
                     },
                 )
                 item(R.string.deck_menu_add_note, onAddNote)
+                item(R.string.deck_menu_browse, onBrowse)
                 item(R.string.deck_menu_options, onOptions)
                 item(R.string.deck_menu_add_sub_deck, onAddSubDeck)
                 item(R.string.deck_menu_rename, onRename)

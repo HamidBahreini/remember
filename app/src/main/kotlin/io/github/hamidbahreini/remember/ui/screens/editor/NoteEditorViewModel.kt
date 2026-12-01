@@ -157,7 +157,7 @@ class NoteEditorViewModel @Inject constructor(
         val tags = state.tags.split(Regex("\\s+")).filter { it.isNotBlank() }
         viewModelScope.launch {
             if (state.noteId == null) {
-                notes.addNote(type.id, deckId!!, state.fields.filterValues { it.isNotEmpty() }, tags, NoteSource.Manual)
+                notes.addNote(type.id, deckId, state.fields.filterValues { it.isNotEmpty() }, tags, NoteSource.Manual)
                 // Ready for the next note: same type, deck and tags, empty fields.
                 mutableState.update {
                     it.copy(
@@ -167,7 +167,7 @@ class NoteEditorViewModel @Inject constructor(
                 }
             } else {
                 notes.updateNote(state.noteId, state.fields, tags, ChangedBy.User)
-                if (deckId != original?.first) notes.moveNote(state.noteId, deckId!!)
+                if (deckId != original?.first) notes.moveNote(state.noteId, deckId)
                 mutableState.update { it.copy(saved = true, changed = false) }
             }
         }

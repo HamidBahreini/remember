@@ -69,7 +69,15 @@ class AppSettings(private val store: DataStore<Preferences>) {
         store.edit { it[speedKey(language)] = percent.coerceIn(SpeechSpeed.Min, SpeechSpeed.Max) }
     }
 
+    /** The order of the list in Browse, as a key of `BrowseSort` (null: the default, newest first). */
+    val browseSort: Flow<String?> = store.data.map { it[BrowseSortKey] }
+
+    suspend fun setBrowseSort(key: String) {
+        store.edit { it[BrowseSortKey] = key }
+    }
+
     companion object {
+        private val BrowseSortKey = stringPreferencesKey("browse_sort")
         private fun speedKey(language: DeckLanguage) = intPreferencesKey("speech_speed_${language.code}") // e.g. speech_speed_fr = 85
         private val ExamDate = stringPreferencesKey("exam_date") // ISO date, e.g. "2027-06-15"
         private val InstalledLessons = stringSetPreferencesKey("installed_lessons")

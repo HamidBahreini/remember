@@ -207,4 +207,114 @@
     </plurals>
     <string name="deck_menu_add_note">یادداشت جدید</string>
     <string name="review_edit_note">ویرایش یادداشت</string>
+    <!-- Browse (SPEC §5.4) -->
+    <string name="home_browse">فهرست یادداشت‌ها</string>
+    <string name="deck_menu_browse">فهرست یادداشت‌ها</string>
+    <string name="browse_title">یادداشت‌ها</string>
+    <string name="browse_search">جست‌وجو</string>
+    <string name="browse_search_clear">پاک کردن جست‌وجو</string>
+    <string name="browse_filter_deck">دسته</string>
+    <string name="browse_filter_tag">برچسب</string>
+    <string name="browse_filter_state">وضعیت</string>
+    <string name="browse_filter_flag">پرچم</string>
+    <string name="browse_filter_show_all">همه</string>
+    <string name="browse_filter_any_flag">هر پرچمی</string>
+    <string name="browse_filter_added_today">اضافه‌شدهٔ امروز</string>
+    <string name="browse_filter_no_picture">بدون تصویر</string>
+    <string name="browse_clear_filters">حذف فیلترها</string>
+    <string name="browse_state_new">جدید</string>
+    <string name="browse_state_learning">در حال یادگیری</string>
+    <string name="browse_state_review">مرور</string>
+    <string name="browse_state_suspended">کنارگذاشته</string>
+    <string name="browse_flag_red">قرمز</string>
+    <string name="browse_flag_orange">نارنجی</string>
+    <string name="browse_flag_green">سبز</string>
+    <string name="browse_flag_blue">آبی</string>
+    <string name="browse_flag_none">بدون پرچم</string>
+    <plurals name="browse_count">
+        <item quantity="one">%1$s یادداشت</item>
+        <item quantity="other">%1$s یادداشت</item>
+    </plurals>
+    <plurals name="browse_count_of">
+        <item quantity="one">%1$s از %2$s یادداشت</item>
+        <item quantity="other">%1$s از %2$s یادداشت</item>
+    </plurals>
+    <string name="browse_empty">هنوز یادداشتی نیست. از منوی یک دسته «یادداشت جدید» را بزن.</string>
+    <string name="browse_no_match">هیچ یادداشتی پیدا نشد.</string>
+    <string name="browse_status_new">جدید</string>
+    <string name="browse_status_suspended">کنارگذاشته</string>
+    <string name="browse_status_due_today">موعد: امروز</string>
+    <string name="browse_status_due_tomorrow">موعد: فردا</string>
+    <plurals name="browse_status_due_in">
+        <item quantity="one">موعد: %1$s روز دیگر</item>
+        <item quantity="other">موعد: %1$s روز دیگر</item>
+    </plurals>
+    <plurals name="browse_status_some_suspended">
+        <item quantity="one">%1$s کارت کنارگذاشته</item>
+        <item quantity="other">%1$s کارت کنارگذاشته</item>
+    </plurals>
+    <string name="browse_flag_description">پرچم: %1$s</string>
+    <plurals name="browse_selected">
+        <item quantity="one">%1$s انتخاب‌شده</item>
+        <item quantity="other">%1$s انتخاب‌شده</item>
+    </plurals>
+    <string name="browse_select_all">انتخاب همه</string>
+    <string name="browse_end_selection">پایان انتخاب</string>
+    <string name="browse_sort">ترتیب</string>
+    <string name="browse_sort_newest">جدیدترین اول</string>
+    <string name="browse_sort_oldest">قدیمی‌ترین اول</string>
+    <string name="browse_sort_az">الفبایی</string>
+    <string name="browse_sort_due">زودترین موعد اول</string>
+    <string name="browse_sort_changed">تازه‌ترین تغییر اول</string>
+    <string name="browse_move">انتقال به دستهٔ دیگر…</string>
+    <string name="browse_move_title">انتقال به دسته</string>
+    <string name="browse_move_confirm">انتقال</string>
+    <string name="browse_add_tags">افزودن برچسب…</string>
+    <string name="browse_add_tags_title">افزودن برچسب</string>
+    <string name="browse_add_tags_confirm">افزودن</string>
+    <string name="browse_remove_tags">حذف برچسب…</string>
+    <string name="browse_remove_tags_title">حذف برچسب</string>
+    <string name="browse_remove_tags_confirm">حذف</string>
+    <string name="browse_remove_tags_none">یادداشت‌های انتخاب‌شده برچسبی ندارند.</string>
+    <string name="browse_suspend">کنار گذاشتن</string>
+    <string name="browse_unsuspend">بازگرداندن به مطالعه</string>
+    <string name="browse_flag">پرچم…</string>
+    <string name="browse_flag_title">پرچم</string>
+    <plurals name="browse_delete_title">
+        <item quantity="one">%1$s یادداشت حذف شود؟</item>
+        <item quantity="other">%1$s یادداشت حذف شود؟</item>
+    </plurals>
+    <plurals name="browse_delete_body">
+        <item quantity="one">%1$s کارت و تاریخچهٔ ویرایش هم حذف می‌شوند. پاسخ‌های قبلی‌ات در آمار می‌مانند.</item>
+        <item quantity="other">%1$s کارت و تاریخچهٔ ویرایش هم حذف می‌شوند. پاسخ‌های قبلی‌ات در آمار می‌مانند.</item>
+    </plurals>
+    <plurals name="browse_moved">
+        <item quantity="one">%1$s یادداشت به «%2$s» منتقل شد.</item>
+        <item quantity="other">%1$s یادداشت به «%2$s» منتقل شد.</item>
+    </plurals>
+    <plurals name="browse_tags_changed">
+        <item quantity="one">برچسب‌های %1$s یادداشت تغییر کرد.</item>
+        <item quantity="other">برچسب‌های %1$s یادداشت تغییر کرد.</item>
+    </plurals>
+    <plurals name="browse_suspended">
+        <item quantity="one">%1$s یادداشت کنار گذاشته شد.</item>
+        <item quantity="other">%1$s یادداشت کنار گذاشته شد.</item>
+    </plurals>
+    <plurals name="browse_unsuspended">
+        <item quantity="one">%1$s یادداشت به مطالعه برگشت.</item>
+        <item quantity="other">%1$s یادداشت به مطالعه برگشت.</item>
+    </plurals>
+    <plurals name="browse_flag_changed">
+        <item quantity="one">پرچم %1$s یادداشت تغییر کرد.</item>
+        <item quantity="other">پرچم %1$s یادداشت تغییر کرد.</item>
+    </plurals>
+    <plurals name="browse_deleted">
+        <item quantity="one">%1$s یادداشت حذف شد.</item>
+        <item quantity="other">%1$s یادداشت حذف شد.</item>
+    </plurals>
+    <plurals name="browse_restored">
+        <item quantity="one">%1$s یادداشت برگشت.</item>
+        <item quantity="other">%1$s یادداشت برگشت.</item>
+    </plurals>
+    <string name="browse_undo">برگرداندن</string>
 </resources>

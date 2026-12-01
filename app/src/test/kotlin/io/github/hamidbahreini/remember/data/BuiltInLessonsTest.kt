@@ -371,7 +371,7 @@ class BuiltInNoteTypesFrozenTest {
         for (type in io.github.hamidbahreini.remember.data.seed.BuiltInNoteTypes.All) {
             val (version, _) = onMyPhone.getValue(type.builtInKey!!)
             assertTrue("${type.name}: the version can only go up", type.builtInVersion >= version)
-            if (type.builtInVersion == version && contentOnMyPhone.getValue(type.builtInKey!!) != fingerprint(type)) {
+            if (type.builtInVersion == version && contentOnMyPhone.getValue(type.builtInKey) != fingerprint(type)) {
                 changed += "${type.builtInKey} (fingerprint now ${fingerprint(type)})"
             }
         }

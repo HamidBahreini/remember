@@ -1,5 +1,6 @@
 package io.github.hamidbahreini.remember.ui.screens.review
 
+import io.github.hamidbahreini.remember.data.entities.CardFlag
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -38,6 +39,7 @@ data class ReviewCard(
     val back: RenderedSide,
     val showingBack: Boolean,
     val intervals: Map<Rating, Interval>,
+    val flag: CardFlag? = null,
 ) {
     val side: RenderedSide get() = if (showingBack) back else front
 }
@@ -122,6 +124,18 @@ class ReviewViewModel @Inject constructor(
     /** Hides the card until tomorrow. */
     fun bury() = act { study.bury(it.cardId) }
 
+    /** Flags the card on screen (null removes the flag). The card stays on screen. */
+    fun setFlag(flag: CardFlag?) {
+        val card = (mutableState.value.stage as? ReviewStage.Studying)?.card ?: return
+        viewModelScope.launch {
+            study.setFlag(card.cardId, flag?.number ?: 0)
+            mutableState.update { state ->
+                val shown = (state.stage as? ReviewStage.Studying)?.card
+                if (shown?.cardId != card.cardId) state else state.copy(stage = ReviewStage.Studying(shown.copy(flag = flag)))
+            }
+        }
+    }
+
     /** Sets the card aside until I bring it back myself. */
     fun suspendCard() = act { study.setSuspended(it.cardId, true) }
 
@@ -151,7 +165,7 @@ class ReviewViewModel @Inject constructor(
             mutableState.update { state ->
                 val shown = (state.stage as? ReviewStage.Studying)?.card
                 if (shown?.cardId != card.cardId) state
-                else state.copy(stage = ReviewStage.Studying(shown.copy(css = content.noteType.css, front = faces.front, back = faces.back)))
+                else state.copy(stage = ReviewStage.Studying(shown.copy(css = content.noteType.css, front = faces.front, back = faces.back, flag = CardFlag.of(content.card.flag))))
             }
         }
     }
@@ -186,7 +200,9 @@ class ReviewViewModel @Inject constructor(
                 val faces = CardFaces.render(content.noteType, content.note.fields, content.card.ord, content.deck.language.ttsLocale)
                     ?: CardFaces(MissingTemplate, MissingTemplate)
                 val intervals = study.preview(content.card.id).mapValues { (_, schedule) -> Interval.of(Duration.between(now, schedule.due)) }
-                ReviewStage.Studying(ReviewCard(content.card.id, content.note.id, content.noteType.css, content.card.ord, faces.front, faces.back, showingBack = false, intervals))
+                ReviewStage.Studying(
+                    ReviewCard(content.card.id, content.note.id, content.noteType.css, content.card.ord, faces.front, faces.back, showingBack = false, intervals, CardFlag.of(content.card.flag)),
+                )
             }
             queue.learning.isNotEmpty() -> {
                 val wait = Duration.between(now, queue.nextLearningDue() ?: now)

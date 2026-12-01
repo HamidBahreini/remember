@@ -15,6 +15,7 @@
 #   tap TEXT [N]          Tap the centre of the N-th (default first) element showing TEXT
 #                         TEXT matches as a part; write =TEXT for an exact match (also in has and wait)
 #   tapxy X Y             Tap at pixel X Y
+#   hold TEXT [N]         Long-press the N-th element showing TEXT (for example to start selecting in Browse)
 #   type TEXT             Type TEXT into the focused field (ASCII only; a limit of `adb shell input`)
 #   clear [N]             Delete N characters (default 40) from the end of the focused field
 #   key NAME              Press a key: back, home, enter, or any Android KEYCODE name
@@ -124,7 +125,7 @@ need_app_in_front() {
 
 command="$1"; shift
 case "$command" in
-  shot|dump|has|wait|tap|tapxy|type|clear|key|swipe) need_app_in_front ;;
+  shot|dump|has|wait|tap|tapxy|hold|type|clear|key|swipe) need_app_in_front ;;
 esac
 case "$command" in
   focus) focus ;;
@@ -152,6 +153,12 @@ case "$command" in
     # shellcheck disable=SC2086
     sh input tap $point ;;
   tapxy) sh input tap "$1" "$2" ;;
+  hold)
+    point="$(find "$1" "${2:-1}")"
+    [[ -n "$point" ]] || die "nothing on screen shows '$1'"
+    # A swipe that doesn't move is a long press.
+    # shellcheck disable=SC2086
+    sh input swipe $point $point 800 ;;
   type)
     # `input text` needs spaces written as %s; other shell characters are quoted for the device shell.
     text="${1// /%s}"

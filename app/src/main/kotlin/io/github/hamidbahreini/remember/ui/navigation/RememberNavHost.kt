@@ -7,6 +7,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.github.hamidbahreini.remember.settings.AppLanguage
+import io.github.hamidbahreini.remember.ui.screens.browse.BrowseDestination
 import io.github.hamidbahreini.remember.ui.screens.deck.DeckIntroDestination
 import io.github.hamidbahreini.remember.ui.screens.deckoptions.DeckOptionsDestination
 import io.github.hamidbahreini.remember.ui.screens.editor.NoteEditorDestination
@@ -40,6 +41,10 @@ data class NoteEditorRoute(val noteId: Long = 0, val deckId: Long = 0)
 @Serializable
 data object SettingsRoute
 
+/** Browse: all notes ([deckId] 0), or those of one deck and its sub-decks. The view model reads `deckId`. */
+@Serializable
+data class BrowseRoute(val deckId: Long = 0)
+
 @Composable
 fun RememberNavHost(
     language: AppLanguage,
@@ -57,6 +62,7 @@ fun RememberNavHost(
                 onOpenDeckOptions = { deckId -> navController.navigate(DeckOptionsRoute(deckId)) },
                 onOpenSettings = { navController.navigate(SettingsRoute) },
                 onAddNote = { deckId -> navController.navigate(NoteEditorRoute(deckId = deckId)) },
+                onBrowse = { deckId -> navController.navigate(BrowseRoute(deckId ?: 0)) },
                 // A deck with an introduction (a lesson) shows it first; any other deck starts studying at once.
                 onOpenDeck = { deckId, hasIntro -> navController.navigate(if (hasIntro) DeckIntroRoute(deckId) else ReviewRoute(deckId)) },
             )
@@ -81,6 +87,12 @@ fun RememberNavHost(
         }
         composable<NoteEditorRoute> {
             NoteEditorDestination(mediaDirectory = mediaDirectory, onDone = { navController.popBackStack() })
+        }
+        composable<BrowseRoute> {
+            BrowseDestination(
+                onOpenNote = { noteId -> navController.navigate(NoteEditorRoute(noteId = noteId)) },
+                onBack = { navController.popBackStack() },
+            )
         }
         composable<SettingsRoute> {
             SettingsDestination(onBack = { navController.popBackStack() })

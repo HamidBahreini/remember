@@ -158,6 +158,13 @@ class StudyRepository @Inject constructor(
         cards.update(card.copy(buriedUntil = calendars.calendar().nextDayStart(now())))
     }
 
+    /** Gives the card a flag (1–4), or removes it (0). */
+    suspend fun setFlag(cardId: Long, flag: Int) {
+        require(flag in 0..4) { "A flag is 0 (none) or 1–4, not $flag" }
+        val card = requireNotNull(cards.byId(cardId)) { "Card $cardId does not exist" }
+        cards.update(card.copy(flag = flag))
+    }
+
     suspend fun setSuspended(cardId: Long, suspended: Boolean) {
         val card = requireNotNull(cards.byId(cardId)) { "Card $cardId does not exist" }
         cards.update(card.copy(suspended = suspended))

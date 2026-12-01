@@ -105,6 +105,19 @@ data class CardTemplate(
     val enabled: Boolean = true,
 )
 
+/** A card's flag: a colour I give it, for example to find it again later. Stored as [number]; 0 means none. */
+enum class CardFlag(val number: Int) {
+    Red(1),
+    Orange(2),
+    Green(3),
+    Blue(4),
+    ;
+
+    companion object {
+        fun of(number: Int): CardFlag? = entries.firstOrNull { it.number == number }
+    }
+}
+
 /**
  * Tags are stored as one text with a space around every tag (" leech verb "), or "" for none.
  * A tag can then be found with `LIKE '% leech %'`. Tags can't contain spaces.

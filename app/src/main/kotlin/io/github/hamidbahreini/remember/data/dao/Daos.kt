@@ -86,6 +86,17 @@ interface NoteDao {
 
     @Insert suspend fun insertVersion(version: NoteVersionEntity): Long
     @Query("SELECT * FROM note_version WHERE noteId = :noteId ORDER BY at DESC, id DESC") suspend fun versionsOf(noteId: Long): List<NoteVersionEntity>
+
+    // Browse (SPEC §5.4). Lists of ids are passed in chunks (see BrowseRepository), below SQLite's limit of variables.
+    @Query("SELECT * FROM note") fun observeAll(): Flow<List<NoteEntity>>
+    @Query("SELECT * FROM note WHERE id IN (:ids)") suspend fun byIds(ids: List<Long>): List<NoteEntity>
+    @Update suspend fun updateAll(notes: List<NoteEntity>)
+    @Query("DELETE FROM note WHERE id IN (:ids)") suspend fun deleteByIds(ids: List<Long>): Int
+    @Query("SELECT * FROM note_version WHERE noteId IN (:noteIds)") suspend fun versionsOfNotes(noteIds: List<Long>): List<NoteVersionEntity>
+
+    /** Puts deleted notes back with their old ids (ids are never reused: AUTOINCREMENT). */
+    @Insert suspend fun insertAll(notes: List<NoteEntity>)
+    @Insert suspend fun insertVersions(versions: List<NoteVersionEntity>)
 }
 
 @Dao
@@ -103,11 +114,19 @@ interface CardDao {
     @Query("SELECT COUNT(*) FROM card WHERE deckId = :deckId") suspend fun countInDeck(deckId: Long): Int
     @Query("SELECT COUNT(*) FROM card WHERE deckId IN (:deckIds)") suspend fun countInDecks(deckIds: List<Long>): Int
     @Query("SELECT * FROM card") suspend fun all(): List<CardEntity>
+    @Query("SELECT * FROM card") fun observeAll(): Flow<List<CardEntity>>
+    @Query("SELECT * FROM card WHERE noteId IN (:noteIds)") suspend fun ofNotes(noteIds: List<Long>): List<CardEntity>
+    @Query("UPDATE card SET deckId = :deckId WHERE noteId IN (:noteIds)") suspend fun moveNotes(noteIds: List<Long>, deckId: Long): Int
+    @Query("UPDATE card SET suspended = :suspended WHERE noteId IN (:noteIds)") suspend fun setSuspended(noteIds: List<Long>, suspended: Boolean): Int
+    @Query("UPDATE card SET flag = :flag WHERE noteId IN (:noteIds)") suspend fun setFlag(noteIds: List<Long>, flag: Int): Int
     @Query("DELETE FROM card WHERE deckId IN (:deckIds)") suspend fun deleteInDecks(deckIds: List<Long>): Int
 
     /** Emits again after every change to the cards. The number itself is not used. */
     @Query("SELECT COUNT(*) FROM card") fun observeChanges(): Flow<Int>
 }
+
+/** One answer and its card. */
+data class ReviewLink(val id: Long, val cardId: Long)
 
 /** How many new cards and reviews were answered in a time span. */
 data class StudiedCounts(val newCards: Int, val reviews: Int)
@@ -119,6 +138,10 @@ interface ReviewLogDao {
 
     @Query("SELECT * FROM review_log WHERE cardId = :cardId ORDER BY reviewedAt, id") suspend fun ofCard(cardId: Long): List<ReviewLogEntity>
     @Query("SELECT COUNT(*) FROM review_log") suspend fun count(): Int
+
+    /** Which answers belong to which card; kept when cards are deleted, so "Undo" can link them again. */
+    @Query("SELECT id, cardId FROM review_log WHERE cardId IN (:cardIds)") suspend fun linksOf(cardIds: List<Long>): List<ReviewLink>
+    @Query("UPDATE review_log SET cardId = :cardId WHERE id IN (:logIds)") suspend fun link(logIds: List<Long>, cardId: Long): Int
 
     /**
      * What I studied in [deckIds] from [since] on: cards seen for the first time (state before = new, id 0)

@@ -5,11 +5,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
@@ -45,6 +48,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.hamidbahreini.remember.R
+import io.github.hamidbahreini.remember.data.entities.CardFlag
+import io.github.hamidbahreini.remember.ui.components.FlagDot
+import io.github.hamidbahreini.remember.ui.components.color
+import io.github.hamidbahreini.remember.ui.components.label
 import io.github.hamidbahreini.remember.review.Interval
 import io.github.hamidbahreini.remember.review.template.CardPage
 import io.github.hamidbahreini.remember.review.template.PlayTap
@@ -78,6 +85,7 @@ fun ReviewScreen(
     onBury: () -> Unit,
     onSuspend: () -> Unit,
     onEditNote: (noteId: Long) -> Unit,
+    onFlag: (CardFlag?) -> Unit,
     onPlay: (PlayTap) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -103,14 +111,14 @@ fun ReviewScreen(
                             Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.review_replay))
                         }
                         SlowReplayButton(onReplaySlowly)
-                        CardMenu(onEditNote = { onEditNote(card.noteId) }, onBury = onBury, onSuspend = onSuspend)
+                        CardMenu(card.flag, onEditNote = { onEditNote(card.noteId) }, onBury = onBury, onSuspend = onSuspend, onFlag = onFlag)
                     }
                 },
             )
         },
     ) { innerPadding ->
         Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            RemainingCounts(state)
+            RemainingCounts(state, card?.flag)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             VoiceWarning(state.voice, state.language, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             when (val stage = state.stage) {
@@ -149,14 +157,21 @@ fun ReviewScreen(
 
 /** Today's remaining cards, in the same three colours as on the Home screen. */
 @Composable
-private fun RemainingCounts(state: ReviewUiState) {
+private fun RemainingCounts(state: ReviewUiState, flag: CardFlag?) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(20.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Remaining(state.newLeft, R.string.count_new, CountColors.new)
         Remaining(state.learningLeft, R.string.count_learning, CountColors.learning)
         Remaining(state.reviewsLeft, R.string.count_review, CountColors.review)
+        // The card's flag, at the end of the line (the deck name above needs the room).
+        if (flag != null) {
+            Spacer(Modifier.weight(1f))
+            val description = stringResource(R.string.browse_flag_description, stringResource(flag.label))
+            FlagDot(flag.color, Modifier.semantics { contentDescription = description })
+        }
     }
 }
 
@@ -181,16 +196,30 @@ private fun SlowReplayButton(onClick: () -> Unit) {
 }
 
 @Composable
-private fun CardMenu(onEditNote: () -> Unit, onBury: () -> Unit, onSuspend: () -> Unit) {
+private fun CardMenu(flag: CardFlag?, onEditNote: () -> Unit, onBury: () -> Unit, onSuspend: () -> Unit, onFlag: (CardFlag?) -> Unit) {
     var open by remember { mutableStateOf(false) }
+    // "Flag…" turns the menu into the list of colours.
+    var choosingFlag by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) {
+        IconButton(onClick = { open = true; choosingFlag = false }) {
             Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(text = { Text(stringResource(R.string.review_edit_note)) }, onClick = { open = false; onEditNote() })
-            DropdownMenuItem(text = { Text(stringResource(R.string.review_bury)) }, onClick = { open = false; onBury() })
-            DropdownMenuItem(text = { Text(stringResource(R.string.review_suspend)) }, onClick = { open = false; onSuspend() })
+            if (choosingFlag) {
+                for (choice in CardFlag.entries + listOf(null)) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(choice?.label ?: R.string.browse_flag_none)) },
+                        leadingIcon = { if (choice != null) FlagDot(choice.color) else Spacer(Modifier.size(12.dp)) },
+                        trailingIcon = { if (choice == flag) Icon(Icons.Filled.Check, contentDescription = null) },
+                        onClick = { open = false; onFlag(choice) },
+                    )
+                }
+            } else {
+                DropdownMenuItem(text = { Text(stringResource(R.string.review_edit_note)) }, onClick = { open = false; onEditNote() })
+                DropdownMenuItem(text = { Text(stringResource(R.string.browse_flag)) }, onClick = { choosingFlag = true })
+                DropdownMenuItem(text = { Text(stringResource(R.string.review_bury)) }, onClick = { open = false; onBury() })
+                DropdownMenuItem(text = { Text(stringResource(R.string.review_suspend)) }, onClick = { open = false; onSuspend() })
+            }
         }
     }
 }

@@ -216,4 +216,114 @@
     </plurals>
     <string name="deck_menu_add_note">Add note</string>
     <string name="review_edit_note">Edit note</string>
+    <!-- Browse (SPEC §5.4) -->
+    <string name="home_browse">Browse notes</string>
+    <string name="deck_menu_browse">Browse notes</string>
+    <string name="browse_title">Browse</string>
+    <string name="browse_search">Search</string>
+    <string name="browse_search_clear">Clear search</string>
+    <string name="browse_filter_deck">Deck</string>
+    <string name="browse_filter_tag">Tag</string>
+    <string name="browse_filter_state">State</string>
+    <string name="browse_filter_flag">Flag</string>
+    <string name="browse_filter_show_all">Show all</string>
+    <string name="browse_filter_any_flag">Any flag</string>
+    <string name="browse_filter_added_today">Added today</string>
+    <string name="browse_filter_no_picture">No picture</string>
+    <string name="browse_clear_filters">Clear filters</string>
+    <string name="browse_state_new">New</string>
+    <string name="browse_state_learning">Learning</string>
+    <string name="browse_state_review">Review</string>
+    <string name="browse_state_suspended">Set aside</string>
+    <string name="browse_flag_red">Red</string>
+    <string name="browse_flag_orange">Orange</string>
+    <string name="browse_flag_green">Green</string>
+    <string name="browse_flag_blue">Blue</string>
+    <string name="browse_flag_none">No flag</string>
+    <plurals name="browse_count">
+        <item quantity="one">%1$s note</item>
+        <item quantity="other">%1$s notes</item>
+    </plurals>
+    <plurals name="browse_count_of">
+        <item quantity="one">%1$s of %2$s note</item>
+        <item quantity="other">%1$s of %2$s notes</item>
+    </plurals>
+    <string name="browse_empty">No notes yet. Add one with “Add note” in a deck’s menu.</string>
+    <string name="browse_no_match">No notes match.</string>
+    <string name="browse_status_new">New</string>
+    <string name="browse_status_suspended">Set aside</string>
+    <string name="browse_status_due_today">Due today</string>
+    <string name="browse_status_due_tomorrow">Due tomorrow</string>
+    <plurals name="browse_status_due_in">
+        <item quantity="one">Due in %1$s day</item>
+        <item quantity="other">Due in %1$s days</item>
+    </plurals>
+    <plurals name="browse_status_some_suspended">
+        <item quantity="one">%1$s card set aside</item>
+        <item quantity="other">%1$s cards set aside</item>
+    </plurals>
+    <string name="browse_flag_description">Flag: %1$s</string>
+    <plurals name="browse_selected">
+        <item quantity="one">%1$s selected</item>
+        <item quantity="other">%1$s selected</item>
+    </plurals>
+    <string name="browse_select_all">Select all</string>
+    <string name="browse_end_selection">End selection</string>
+    <string name="browse_sort">Order</string>
+    <string name="browse_sort_newest">Newest first</string>
+    <string name="browse_sort_oldest">Oldest first</string>
+    <string name="browse_sort_az">A to Z</string>
+    <string name="browse_sort_due">Due first</string>
+    <string name="browse_sort_changed">Recently changed</string>
+    <string name="browse_move">Move to deck…</string>
+    <string name="browse_move_title">Move to deck</string>
+    <string name="browse_move_confirm">Move</string>
+    <string name="browse_add_tags">Add tags…</string>
+    <string name="browse_add_tags_title">Add tags</string>
+    <string name="browse_add_tags_confirm">Add</string>
+    <string name="browse_remove_tags">Remove tags…</string>
+    <string name="browse_remove_tags_title">Remove tags</string>
+    <string name="browse_remove_tags_confirm">Remove</string>
+    <string name="browse_remove_tags_none">The selected notes have no tags.</string>
+    <string name="browse_suspend">Set aside</string>
+    <string name="browse_unsuspend">Bring back</string>
+    <string name="browse_flag">Flag…</string>
+    <string name="browse_flag_title">Flag</string>
+    <plurals name="browse_delete_title">
+        <item quantity="one">Delete %1$s note?</item>
+        <item quantity="other">Delete %1$s notes?</item>
+    </plurals>
+    <plurals name="browse_delete_body">
+        <item quantity="one">This also deletes %1$s card and the edit history. Your past answers stay in the statistics.</item>
+        <item quantity="other">This also deletes %1$s cards and the edit history. Your past answers stay in the statistics.</item>
+    </plurals>
+    <plurals name="browse_moved">
+        <item quantity="one">%1$s note moved to “%2$s”.</item>
+        <item quantity="other">%1$s notes moved to “%2$s”.</item>
+    </plurals>
+    <plurals name="browse_tags_changed">
+        <item quantity="one">Tags changed on %1$s note.</item>
+        <item quantity="other">Tags changed on %1$s notes.</item>
+    </plurals>
+    <plurals name="browse_suspended">
+        <item quantity="one">%1$s note set aside.</item>
+        <item quantity="other">%1$s notes set aside.</item>
+    </plurals>
+    <plurals name="browse_unsuspended">
+        <item quantity="one">%1$s note brought back.</item>
+        <item quantity="other">%1$s notes brought back.</item>
+    </plurals>
+    <plurals name="browse_flag_changed">
+        <item quantity="one">Flag changed on %1$s note.</item>
+        <item quantity="other">Flag changed on %1$s notes.</item>
+    </plurals>
+    <plurals name="browse_deleted">
+        <item quantity="one">%1$s note deleted.</item>
+        <item quantity="other">%1$s notes deleted.</item>
+    </plurals>
+    <plurals name="browse_restored">
+        <item quantity="one">%1$s note is back.</item>
+        <item quantity="other">%1$s notes are back.</item>
+    </plurals>
+    <string name="browse_undo">Undo</string>
 </resources>

@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
 import io.github.hamidbahreini.remember.data.TestClock
 import io.github.hamidbahreini.remember.data.db.RememberDatabase
+import io.github.hamidbahreini.remember.data.entities.CardFlag
 import io.github.hamidbahreini.remember.data.entities.DeckLanguage
 import io.github.hamidbahreini.remember.data.repositories.DeckRepository
 import io.github.hamidbahreini.remember.data.repositories.LessonInstaller
@@ -165,6 +166,19 @@ class ReviewLogicTest {
     }
 
     @Test
+    fun `a flag stays with the card, which stays on screen`() = runTest {
+        val model = review(lessonDeck)
+        val card = model.awaitCard("I am").cardId()!!
+        model.setFlag(CardFlag.Orange)
+        model.state.first { (it.stage as? ReviewStage.Studying)?.card?.flag == CardFlag.Orange }
+        assertEquals(card, model.state.value.cardId())
+        assertEquals(2, db.cardDao().byId(card)!!.flag)
+        model.setFlag(null)
+        model.state.first { (it.stage as? ReviewStage.Studying)?.card?.flag == null }
+        assertEquals(0, db.cardDao().byId(card)!!.flag)
+    }
+
+    @Test
     fun `a listening card reads the French at once and shows no text`() = runTest {
         // Push the "say it" cards out of the way: answer the first one, so its "listen" card stays hidden today,
         // then look at a listening card directly.
@@ -215,7 +229,7 @@ class ReviewLogicTest {
         assertEquals(58, state.counts.total)
         assertTrue(state.intro!!.html.contains("être and avoir in the present tense"))
 
-        model.play(PlayTap(state.intro!!.playItems.first(), slow = true))
+        model.play(PlayTap(state.intro.playItems.first(), slow = true))
         awaitSpoken()
         assertEquals(listOf("fr_FR: je suis"), voice.spoken.toList())
         assertEquals(listOf(0.6f), voice.rates.toList())
