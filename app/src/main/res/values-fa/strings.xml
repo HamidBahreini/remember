@@ -361,4 +361,40 @@
         <item quantity="one">%1$s فایل حذف شد.</item>
         <item quantity="other">%1$s فایل حذف شد.</item>
     </plurals>
+    <!-- Editor: labels of the built-in note types' fields, and the gender choice -->
+    <string name="editor_gender_masculine">مذکر</string>
+    <string name="editor_gender_feminine">مؤنث</string>
+    <string name="editor_gender_none">هیچ‌کدام</string>
+    <string name="editor_gender_help">از روی le، la، un یا une پر می‌شود. بعد از l’ یا les خودت انتخاب کن.</string>
+    <string name="field_front">رو</string>
+    <string name="field_back">پشت</string>
+    <string name="field_word_with_article">واژه (با حرف تعریف)</string>
+    <string name="field_gender">جنس</string>
+    <string name="field_meaning">معنی (انگلیسی)</string>
+    <string name="field_meaning_persian">معنی (فارسی، اختیاری)</string>
+    <string name="field_picture">تصویر</string>
+    <string name="field_recording">صدای ضبط‌شده (اختیاری)</string>
+    <string name="field_sentence">جملهٔ نمونه</string>
+    <string name="field_sentence_meaning">معنی جمله</string>
+    <string name="field_ipa">تلفظ (IPA)</string>
+    <string name="field_notes">یادداشت</string>
+    <string name="field_word_a">واژهٔ اول</string>
+    <string name="field_meaning_a">معنی واژهٔ اول</string>
+    <string name="field_picture_a">تصویر واژهٔ اول</string>
+    <string name="field_recording_a">صدای واژهٔ اول</string>
+    <string name="field_word_b">واژهٔ دوم</string>
+    <string name="field_meaning_b">معنی واژهٔ دوم</string>
+    <string name="field_picture_b">تصویر واژهٔ دوم</string>
+    <string name="field_recording_b">صدای واژهٔ دوم</string>
+    <string name="field_situation">موقعیت (چیزی که می‌خواهم بگویم)</string>
+    <string name="field_phrase">عبارت</string>
+    <string name="field_example">مثال</string>
+    <string name="field_cloze_text">جمله با جای خالی</string>
+    <string name="field_extra">توضیح اضافه (با جواب نمایش داده می‌شود)</string>
+    <string name="field_intended">چیزی که می‌خواستم بگویم</string>
+    <string name="field_correct">شکل درست</string>
+    <string name="field_my_attempt">چیزی که گفتم</string>
+    <string name="field_explanation">توضیح</string>
+    <string name="field_category">دسته‌بندی</string>
+    <string name="editor_history_recording">یک صدای ضبط‌شده</string>
 </resources>

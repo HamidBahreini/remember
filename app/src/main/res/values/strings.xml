@@ -370,4 +370,40 @@
         <item quantity="one">%1$s file removed.</item>
         <item quantity="other">%1$s files removed.</item>
     </plurals>
+    <!-- Editor: labels of the built-in note types' fields, and the gender choice -->
+    <string name="editor_gender_masculine">Masculine</string>
+    <string name="editor_gender_feminine">Feminine</string>
+    <string name="editor_gender_none">None</string>
+    <string name="editor_gender_help">Filled in from le, la, un or une. After l’ or les, choose it yourself.</string>
+    <string name="field_front">Front</string>
+    <string name="field_back">Back</string>
+    <string name="field_word_with_article">Word (with its article)</string>
+    <string name="field_gender">Gender</string>
+    <string name="field_meaning">Meaning (English)</string>
+    <string name="field_meaning_persian">Meaning (Persian, optional)</string>
+    <string name="field_picture">Picture</string>
+    <string name="field_recording">Recording (optional)</string>
+    <string name="field_sentence">Example sentence</string>
+    <string name="field_sentence_meaning">Meaning of the sentence</string>
+    <string name="field_ipa">Pronunciation (IPA)</string>
+    <string name="field_notes">Notes</string>
+    <string name="field_word_a">First word</string>
+    <string name="field_meaning_a">Meaning of the first word</string>
+    <string name="field_picture_a">Picture of the first word</string>
+    <string name="field_recording_a">Recording of the first word</string>
+    <string name="field_word_b">Second word</string>
+    <string name="field_meaning_b">Meaning of the second word</string>
+    <string name="field_picture_b">Picture of the second word</string>
+    <string name="field_recording_b">Recording of the second word</string>
+    <string name="field_situation">Situation (what I want to say)</string>
+    <string name="field_phrase">Phrase</string>
+    <string name="field_example">Example</string>
+    <string name="field_cloze_text">Sentence with gaps</string>
+    <string name="field_extra">Extra (shown with the answer)</string>
+    <string name="field_intended">What I wanted to say</string>
+    <string name="field_correct">Correct form</string>
+    <string name="field_my_attempt">What I said</string>
+    <string name="field_explanation">Explanation</string>
+    <string name="field_category">Category</string>
+    <string name="editor_history_recording">a recording</string>
 </resources>

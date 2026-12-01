@@ -48,6 +48,9 @@ class LessonInstaller @Inject constructor(
 
     /** Adds every built-in lesson that is not in my decks yet, and updates older versions. Safe to call at every app start. */
     suspend fun installMissing(lessons: List<Lesson> = BuiltInLessons.All) = lock.withLock {
+        // First of all at every app start: the built-in note types are brought up to date, so that everything
+        // (studying, Browse, the editor) sees the same version of them.
+        notes.ensureBuiltInNoteTypes()
         val installed = settings.installedLessons.first()
         for (lesson in lessons) {
             val versions = installed.filter { it.substringBefore(':') == lesson.key }.map { it.substringAfter(':').toIntOrNull() ?: 0 }

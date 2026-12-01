@@ -133,9 +133,8 @@ class BrowseSearchTest {
         val yesterday = note("basic", mapOf("Front" to "old"), created = todayStart.minusSeconds(1))
         val today = note("basic", mapOf("Front" to "new"), created = todayStart)
         val withPicture = note("french-word", mapOf("Word" to "le chat", "Picture" to "cat.webp"))
-        val withPhoto = note("french-word", mapOf("Word" to "le chien", BuiltInNoteTypes.MyPhotoField to "dog.webp"))
         val without = note("french-word", mapOf("Word" to "la maison"))
-        val all = listOf(yesterday, today, withPicture, withPhoto, without)
+        val all = listOf(yesterday, today, withPicture, without)
 
         assertEquals(listOf(today.id), search(all, BrowseFilter(addedToday = true)))
         assertEquals(listOf(without.id), search(all, BrowseFilter(noPicture = true)))

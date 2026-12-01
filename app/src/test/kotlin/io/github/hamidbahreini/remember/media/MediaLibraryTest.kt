@@ -77,6 +77,16 @@ class MediaLibraryTest {
     }
 
     @Test
+    fun `a picture the AI made becomes mine when I add the same picture myself, and never the other way`() = runTest {
+        val name = library.addImage(png(Color.YELLOW), MediaOrigin.Ai)
+        assertEquals(MediaOrigin.Ai, db.mediaDao().byFileName(name)!!.origin)
+        assertEquals(name, library.addImage(png(Color.YELLOW), MediaOrigin.Clipboard))
+        assertEquals(MediaOrigin.Clipboard, db.mediaDao().byFileName(name)!!.origin)
+        assertEquals(name, library.addImage(png(Color.YELLOW), MediaOrigin.Ai))
+        assertEquals(MediaOrigin.Clipboard, db.mediaDao().byFileName(name)!!.origin)
+    }
+
+    @Test
     fun `a recording is stored as an m4a file`() = runTest {
         val recording = library.incomingFile("m4a").apply { writeBytes("fake audio".toByteArray()) }
         val name = library.addRecording(recording)

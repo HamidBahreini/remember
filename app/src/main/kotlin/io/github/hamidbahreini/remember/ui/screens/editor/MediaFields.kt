@@ -67,6 +67,7 @@ interface EditorMediaActions {
 @Composable
 internal fun MediaField(
     def: FieldDef,
+    label: String,
     value: String,
     mediaDirectory: File,
     busy: Boolean,
@@ -76,10 +77,10 @@ internal fun MediaField(
 ) {
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(def.name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             val fileName = value.trim()
             when (def.kind) {
-                FieldKind.Image -> Picture(def.name, fileName, mediaDirectory, enabled, actions)
+                FieldKind.Image -> Picture(def.name, label, fileName, mediaDirectory, enabled, actions)
                 FieldKind.Audio -> Audio(def.name, fileName, mediaDirectory, recording, enabled, actions)
                 FieldKind.Text -> Unit
             }
@@ -90,7 +91,7 @@ internal fun MediaField(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Picture(field: String, fileName: String, mediaDirectory: File, enabled: Boolean, actions: EditorMediaActions) {
+private fun Picture(field: String, label: String, fileName: String, mediaDirectory: File, enabled: Boolean, actions: EditorMediaActions) {
     if (fileName.isEmpty()) {
         Text(stringResource(R.string.editor_media_no_picture), color = MaterialTheme.colorScheme.outline)
     } else {
@@ -100,7 +101,7 @@ private fun Picture(field: String, fileName: String, mediaDirectory: File, enabl
             if (bitmap != null) {
                 Image(
                     bitmap = bitmap,
-                    contentDescription = field,
+                    contentDescription = label,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.heightIn(max = 200.dp).clip(RoundedCornerShape(12.dp)),
                 )
@@ -161,7 +162,7 @@ private fun Audio(field: String, fileName: String, mediaDirectory: File, recordi
 private fun minutesAndSeconds(seconds: Int): String = String.format(currentLocale, "%d:%02d", seconds / 60, seconds % 60)
 
 /** A small copy of a stored picture for the editor (at most about 600 pixels), or null if the file is missing. */
-private fun thumbnail(file: File): ImageBitmap? {
+internal fun thumbnail(file: File): ImageBitmap? {
     if (!file.isFile) return null
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(file.path, bounds)

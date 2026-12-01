@@ -30,8 +30,14 @@ class SchemaSafetyTest {
      *
      * Version 1 is frozen since 2026-11-29: from that day I study in the dev app on my phone
      * (the first built-in lesson), so its database counts as real data (CLAUDE.md, "Testing on my phone").
+     *
+     * Version 2 (2026-12-01) has the same tables as version 1: its migration only changes the content of
+     * French Word notes ("MyPhoto" moves into "Picture"), so the hash is the same.
      */
-    private val SchemasOnMyPhone: Map<Int, String> = mapOf(1 to "3279ef34c5e919979e1d030c3d05d94a")
+    private val SchemasOnMyPhone: Map<Int, String> = mapOf(
+        1 to "3279ef34c5e919979e1d030c3d05d94a",
+        2 to "3279ef34c5e919979e1d030c3d05d94a",
+    )
 
     @get:Rule
     val helper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), RememberDatabase::class.java)

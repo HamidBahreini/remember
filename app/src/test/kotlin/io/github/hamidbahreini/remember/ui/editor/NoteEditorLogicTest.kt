@@ -24,6 +24,7 @@ import io.github.hamidbahreini.remember.media.tts.VoiceStatus
 import io.github.hamidbahreini.remember.review.CardAudioPlayer
 import io.github.hamidbahreini.remember.settings.AppSettings
 import io.github.hamidbahreini.remember.ui.screens.editor.EditorProblem
+import io.github.hamidbahreini.remember.ui.screens.editor.FrenchGender
 import io.github.hamidbahreini.remember.ui.screens.editor.MediaProblem
 import io.github.hamidbahreini.remember.ui.screens.editor.NoteEditorUiState
 import io.github.hamidbahreini.remember.ui.screens.editor.NoteEditorViewModel
@@ -213,10 +214,11 @@ class NoteEditorLogicTest {
         assertEquals(listOf(0), state.cardOrds) // picture → word; no listening card yet: there is no word to hear
 
         val photo = pngFile("camera.png", Color.CYAN)
-        model.addCameraPhoto("MyPhoto", photo)
-        state = model.state.first { it.fields["MyPhoto"].orEmpty().isNotEmpty() && it.mediaBusy == null }
+        model.addCameraPhoto("Picture", photo)
+        state = model.state.first { it.fields["Picture"] != picture && it.mediaBusy == null }
         assertFalse(photo.exists()) // the camera's file is deleted once stored
-        assertEquals(MediaOrigin.Camera, db.mediaDao().byFileName(state.fields.getValue("MyPhoto"))!!.origin)
+        assertEquals(MediaOrigin.Camera, db.mediaDao().byFileName(state.fields.getValue("Picture"))!!.origin)
+        assertEquals(MediaOrigin.Gallery, db.mediaDao().byFileName(picture)!!.origin)
 
         model.removeMedia("Picture")
         assertEquals("", model.state.value.fields["Picture"])
@@ -266,5 +268,57 @@ class NoteEditorLogicTest {
         assertEquals(MediaProblem.RecordingFailed, model.state.value.mediaProblem)
         assertEquals("", model.state.value.fields["Audio"])
         assertNull(model.state.value.recording)
+    }
+
+    @Test
+    fun `the article fills in the gender, and my own choice stays while I go on typing`() = runTest {
+        val model = editor(deckId = french)
+        model.loaded()
+        fun gender() = model.state.value.fields["Gender"]
+
+        model.setField("Word", "la")
+        assertEquals("", gender()) // no noun yet
+        model.setField("Word", "la p")
+        assertEquals("f", gender())
+        model.setField("Word", "la pomme")
+        assertEquals("f", gender())
+
+        // I know better (or want none): it stays, also when I correct the spelling.
+        model.setField("Gender", "")
+        model.setField("Word", "la pommes")
+        assertEquals("", gender())
+        // Another article changes it again.
+        model.setField("Word", "Le livre")
+        assertEquals("m", gender())
+        model.setField("Word", "une table")
+        assertEquals("f", gender())
+        model.setField("Word", "un livre")
+        assertEquals("m", gender())
+
+        // l' and les don't say: what was chosen stays.
+        model.setField("Word", "l’école")
+        assertEquals("m", gender())
+        model.setField("Gender", "f")
+        model.setField("Word", "les écoles")
+        assertEquals("f", gender())
+
+        // Only French words: a basic card has no gender, and its text is left alone.
+        val basic = editor(deckId = english)
+        basic.loaded()
+        basic.setField("Front", "la pomme")
+        assertEquals(setOf("Front", "Back"), basic.state.value.fields.keys)
+    }
+
+    @Test
+    fun `what the article of a French word says about its gender`() {
+        assertEquals("m", FrenchGender.fromArticle("le chat"))
+        assertEquals("m", FrenchGender.fromArticle("  Un chien "))
+        assertEquals("f", FrenchGender.fromArticle("la maison"))
+        assertEquals("f", FrenchGender.fromArticle("UNE table"))
+        for (unknown in listOf("l'ami", "l’école", "les enfants", "des pommes", "je suis", "le", "la ", "lapin", "unetable", "")) {
+            assertNull(unknown, FrenchGender.fromArticle(unknown))
+        }
+        assertEquals("f", FrenchGender.of(" F "))
+        assertEquals("", FrenchGender.of("m/f"))
     }
 }

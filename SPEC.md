@@ -13,6 +13,8 @@ Single user, no accounts and no server, sideloaded. Built with Claude Code, phas
 - Roadmap updated (§10). Approved decisions P4–P6: the phase placement of the new items, the Phase 1 addition (exam date, practice target) and the 7.5 default target.
 - `minSdk = 33` (§3).
 
+**Changes on 2026-12-01:** the French Word type has one picture field: "MyPhoto" is gone, and the AI rule is now about where a picture or recording came from (§5.1, §5.5, §6.6; database version 2 moves existing MyPhoto pictures into Picture). The editor shows friendly field labels and a gender choice that is filled in from the article (§5.4). "Record and compare" on the answer side of cards with audio (§5.3). Study data must be movable from the dev app to the real app (§9).
+
 **Changes on 2026-11-29:** English is the app's default language and the **support language** for learning (§2); Persian is optional. Note type fields renamed to match (§5.1). Decks with cards can't be deleted until backups exist (§5.4). Deck introductions and built-in lessons (§5.3, §5.7). I talk with Claude in English; Claude verifies on my phone itself (CLAUDE.md).
 The app was renamed from "Yaad" to **"Remember"** ("یاد" in the Persian UI), with the application ID `io.github.hamidbahreini.remember` (§0, question 8).
 Later the same day: a speech speed setting per language and a 🐢 slow-replay button next to every play button (§5.5); the first lesson now starts each form with its listening card (§5.7).
@@ -162,11 +164,11 @@ The other tables are added in their own phases, each through a Migration with a 
 - Rendering: sanitized HTML in a WebView. Local files only (WebViewAssetLoader); block all network requests. JavaScript is off, also for built-in templates: play buttons are `remember://` links that the app handles itself, and the answer is revealed by loading the back side.
 - Built-in note types (I can duplicate them and edit templates/CSS in-app with a live preview):
   1. **Basic** (Front, Back) and **Basic + reverse**.
-  2. **French Word (picture)**. Fields: Word (with article, e.g. "la pomme"), Gender (m/f/–), Meaning (English), MeaningFa (optional Persian meaning), Picture, MyPhoto, Audio, Sentence, SentenceMeaning (English), IPA, Notes. Cards:
+  2. **French Word (picture)**. Fields: Word (with article, e.g. "la pomme"), Gender (m/f/–), Meaning (English), MeaningFa (optional Persian meaning), Picture, Audio, Sentence, SentenceMeaning (English), IPA, Notes. Cards:
      - (a) *Picture → Word*: I say the word **with its article** aloud. The back shows the word colored by gender (blue = masculine, red = feminine; configurable), audio and sentence.
      - (b) *Audio → Meaning* (listening: audio autoplays, no text on the front).
      - (c) *Word → Meaning* (recognition; disabled by default).
-     - If MyPhoto is filled, it is shown instead of Picture.
+     - There is one Picture field, for my own photo or any other picture (until 2026-12-01 there was a second field, "MyPhoto"; database version 2 moved its pictures into Picture, and a Picture it replaced stays in the note's history). Where each picture came from is recorded with the file (§5.5), which is what protects my own pictures from the AI (§6.6).
      - A note without any picture still gets card (a): the English meaning is the prompt (the Persian one only if there is no English one), and the back doesn't repeat it. This is how verb forms and other words without a picture are practised ("we have" → I say "nous avons"). A note without a recording still gets card (b): the phone reads the word aloud (TTS).
      - The Persian meaning, when filled, is shown small under the English one.
      - A card is only made when its front has something to show for that note.
@@ -210,6 +212,8 @@ The other tables are added in their own phases, each through a Migration with a 
 - Note editor: fields by type, each in its own text direction; image from camera / gallery / AI / remove; audio by recording / TTS / remove; card preview; version history with restore.
   - Opened with "Add note" from a deck's menu (that deck preselected; a French deck starts with the French Word type) and with "Edit note" from the review screen, which shows the edited card right away.
   - A gap sentence's text has a […] button: the selected words become the next gap (`{{cN::…}}`).
+  - The fields of the built-in note types have friendly labels in the app's language ("Meaning (Persian, optional)" for `MeaningFa`); the names in the data and in templates stay as they are. My own note types show their field names.
+  - The gender of a French word is a choice of masculine, feminine or none (stored as m, f or nothing). The editor fills it in from the article of the word: le or un → masculine, la or une → feminine, as soon as a noun follows. After l' or les (and for words without an article) I choose. A choice I made myself stays until the article changes.
   - A note that makes no card can't be saved; the editor says what is missing. After adding, the form stays open with the same type, deck and tags, ready for the next note.
   - Restoring from the history loads the older version into the editor; saving it adds a new version, so nothing in the history is lost.
 
@@ -218,7 +222,8 @@ The other tables are added in their own phases, each through a Migration with a 
   - Sources: the camera (the phone's camera app writes the photo into a file of the app, so the app needs no camera permission and the photo doesn't go into the gallery), the gallery (Android's photo picker: the app sees only the picture I pick) and the clipboard ("Paste", for a picture copied in a browser with "Copy image").
   - Every picture is turned upright (its EXIF orientation is applied) and re-encoded from its pixels, so **nothing else of the original file is kept**: no EXIF, so no GPS position, camera model or date, and no XMP. Backups go to Google Drive (§9.1).
 - Recordings: AAC, mono, 44.1 kHz, in an `.m4a` file, at most 2 minutes. The microphone permission is asked the first time I tap "Record"; if I refuse, the editor says how to allow it in the app's settings. ▶ plays a recording at its own speed, 🐢 at 0.6×.
-- Removing or replacing a picture or recording only empties the field: the file stays, because older versions of the note (§5.4) may still use it.
+- Removing or replacing a picture or recording only empties the field: the file stays, because older versions of the note (§5.4) may still use it. The note's history shows older pictures as small pictures, so a replaced one can be found and brought back.
+- Every file remembers where it came from: camera, gallery, clipboard, recording, AI, import, TTS. If I add a picture that the AI had made before, it counts as mine from then on.
 - Unused-media cleanup tool (with confirmation): Settings → Pictures and recordings shows how many files there are and how many nothing uses, and removes those. A file counts as used if a note, an older version of a note, a deck introduction or a note type refers to it; files starting with "_" (note-type files, Anki's convention) are always kept.
 - TTS uses the engines installed on the phone. For each language the app takes the first engine that has an installed voice (the phone's default engine first), so French works as soon as any engine has a French voice.
 - TTS: check that voice data exists for fr-FR / en-US / en-GB. If it's missing, guide me to install it (`TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA`). The voice is configurable (task 1.16).
@@ -287,7 +292,8 @@ Reviews per day, true retention (last 30 days), due forecast (next 14 days), str
 ### 6.6 AI Inbox (human in the loop)
 - Pending suggestions grouped by source, each with a preview/diff. Actions: accept, edit then accept, reject; bulk accept/reject.
 - Settings: auto-accept per kind (off by default for every kind).
-- Accepted edits create NoteVersion entries (undoable). The AI can never delete, and never overwrites MyPhoto.
+- Accepted edits create NoteVersion entries (undoable). The AI can never delete.
+- **My own pictures and recordings:** the AI never replaces or removes a picture or recording that I added myself (camera, gallery, paste, my own recording, an import; in short, any file the AI didn't make). A suggestion that would do so always waits in the Inbox and says so; it is applied only after I approve that replacement, also when auto-accept is on for its kind. The rest of such a suggestion (text fields) follows the normal rules. Files the AI made, and empty fields, are the AI's to fill or replace.
 
 ### 6.7 AI images (Gemini)
 - Per note ("Generate image") or in bulk for selected notes (with cost confirmation). Runs as a WorkManager queue with progress and retry.

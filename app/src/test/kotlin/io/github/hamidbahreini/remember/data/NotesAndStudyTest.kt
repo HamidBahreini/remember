@@ -1,6 +1,8 @@
 package io.github.hamidbahreini.remember.data
 
 import io.github.hamidbahreini.remember.data.db.RememberDatabase
+import io.github.hamidbahreini.remember.data.entities.MediaOrigin
+import io.github.hamidbahreini.remember.data.entities.MediaEntity
 import io.github.hamidbahreini.remember.data.entities.ChangedBy
 import io.github.hamidbahreini.remember.data.entities.NoteSource
 import io.github.hamidbahreini.remember.data.entities.NoteTypeEntity
@@ -79,15 +81,13 @@ class NotesAndStudyTest {
     }
 
     @Test
-    fun `a French word card shows my photo first, colours the word by gender and reads it aloud`() {
+    fun `a French word card shows its picture, colours the word by gender and reads it aloud`() {
         val type = types.getValue("french-word")
         val renderer = TemplateRenderer(type.fields)
         val template = type.templates[0]
 
         val front = renderer.render(template.front, pomme, CardSide.Front)
         assertEquals("<img class=\"field field-Picture\" src=\"/media/pomme.webp\" alt=\"\">", front.html)
-        val mine = renderer.render(template.front, pomme + ("MyPhoto" to "ma-pomme.jpg"), CardSide.Front)
-        assertTrue(mine.html.contains("ma-pomme.jpg") && !mine.html.contains("pomme.webp"))
 
         val back = renderer.render(template.back, pomme, CardSide.Back, frontSide = front)
         assertTrue(back.html.contains("<div class=\"word gender-f\"><span class=\"field field-Word\" dir=\"ltr\">la pomme</span></div>"))
@@ -167,20 +167,42 @@ class NotesAndStudyTest {
         assertEquals(listOf("first", "second", "first"), notes.history(id).map { it.fields["Front"] })
     }
 
-    @Test
-    fun `AI can change a note but never my photo`() = runTest {
-        val id = notes.addNote(types.getValue("french-word").id, french, pomme + ("MyPhoto" to "mine.jpg"))
+    private suspend fun media(fileName: String, origin: MediaOrigin) {
+        db.mediaDao().insert(MediaEntity(fileName = fileName, sha256 = fileName.padEnd(64, '0'), mime = "image/webp", origin = origin, createdAt = TestNow))
+    }
 
-        notes.updateNote(id, pomme + mapOf("MyPhoto" to "ai.png", "Meaning" to "apple"), emptyList(), ChangedBy.Ai)
+    @Test
+    fun `AI can change a note, but it never replaces or removes a picture or recording I added myself`() = runTest {
+        media("mine.webp", MediaOrigin.Camera)
+        media("my-voice.m4a", MediaOrigin.Recording)
+        media("ai.webp", MediaOrigin.Ai)
+        media("ai-2.webp", MediaOrigin.Ai)
+        val id = notes.addNote(types.getValue("french-word").id, french, pomme + mapOf("Picture" to "mine.webp", "Audio" to "my-voice.m4a"))
+
+        notes.updateNote(id, pomme + mapOf("Picture" to "ai.webp", "Audio" to "", "Meaning" to "an apple"), emptyList(), ChangedBy.Ai)
         val afterAi = db.noteDao().byId(id)!!
-        assertEquals("mine.jpg", afterAi.fields["MyPhoto"])
-        assertEquals("apple", afterAi.fields["Meaning"])
+        assertEquals("mine.webp", afterAi.fields["Picture"]) // not replaced
+        assertEquals("my-voice.m4a", afterAi.fields["Audio"]) // not removed
+        assertEquals("an apple", afterAi.fields["Meaning"]) // the rest of the change is made
         assertEquals(ChangedBy.Ai, notes.history(id).first().changedBy)
 
-        notes.updateNote(id, afterAi.fields + ("MyPhoto" to ""), emptyList(), ChangedBy.Ai) // AI can't remove it either
-        assertEquals("mine.jpg", db.noteDao().byId(id)!!.fields["MyPhoto"])
-        notes.updateNote(id, afterAi.fields + ("MyPhoto" to "new.jpg"), emptyList(), ChangedBy.User) // I can
-        assertEquals("new.jpg", db.noteDao().byId(id)!!.fields["MyPhoto"])
+        // After I said yes to exactly this replacement, it is made; I can always change it myself.
+        notes.updateNote(id, afterAi.fields + ("Picture" to "ai.webp"), emptyList(), ChangedBy.Ai, replaceMyMedia = true)
+        assertEquals("ai.webp", db.noteDao().byId(id)!!.fields["Picture"])
+        // A picture the AI made is the AI's to replace.
+        notes.updateNote(id, afterAi.fields + ("Picture" to "ai-2.webp"), emptyList(), ChangedBy.Ai)
+        assertEquals("ai-2.webp", db.noteDao().byId(id)!!.fields["Picture"])
+        notes.updateNote(id, afterAi.fields + ("Picture" to "mine.webp"), emptyList(), ChangedBy.User)
+        assertEquals("mine.webp", db.noteDao().byId(id)!!.fields["Picture"])
+
+        // A picture of unknown origin (no row in the media table) counts as mine.
+        val other = notes.addNote(types.getValue("french-word").id, french, pomme + ("Picture" to "old-import.jpg"))
+        notes.updateNote(other, pomme + ("Picture" to "ai.webp"), emptyList(), ChangedBy.Ai)
+        assertEquals("old-import.jpg", db.noteDao().byId(other)!!.fields["Picture"])
+        // An empty picture field is free for the AI.
+        val empty = notes.addNote(types.getValue("french-word").id, french, pomme + ("Picture" to ""))
+        notes.updateNote(empty, pomme + ("Picture" to "ai.webp"), emptyList(), ChangedBy.Ai)
+        assertEquals("ai.webp", db.noteDao().byId(empty)!!.fields["Picture"])
     }
 
     // ---------- studying

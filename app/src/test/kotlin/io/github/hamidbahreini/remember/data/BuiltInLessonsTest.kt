@@ -331,15 +331,21 @@ class BuiltInLessonsTest {
 
 /**
  * Notes keep their content by field name, and my phone holds notes of these types since 2026-11-29.
- * So a field of a built-in type may never be removed or renamed; a new field or a changed template
- * needs a higher `builtInVersion`, which makes the app update the stored type.
+ * So a field of a built-in type may never be removed or renamed without a database migration that moves
+ * its content; a new field or a changed template needs a higher `builtInVersion`, which makes the app
+ * update the stored type.
  */
 class BuiltInNoteTypesFrozenTest {
-    /** Key → version and field names, as they are stored on my phone. Add a line per new version; never edit an old one. */
+    /**
+     * Key → version and field names, as they are stored on my phone.
+     *
+     * History: french-word version 1 also had "MyPhoto" (between Picture and Audio). Version 2 removed it;
+     * database migration 1 → 2 moved its content into "Picture" (`Migration1To2`, `Migration1To2Test`).
+     */
     private val onMyPhone = mapOf(
         "basic" to (1 to "Front Back"),
         "basic-reverse" to (1 to "Front Back"),
-        "french-word" to (1 to "Word Gender Meaning MeaningFa Picture MyPhoto Audio Sentence SentenceMeaning IPA Notes"),
+        "french-word" to (2 to "Word Gender Meaning MeaningFa Picture Audio Sentence SentenceMeaning IPA Notes"),
         "minimal-pair" to (1 to "WordA MeaningA PictureA AudioA WordB MeaningB PictureB AudioB Note"),
         "phrase" to (1 to "Situation Phrase Example Audio Notes"),
         "cloze" to (1 to "Text Meaning Extra Audio"),
@@ -384,7 +390,7 @@ class BuiltInNoteTypesFrozenTest {
     private object FrozenContent {
         const val basic = "0b2f3eed4d2cdaa7"
         const val basicReverse = "661ae9332b971e4e"
-        const val frenchWord = "d330eb5b5dfe4cd9"
+        const val frenchWord = "18e1c60182dbcd27" // version 2; version 1 was d330eb5b5dfe4cd9
         const val minimalPair = "bef660cdab4f88f7"
         const val phrase = "bd3f82c6eb6c05d8"
         const val cloze = "7f267026362e283e"

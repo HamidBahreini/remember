@@ -9,7 +9,7 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
 - **Phase 1 (offline study core):** in progress.
   - Done: scheduler engine, database, card rendering, Home with the deck list, the core of the review screen and of text-to-speech, the first built-in lesson, speech speed with slow replay, the note editor, browse, pictures and recordings.
   - Next: 1.14 note type manager.
-- **Tests:** 49 in `:srs`, 304 in `:app` (132 of them compare screenshots in English/Persian × light/dark).
+- **Tests:** 49 in `:srs`, 309 in `:app` (132 of them compare screenshots in English/Persian × light/dark).
 
 ## Phase 0 — Setup
 - [x] 0.1 Toolchain (JDK 21, Android command-line tools, SDK packages).
@@ -47,6 +47,7 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
 - [x] 1.10 Note editor: "Add note" in a deck's menu and "Edit note" while studying; note type, deck (editing can move the note), one field per field of the type in its own text direction, a […] button that turns selected words into a gap, tags, the cards the note will make with a preview (question and answer), and the history of the note: an older version can be loaded and saved again. Pictures and recordings come with 1.11.
 - [x] 1.13 Browse: all notes (or one deck's) with search that ignores accents, filters (deck, tag, state, flag, added today, no picture), five orders, and changes to many notes at once: move, add or remove tags, set aside or bring back, flag, and delete with a confirmation and Undo. Flags can also be set while studying.
 - [x] 1.11 Media: pictures from the camera, the gallery or the clipboard (upright, at most 1024 px, WebP, deduplicated, and without EXIF/GPS or any other metadata), audio recording with playback at 1.0× and 0.6× on cards and in the editor, and a cleanup of unused files in Settings that keeps everything older versions of notes still use.
+- [x] 1.20 Editor, after use on a phone: one Picture field for French words (the second one, "MyPhoto", is gone; database version 2 moves its pictures into Picture and keeps a replaced picture in the note's history), protection of the owner's own pictures and recordings from AI changes by where each file came from, a gender choice (masculine / feminine / none) that is filled in from the article, friendly field labels for the built-in note types, and pictures shown in a note's history.
 - [ ] 1.14 Note type manager: duplicate a built-in type; edit fields, templates and CSS with a live preview.
 - [ ] 1.15 Stats (SPEC §5.6), daily goal and streak.
 - [ ] 1.16 Settings: language, theme, autoplay, voice, daily goal, day start hour, profile.

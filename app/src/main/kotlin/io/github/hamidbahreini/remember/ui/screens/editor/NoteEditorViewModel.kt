@@ -14,6 +14,7 @@ import io.github.hamidbahreini.remember.data.entities.Tags
 import io.github.hamidbahreini.remember.data.repositories.CardGenerator
 import io.github.hamidbahreini.remember.data.repositories.DeckRepository
 import io.github.hamidbahreini.remember.data.repositories.NoteRepository
+import io.github.hamidbahreini.remember.data.seed.BuiltInNoteTypes
 import io.github.hamidbahreini.remember.media.MediaLibrary
 import io.github.hamidbahreini.remember.media.sound.VoiceRecorder
 import io.github.hamidbahreini.remember.review.CardAudioPlayer
@@ -185,7 +186,17 @@ class NoteEditorViewModel @Inject constructor(
     fun selectDeck(deckId: Long) = mutableState.update { it.copy(deckId = deckId, problem = null).recomputed() }
 
     fun setField(name: String, value: String) = mutableState.update { state ->
-        if (state.fields[name] == value) state else state.copy(fields = state.fields + (name to value), problem = null).recomputed()
+        if (state.fields[name] == value) return@update state
+        var fields = state.fields + (name to value)
+        // A French word: le or un makes it masculine, la or une feminine. Only when the article changes,
+        // so a choice I made myself stays while I go on typing.
+        if (state.noteType?.builtInKey == BuiltInNoteTypes.FrenchWordKey && name == FieldPresentation.WordField && FieldPresentation.GenderField in fields) {
+            val gender = FrenchGender.fromArticle(value)
+            if (gender != null && gender != FrenchGender.fromArticle(state.fields[name].orEmpty())) {
+                fields = fields + (FieldPresentation.GenderField to gender)
+            }
+        }
+        state.copy(fields = fields, problem = null).recomputed()
     }
 
     fun setTags(text: String) = mutableState.update { it.copy(tags = text).recomputed() }

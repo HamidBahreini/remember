@@ -25,6 +25,9 @@ data class MediaUsage(val files: Int, val bytes: Long, val unusedFiles: Int, val
  * The pictures and recordings of my notes (SPEC §5.5). A note field holds only the file name; the file lives
  * in [MediaFiles.directory] and has a row in the `media` table. The same content is stored once
  * (by its SHA-256), so adding the same picture twice gives the same file name.
+ *
+ * The row also remembers where a file came from (camera, gallery, clipboard, recording, AI, …). That is how
+ * the app knows which pictures are mine: the AI never replaces those without asking (`NoteRepository.updateNote`).
  */
 @Singleton
 class MediaLibrary @Inject constructor(
@@ -113,6 +116,10 @@ class MediaLibrary @Inject constructor(
             val partial = File(files.directory, "$name.tmp")
             partial.writeBytes(bytes)
             if (!partial.renameTo(file)) throw IOException("Could not store $name")
+        }
+        if (existing != null && existing.origin == MediaOrigin.Ai && origin != MediaOrigin.Ai) {
+            // The same picture as one the AI made, now added by me: from now on it is mine (the AI may not replace it).
+            media.update(existing.copy(origin = origin))
         }
         if (existing == null) {
             media.insert(

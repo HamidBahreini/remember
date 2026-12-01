@@ -4,6 +4,8 @@ import androidx.room.withTransaction
 import io.github.hamidbahreini.remember.data.db.RememberDatabase
 import io.github.hamidbahreini.remember.data.entities.CardEntity
 import io.github.hamidbahreini.remember.data.entities.ChangedBy
+import io.github.hamidbahreini.remember.data.entities.FieldKind
+import io.github.hamidbahreini.remember.data.entities.MediaOrigin
 import io.github.hamidbahreini.remember.data.entities.NoteEntity
 import io.github.hamidbahreini.remember.data.entities.NoteSource
 import io.github.hamidbahreini.remember.data.entities.NoteTypeEntity
@@ -96,17 +98,27 @@ class NoteRepository @Inject constructor(
      *
      * Cards the new content needs are added to the deck of the note's first card. Cards are never
      * removed here, even if the content no longer needs them: that would delete their review history.
-     * A change made by AI can never touch the `MyPhoto` field (CLAUDE.md rule 3).
+     *
+     * A change made by AI never replaces or removes a picture or recording that I added myself (camera,
+     * gallery, paste, my own recording, an import): the field keeps my file (CLAUDE.md rule 3).
+     * Where a file came from is recorded in the `media` table; only files the AI made count as its own.
+     *
+     * @param replaceMyMedia true only when I approved, for this very change, that the AI's picture or
+     *   recording replaces mine (the AI Inbox asks; auto-accept never sets it)
      */
-    suspend fun updateNote(noteId: Long, fields: Map<String, String>, tags: Collection<String>, changedBy: ChangedBy = ChangedBy.User) {
+    suspend fun updateNote(
+        noteId: Long,
+        fields: Map<String, String>,
+        tags: Collection<String>,
+        changedBy: ChangedBy = ChangedBy.User,
+        replaceMyMedia: Boolean = false,
+    ) {
         val now = now()
         database.withTransaction {
             val note = requireNotNull(notes.byId(noteId)) { "Note $noteId does not exist" }
             val noteType = noteTypes.byId(note.noteTypeId)!!
             var content = completeFields(noteType, fields)
-            if (changedBy == ChangedBy.Ai && BuiltInNoteTypes.MyPhotoField in content) {
-                content = content + (BuiltInNoteTypes.MyPhotoField to note.fields[BuiltInNoteTypes.MyPhotoField].orEmpty())
-            }
+            if (changedBy == ChangedBy.Ai && !replaceMyMedia) content = keepMyMedia(noteType, note.fields, content)
 
             notes.update(note.copy(fields = content, tags = Tags.encode(tags), updatedAt = now))
             if (content != note.fields) notes.insertVersion(NoteVersionEntity(noteId = noteId, fields = content, changedBy = changedBy, at = now))
@@ -143,6 +155,19 @@ class NoteRepository @Inject constructor(
     /** Deletes a note with its cards and its history. The review log entries stay (SPEC §4). */
     suspend fun deleteNote(noteId: Long) {
         notes.byId(noteId)?.let { notes.delete(it) }
+    }
+
+    /** [next] with every picture and recording of mine put back where [next] would replace or remove it. */
+    private suspend fun keepMyMedia(noteType: NoteTypeEntity, current: Map<String, String>, next: Map<String, String>): Map<String, String> {
+        val kept = next.toMutableMap()
+        for (def in noteType.fields) {
+            if (def.kind == FieldKind.Text) continue
+            val mine = current[def.name].orEmpty().trim()
+            if (mine.isEmpty() || next[def.name].orEmpty().trim() == mine) continue
+            // A file without a row is of unknown origin: it counts as mine.
+            if (database.mediaDao().byFileName(mine)?.origin != MediaOrigin.Ai) kept[def.name] = current.getValue(def.name)
+        }
+        return kept
     }
 
     /** Every field of the type gets a value; a field the type does not have is a mistake. */

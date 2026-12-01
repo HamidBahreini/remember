@@ -1,6 +1,11 @@
 package io.github.hamidbahreini.remember.ui.screens.editor
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +44,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -222,9 +230,13 @@ fun NoteEditorScreen(
             val clozeFields = if (type.kind == NoteTypeKind.Cloze) type.templates.firstOrNull()?.let { TemplateRenderer.clozeFields(it.front) }.orEmpty() else emptySet()
             val firstTextField = type.fields.firstOrNull { it.kind == FieldKind.Text }?.name
             for (def in type.fields) {
-                if (def.kind == FieldKind.Text) {
+                val label = fieldLabel(type, def.name)
+                if (FieldPresentation.input(type, def) == FieldInput.Gender) {
+                    GenderChoice(label, state.fields[def.name].orEmpty(), onChange = { onFieldChange(def.name, it) })
+                } else if (def.kind == FieldKind.Text) {
                     FieldEditor(
                         def = def,
+                        label = label,
                         value = state.fields[def.name].orEmpty(),
                         version = state.fieldsVersion,
                         withGapButton = def.name in clozeFields,
@@ -234,6 +246,7 @@ fun NoteEditorScreen(
                 } else {
                     MediaField(
                         def = def,
+                        label = label,
                         value = state.fields[def.name].orEmpty(),
                         mediaDirectory = mediaDirectory,
                         busy = state.mediaBusy == def.name,
@@ -284,7 +297,7 @@ fun NoteEditorScreen(
             },
         )
     }
-    state.history?.let { versions -> HistoryDialog(state, versions, onUseVersion, onCloseHistory) }
+    state.history?.let { versions -> HistoryDialog(state, versions, mediaDirectory, onUseVersion, onCloseHistory) }
     if (previewOpen && state.noteType != null && state.cardOrds.isNotEmpty()) {
         PreviewDialog(state, state.noteType, previewArea, onClose = { previewOpen = false })
     }
@@ -339,6 +352,7 @@ private fun Picker(label: String, selected: String, choices: List<Pair<Long, Str
 @Composable
 private fun FieldEditor(
     def: FieldDef,
+    label: String,
     value: String,
     version: Int,
     withGapButton: Boolean,
@@ -358,7 +372,7 @@ private fun FieldEditor(
             text = it
             onChange(it.text)
         },
-        label = { Text(def.name) },
+        label = { Text(label) },
         textStyle = LocalTextStyle.current.copy(textDirection = direction),
         trailingIcon = if (withGapButton) {
             {
@@ -374,6 +388,40 @@ private fun FieldEditor(
         },
         modifier = Modifier.fillMaxWidth().then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
     )
+}
+
+private fun genderLabel(gender: String): Int = when (gender) {
+    FrenchGender.Masculine -> R.string.editor_gender_masculine
+    FrenchGender.Feminine -> R.string.editor_gender_feminine
+    else -> R.string.editor_gender_none
+}
+
+/**
+ * The gender of a French word: masculine, feminine or none (a verb, an adjective). The editor fills it in
+ * from the article of the word (le, un → masculine; la, une → feminine); after l' or les I choose.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun GenderChoice(label: String, value: String, onChange: (String) -> Unit) {
+    val current = FrenchGender.of(value)
+    val choices = listOf(FrenchGender.Masculine, FrenchGender.Feminine, FrenchGender.None)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            choices.forEachIndexed { index, gender ->
+                SegmentedButton(
+                    selected = current == gender,
+                    onClick = { onChange(gender) },
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = choices.size),
+                ) { Text(stringResource(genderLabel(gender)), maxLines = 1) }
+            }
+        }
+        Text(
+            text = stringResource(R.string.editor_gender_help),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable
@@ -458,6 +506,7 @@ private fun PreviewDialog(
 private fun HistoryDialog(
     state: NoteEditorUiState,
     versions: List<NoteVersionEntity>,
+    mediaDirectory: File,
     onUseVersion: (NoteVersionEntity) -> Unit,
     onClose: () -> Unit,
 ) {
@@ -474,7 +523,7 @@ private fun HistoryDialog(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(versions, key = { it.id }) { version ->
-                        VersionCard(state, version, isCurrent = version == versions.first(), onUse = { onUseVersion(version) })
+                        VersionCard(state, version, mediaDirectory, isCurrent = version == versions.first(), onUse = { onUseVersion(version) })
                     }
                 }
             }
@@ -483,7 +532,7 @@ private fun HistoryDialog(
 }
 
 @Composable
-private fun VersionCard(state: NoteEditorUiState, version: NoteVersionEntity, isCurrent: Boolean, onUse: () -> Unit) {
+private fun VersionCard(state: NoteEditorUiState, version: NoteVersionEntity, mediaDirectory: File, isCurrent: Boolean, onUse: () -> Unit) {
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val who = stringResource(
@@ -494,12 +543,28 @@ private fun VersionCard(state: NoteEditorUiState, version: NoteVersionEntity, is
                 },
             )
             Text("${versionTime(version.at)} · $who", style = MaterialTheme.typography.titleSmall)
-            val types = state.noteType?.fields.orEmpty()
-            for (def in types) {
-                val value = HtmlSanitizer.plainText(version.fields[def.name].orEmpty())
+            val type = state.noteType
+            for (def in type?.fields.orEmpty()) {
+                var value = HtmlSanitizer.plainText(version.fields[def.name].orEmpty())
                 if (value.isEmpty()) continue
+                if (FieldPresentation.input(type!!, def) == FieldInput.Gender) value = stringResource(genderLabel(FrenchGender.of(value)))
+                // A picture is shown, not named: this is where a replaced picture can be found again.
+                val picture = if (def.kind == FieldKind.Image) remember(value) { thumbnail(File(mediaDirectory, value.trim())) } else null
+                if (picture != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("${fieldLabel(type, def.name)}:", style = MaterialTheme.typography.bodySmall)
+                        Image(
+                            bitmap = picture,
+                            contentDescription = fieldLabel(type, def.name),
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.height(72.dp).clip(RoundedCornerShape(8.dp)),
+                        )
+                    }
+                    continue
+                }
+                if (def.kind == FieldKind.Audio) value = stringResource(R.string.editor_history_recording)
                 Text(
-                    text = "${def.name}: $value",
+                    text = "${fieldLabel(type, def.name)}: $value",
                     style = MaterialTheme.typography.bodySmall.inOwnDirection,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,

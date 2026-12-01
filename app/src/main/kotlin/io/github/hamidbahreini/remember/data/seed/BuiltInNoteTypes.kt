@@ -14,12 +14,13 @@ import io.github.hamidbahreini.remember.data.entities.NoteTypeKind
  *
  * They are stored in the database like my own types, marked with a [NoteTypeEntity.builtInKey].
  * To change one in a later app version, change it here and raise its `builtInVersion`;
- * the app then updates the stored copy at the next start. Never remove or rename a field:
- * notes keep their content by field name.
+ * the app then updates the stored copy at the next start. Never remove or rename a field without a
+ * database migration that moves its content: notes keep their content by field name.
+ * (French Word lost "MyPhoto" in version 2 this way: see `Migration1To2`.)
  */
 object BuiltInNoteTypes {
-    /** The field that only I fill; AI may never change it (CLAUDE.md rule 3). */
-    const val MyPhotoField = "MyPhoto"
+    /** The key of the French Word type. Its "Gender" field is a choice in the editor, filled from the article. */
+    const val FrenchWordKey = "french-word"
 
     private const val Answer = "<hr class=\"answer\">"
 
@@ -65,11 +66,9 @@ object BuiltInNoteTypes {
     // As a prompt, the English meaning comes first; the Persian one is used only when there is no English one.
     private const val MeaningAsPrompt = "<div class=\"meaning\">{{Meaning}}{{^Meaning}}{{MeaningFa}}{{/Meaning}}</div>"
 
-    // My own photo wins over the stock picture. Without any picture, the meaning is the prompt.
-    private const val PictureOrMeaning =
-        "{{#MyPhoto}}{{MyPhoto}}{{/MyPhoto}}" +
-            "{{^MyPhoto}}{{Picture}}{{^Picture}}$MeaningAsPrompt{{/Picture}}{{/MyPhoto}}"
-    private const val Picture = "{{#MyPhoto}}{{MyPhoto}}{{/MyPhoto}}{{^MyPhoto}}{{Picture}}{{/MyPhoto}}"
+    // Without a picture, the meaning is the prompt.
+    private const val PictureOrMeaning = "{{Picture}}{{^Picture}}$MeaningAsPrompt{{/Picture}}"
+    private const val Picture = "{{Picture}}"
     private const val WordDetails =
         "{{#IPA}}<div class=\"ipa\">/{{IPA}}/</div>{{/IPA}}" +
             "{{#Sentence}}<div class=\"sentence\">{{Sentence}} {{tts fr_FR:Sentence}}</div>{{/Sentence}}" +
@@ -81,15 +80,15 @@ object BuiltInNoteTypes {
     // On the back of "Picture → Word": after a picture, both meanings. After the English meaning as the prompt,
     // only the Persian one is new; the English one is not repeated.
     private const val MeaningsAfterPrompt =
-        "{{#MyPhoto}}$Meanings{{/MyPhoto}}" +
-            "{{^MyPhoto}}{{#Picture}}$Meanings{{/Picture}}" +
-            "{{^Picture}}{{#Meaning}}{{#MeaningFa}}<div class=\"muted\">{{MeaningFa}}</div>{{/MeaningFa}}{{/Meaning}}{{/Picture}}{{/MyPhoto}}"
+        "{{#Picture}}$Meanings{{/Picture}}" +
+            "{{^Picture}}{{#Meaning}}{{#MeaningFa}}<div class=\"muted\">{{MeaningFa}}</div>{{/MeaningFa}}{{/Meaning}}{{/Picture}}"
 
     private val FrenchWord = NoteTypeEntity(
-        name = "French Word (picture)", builtInKey = "french-word", builtInVersion = 1, css = Css,
+        // Version 2 (2026-12-01): one picture field. "MyPhoto" was moved into "Picture" by database migration 1 → 2.
+        name = "French Word (picture)", builtInKey = FrenchWordKey, builtInVersion = 2, css = Css,
         fields = listOf(
             FieldDef("Word"), FieldDef("Gender"), FieldDef("Meaning"), FieldDef("MeaningFa", Rtl),
-            FieldDef("Picture", kind = Image), FieldDef(MyPhotoField, kind = Image), FieldDef("Audio", kind = Audio),
+            FieldDef("Picture", kind = Image), FieldDef("Audio", kind = Audio),
             FieldDef("Sentence"), FieldDef("SentenceMeaning"), FieldDef("IPA"), FieldDef("Notes", Auto),
         ),
         templates = listOf(

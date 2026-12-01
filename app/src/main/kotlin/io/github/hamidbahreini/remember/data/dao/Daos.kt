@@ -164,6 +164,7 @@ interface ReviewLogDao {
 @Dao
 interface MediaDao {
     @Insert suspend fun insert(media: MediaEntity): Long
+    @Update suspend fun update(media: MediaEntity)
     @Delete suspend fun delete(media: MediaEntity)
 
     @Query("SELECT * FROM media WHERE sha256 = :sha256") suspend fun bySha256(sha256: String): MediaEntity?
