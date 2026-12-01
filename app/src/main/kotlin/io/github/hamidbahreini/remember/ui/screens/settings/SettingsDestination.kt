@@ -13,6 +13,7 @@ fun SettingsDestination(onBack: () -> Unit, viewModel: SettingsViewModel = hiltV
         state = state,
         onSpeedChange = viewModel::setSpeed,
         onPlaySample = viewModel::playSample,
+        onGoalChange = viewModel::setGoal,
         onRemoveUnusedMedia = viewModel::removeUnusedMedia,
         onRemovedShown = viewModel::removedShown,
         onBack = onBack,

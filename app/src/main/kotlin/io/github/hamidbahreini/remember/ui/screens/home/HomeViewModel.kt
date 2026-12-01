@@ -9,6 +9,8 @@ import io.github.hamidbahreini.remember.data.repositories.DeckNotEmptyException
 import io.github.hamidbahreini.remember.data.repositories.DeckRepository
 import io.github.hamidbahreini.remember.data.repositories.InvalidDeckNameException
 import io.github.hamidbahreini.remember.data.repositories.NameTakenException
+import io.github.hamidbahreini.remember.data.repositories.GoalStatus
+import io.github.hamidbahreini.remember.data.repositories.StatsRepository
 import io.github.hamidbahreini.remember.data.repositories.StudyRepository
 import io.github.hamidbahreini.remember.settings.AppSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -30,7 +32,13 @@ import kotlinx.coroutines.launch
  * @property decks null while the list is still being read
  * @property exam my exam date with the days left, or null while no date is set
  */
-data class HomeUiState(val decks: List<DeckRow>? = null, val presets: List<DeckConfigEntity> = emptyList(), val exam: ExamCountdown? = null)
+data class HomeUiState(
+    val decks: List<DeckRow>? = null,
+    val presets: List<DeckConfigEntity> = emptyList(),
+    val exam: ExamCountdown? = null,
+    /** Today against my daily goal, and my streak (SPEC §5.6). */
+    val goal: GoalStatus? = null,
+)
 
 /** @property daysLeft 0 on the exam day, negative after it */
 data class ExamCountdown(val date: LocalDate, val daysLeft: Long) {
@@ -47,6 +55,7 @@ class HomeViewModel @Inject constructor(
     private val decks: DeckRepository,
     private val study: StudyRepository,
     private val settings: AppSettings,
+    private val stats: StatsRepository,
     private val clock: Clock,
 ) : ViewModel() {
     /** Raised when the screen comes back to the front: a new study day may have started. */
@@ -60,6 +69,8 @@ class HomeViewModel @Inject constructor(
                 decks = DeckTree.rows(deckList, study.deckCounts()),
                 presets = presets,
                 exam = examDate?.let { ExamCountdown.until(it, today) },
+                // Looking at today's goal here also records the day once the goal is met.
+                goal = stats.goalStatus(),
             )
         }
             .flowOn(Dispatchers.Default)

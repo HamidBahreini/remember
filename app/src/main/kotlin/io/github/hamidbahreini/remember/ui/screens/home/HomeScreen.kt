@@ -1,6 +1,7 @@
 package io.github.hamidbahreini.remember.ui.screens.home
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
@@ -49,6 +51,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.hamidbahreini.remember.R
+import io.github.hamidbahreini.remember.data.repositories.GoalStatus
+import io.github.hamidbahreini.remember.ui.screens.stats.goalText
+import io.github.hamidbahreini.remember.ui.screens.stats.streakText
 import io.github.hamidbahreini.remember.settings.AppLanguage
 import io.github.hamidbahreini.remember.ui.components.Dates
 import io.github.hamidbahreini.remember.ui.components.currentLocale
@@ -71,6 +76,7 @@ fun HomeScreen(
     onLanguageChange: (AppLanguage) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenNoteTypes: () -> Unit,
+    onOpenStats: () -> Unit,
     versionName: String,
     onOpenDeck: (DeckRow) -> Unit,
     onNewDeck: () -> Unit,
@@ -93,7 +99,7 @@ fun HomeScreen(
                     IconButton(onClick = { onBrowse(null) }) {
                         Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.home_browse))
                     }
-                    AppMenu(language, onLanguageChange, onOpenSettings, onOpenNoteTypes, versionName)
+                    AppMenu(language, onLanguageChange, onOpenSettings, onOpenNoteTypes, onOpenStats, versionName)
                 },
             )
         },
@@ -114,6 +120,7 @@ fun HomeScreen(
             contentPadding = PaddingValues(bottom = 96.dp),
         ) {
             item(key = "exam") { ExamCard(state.exam, onExamDate) }
+            state.goal?.let { goal -> item(key = "goal") { GoalLine(goal, onOpenStats) } }
             item(key = "header") { DeckListHeader() }
             if (decks.isEmpty()) {
                 item(key = "empty") {
@@ -130,6 +137,19 @@ fun HomeScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
         }
+    }
+}
+
+/** My streak and where I stand today against my daily goal. Tapping it opens the statistics. */
+@Composable
+private fun GoalLine(goal: GoalStatus, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(streakText(goal), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Text(goalText(goal), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
     }
 }
 
@@ -299,7 +319,14 @@ private fun CountNumber(count: Int, color: Color, label: String) {
 
 /** The menu in the top bar: Settings and the app language (which moves to Settings in task 1.16). */
 @Composable
-private fun AppMenu(language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, onOpenSettings: () -> Unit, onOpenNoteTypes: () -> Unit, versionName: String) {
+private fun AppMenu(
+    language: AppLanguage,
+    onLanguageChange: (AppLanguage) -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenNoteTypes: () -> Unit,
+    onOpenStats: () -> Unit,
+    versionName: String,
+) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
@@ -312,6 +339,14 @@ private fun AppMenu(language: AppLanguage, onLanguageChange: (AppLanguage) -> Un
                 onClick = {
                     open = false
                     onOpenSettings()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.menu_stats)) },
+                leadingIcon = { Icon(Icons.Filled.DateRange, contentDescription = null) },
+                onClick = {
+                    open = false
+                    onOpenStats()
                 },
             )
             DropdownMenuItem(

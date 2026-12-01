@@ -482,4 +482,66 @@
         <item quantity="other">The layout “%2$s” has %1$s cards. It can’t be removed or turned off, or their history would be lost.</item>
     </plurals>
     <string name="type_problem_no_gap_field">The question side needs {{cloze:Field}}, so that gaps can be shown.</string>
+    <!-- Statistics, daily goal and streak (SPEC §5.6) -->
+    <string name="menu_stats">Statistics</string>
+    <string name="stats_title">Statistics</string>
+    <string name="stats_all_languages">All</string>
+    <string name="stats_today">Today</string>
+    <string name="goal_met">Today’s goal is met.</string>
+    <plurals name="goal_cards_left">
+        <item quantity="one">%1$s card left today</item>
+        <item quantity="other">%1$s cards left today</item>
+    </plurals>
+    <string name="goal_nothing_yet">Nothing studied yet today.</string>
+    <string name="goal_minutes_progress">%1$s of %2$s minutes today</string>
+    <plurals name="streak_days">
+        <item quantity="one">%1$s-day streak</item>
+        <item quantity="other">%1$s-day streak</item>
+    </plurals>
+    <string name="streak_none">No streak yet</string>
+    <string name="streak_help_rest">Days in a row with your goal met. One missed day in seven doesn’t break it.</string>
+    <string name="streak_help_strict">Days in a row with your goal met.</string>
+    <plurals name="stats_cards_studied">
+        <item quantity="one">%1$s card</item>
+        <item quantity="other">%1$s cards</item>
+    </plurals>
+    <string name="stats_minutes">%1$s min</string>
+    <string name="stats_under_a_minute">under 1 min</string>
+    <string name="stats_history">Study time, last 14 days</string>
+    <string name="stats_day_detail">%1$s: %2$s, %3$s</string>
+    <string name="stats_pace">Average per card: %1$s s (last 30 days)</string>
+    <string name="stats_no_pace">Average per card: not enough answers yet</string>
+    <string name="stats_forecast">Work ahead, next 14 days</string>
+    <string name="stats_forecast_detail">%1$s: about %2$s (%3$s, %4$s)</string>
+    <plurals name="stats_forecast_reviews">
+        <item quantity="one">%1$s review</item>
+        <item quantity="other">%1$s reviews</item>
+    </plurals>
+    <plurals name="stats_forecast_new">
+        <item quantity="one">%1$s new card</item>
+        <item quantity="other">%1$s new cards</item>
+    </plurals>
+    <string name="stats_forecast_help">An estimate: the reviews that are scheduled, your new cards per day, and the first reviews of the cards you will learn.</string>
+    <string name="stats_forecast_limit">30 min</string>
+    <string name="stats_forecast_heavy">Heavy days are coming: about %2$s on %1$s. To stay under 30 minutes a day, lower “New cards per day” in the deck’s study options.</string>
+    <string name="stats_retention">Retention, last 30 days</string>
+    <string name="stats_retention_help">How often you still knew a card that you had learned before.</string>
+    <string name="stats_retention_none">No reviews of learned cards yet.</string>
+    <string name="stats_retention_all">All decks</string>
+    <plurals name="stats_retention_value">
+        <item quantity="one">%1$s%% of %2$s review</item>
+        <item quantity="other">%1$s%% of %2$s reviews</item>
+    </plurals>
+    <string name="stats_cards">Cards</string>
+    <string name="stats_cards_line">%1$s: %2$s</string>
+    <string name="stats_bar_description">%1$s: %2$s</string>
+    <string name="settings_goal">Daily goal</string>
+    <string name="settings_goal_cards">Finish today’s cards</string>
+    <string name="settings_goal_cards_help">All due reviews and today’s new cards.</string>
+    <string name="settings_goal_minutes">Study for a set time</string>
+    <string name="settings_goal_minutes_value">%1$s minutes a day</string>
+    <string name="settings_goal_less">Fewer minutes</string>
+    <string name="settings_goal_more">More minutes</string>
+    <string name="settings_goal_rest">One rest day a week</string>
+    <string name="settings_goal_rest_help">One missed day in any seven doesn’t break your streak.</string>
 </resources>

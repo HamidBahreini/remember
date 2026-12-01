@@ -473,4 +473,66 @@
         <item quantity="other">طرح «%2$s» %1$s کارت دارد. نمی‌شود حذف یا خاموشش کرد، وگرنه تاریخچهٔ کارت‌ها از بین می‌رود.</item>
     </plurals>
     <string name="type_problem_no_gap_field">سمت سؤال به {{cloze:Field}} نیاز دارد تا جای خالی نشان داده شود.</string>
+    <!-- Statistics, daily goal and streak (SPEC §5.6) -->
+    <string name="menu_stats">آمار</string>
+    <string name="stats_title">آمار</string>
+    <string name="stats_all_languages">همه</string>
+    <string name="stats_today">امروز</string>
+    <string name="goal_met">هدف امروز انجام شد.</string>
+    <plurals name="goal_cards_left">
+        <item quantity="one">%1$s کارت برای امروز مانده</item>
+        <item quantity="other">%1$s کارت برای امروز مانده</item>
+    </plurals>
+    <string name="goal_nothing_yet">امروز هنوز چیزی مطالعه نشده.</string>
+    <string name="goal_minutes_progress">%1$s از %2$s دقیقهٔ امروز</string>
+    <plurals name="streak_days">
+        <item quantity="one">%1$s روز پیاپی</item>
+        <item quantity="other">%1$s روز پیاپی</item>
+    </plurals>
+    <string name="streak_none">هنوز روز پیاپی نداری</string>
+    <string name="streak_help_rest">روزهای پشت سر هم که هدفت انجام شده. یک روز جاافتاده در هر هفت روز آن را قطع نمی‌کند.</string>
+    <string name="streak_help_strict">روزهای پشت سر هم که هدفت انجام شده.</string>
+    <plurals name="stats_cards_studied">
+        <item quantity="one">%1$s کارت</item>
+        <item quantity="other">%1$s کارت</item>
+    </plurals>
+    <string name="stats_minutes">%1$s دقیقه</string>
+    <string name="stats_under_a_minute">کمتر از ۱ دقیقه</string>
+    <string name="stats_history">زمان مطالعه، ۱۴ روز گذشته</string>
+    <string name="stats_day_detail">%1$s: %2$s، %3$s</string>
+    <string name="stats_pace">میانگین هر کارت: %1$s ثانیه (۳۰ روز گذشته)</string>
+    <string name="stats_no_pace">میانگین هر کارت: هنوز پاسخ کافی نیست</string>
+    <string name="stats_forecast">کارِ پیش رو، ۱۴ روز آینده</string>
+    <string name="stats_forecast_detail">%1$s: حدود %2$s (%3$s، %4$s)</string>
+    <plurals name="stats_forecast_reviews">
+        <item quantity="one">%1$s مرور</item>
+        <item quantity="other">%1$s مرور</item>
+    </plurals>
+    <plurals name="stats_forecast_new">
+        <item quantity="one">%1$s کارت جدید</item>
+        <item quantity="other">%1$s کارت جدید</item>
+    </plurals>
+    <string name="stats_forecast_help">یک برآورد: مرورهای برنامه‌ریزی‌شده، کارت‌های جدیدِ هر روز، و اولین مرورِ کارت‌هایی که یاد می‌گیری.</string>
+    <string name="stats_forecast_limit">۳۰ دقیقه</string>
+    <string name="stats_forecast_heavy">روزهای سنگینی در راه است: حدود %2$s در %1$s. برای ماندن زیر ۳۰ دقیقه در روز، «کارت جدید در روز» را در تنظیم‌های مطالعهٔ دسته کم کن.</string>
+    <string name="stats_retention">به‌خاطرسپاری، ۳۰ روز گذشته</string>
+    <string name="stats_retention_help">چند بار کارتی را که قبلاً یاد گرفته بودی هنوز بلد بودی.</string>
+    <string name="stats_retention_none">هنوز مروری از کارت‌های یادگرفته نیست.</string>
+    <string name="stats_retention_all">همهٔ دسته‌ها</string>
+    <plurals name="stats_retention_value">
+        <item quantity="one">%1$s٪ از %2$s مرور</item>
+        <item quantity="other">%1$s٪ از %2$s مرور</item>
+    </plurals>
+    <string name="stats_cards">کارت‌ها</string>
+    <string name="stats_cards_line">%1$s: %2$s</string>
+    <string name="stats_bar_description">%1$s: %2$s</string>
+    <string name="settings_goal">هدف روزانه</string>
+    <string name="settings_goal_cards">تمام کردن کارت‌های امروز</string>
+    <string name="settings_goal_cards_help">همهٔ مرورهای موعددار و کارت‌های جدیدِ امروز.</string>
+    <string name="settings_goal_minutes">مطالعه به مدت مشخص</string>
+    <string name="settings_goal_minutes_value">%1$s دقیقه در روز</string>
+    <string name="settings_goal_less">دقیقهٔ کمتر</string>
+    <string name="settings_goal_more">دقیقهٔ بیشتر</string>
+    <string name="settings_goal_rest">یک روز استراحت در هفته</string>
+    <string name="settings_goal_rest_help">یک روز جاافتاده در هر هفت روز، روزهای پیاپی‌ات را قطع نمی‌کند.</string>
 </resources>

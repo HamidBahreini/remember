@@ -26,6 +26,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -50,6 +53,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import io.github.hamidbahreini.remember.R
 import io.github.hamidbahreini.remember.data.entities.DeckLanguage
+import io.github.hamidbahreini.remember.settings.DailyGoal
+import io.github.hamidbahreini.remember.settings.GoalKind
 import io.github.hamidbahreini.remember.settings.SpeechSpeed
 import io.github.hamidbahreini.remember.ui.components.localizedNumber
 import io.github.hamidbahreini.remember.ui.components.speedText
@@ -65,6 +70,7 @@ fun SettingsScreen(
     state: SettingsUiState,
     onSpeedChange: (DeckLanguage, Int) -> Unit,
     onPlaySample: (DeckLanguage, Int) -> Unit,
+    onGoalChange: (DailyGoal) -> Unit,
     onRemoveUnusedMedia: () -> Unit,
     onRemovedShown: () -> Unit,
     onBack: () -> Unit,
@@ -97,6 +103,8 @@ fun SettingsScreen(
         Column(
             modifier = Modifier.fillMaxSize().padding(innerPadding).verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
         ) {
+            GoalSection(state.goal, onGoalChange)
+            HorizontalDivider(modifier = Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
             Text(
                 text = stringResource(R.string.settings_speech_speed),
                 style = MaterialTheme.typography.titleMedium,
@@ -143,6 +151,58 @@ fun SettingsScreen(
             },
             dismissButton = { TextButton(onClick = { askToRemove = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
+    }
+}
+
+/**
+ * The daily goal (SPEC §5.6): finishing today's cards (the default), or a number of minutes; and whether one
+ * missed day in seven is forgiven by the streak.
+ */
+@Composable
+private fun GoalSection(goal: DailyGoal, onChange: (DailyGoal) -> Unit) {
+    Text(
+        text = stringResource(R.string.settings_goal),
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+    )
+    @Composable
+    fun choice(kind: GoalKind, title: Int, help: String) {
+        Row(
+            modifier = Modifier.fillMaxWidth().selectable(selected = goal.kind == kind, onClick = { onChange(goal.copy(kind = kind)) }).padding(start = 4.dp, end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RadioButton(selected = goal.kind == kind, onClick = { onChange(goal.copy(kind = kind)) })
+            Column {
+                Text(stringResource(title), style = MaterialTheme.typography.bodyLarge)
+                Text(help, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+    choice(GoalKind.Cards, R.string.settings_goal_cards, stringResource(R.string.settings_goal_cards_help))
+    choice(GoalKind.Minutes, R.string.settings_goal_minutes, stringResource(R.string.settings_goal_minutes_value, localizedNumber(goal.minutes)))
+    if (goal.kind == GoalKind.Minutes) {
+        Row(modifier = Modifier.padding(start = 52.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val less = stringResource(R.string.settings_goal_less)
+            val more = stringResource(R.string.settings_goal_more)
+            OutlinedButton(
+                onClick = { onChange(goal.copy(minutes = goal.minutes - DailyGoal.StepMinutes)) },
+                enabled = goal.minutes > DailyGoal.MinMinutes,
+                modifier = Modifier.semantics { contentDescription = less },
+            ) { Text("−") }
+            OutlinedButton(
+                onClick = { onChange(goal.copy(minutes = goal.minutes + DailyGoal.StepMinutes)) },
+                enabled = goal.minutes < DailyGoal.MaxMinutes,
+                modifier = Modifier.semantics { contentDescription = more },
+            ) { Text("+") }
+        }
+    }
+    Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.settings_goal_rest), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.settings_goal_rest_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = goal.restDay, onCheckedChange = { onChange(goal.copy(restDay = it)) })
     }
 }
 

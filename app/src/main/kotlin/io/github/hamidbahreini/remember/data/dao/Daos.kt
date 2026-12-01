@@ -144,6 +144,10 @@ interface ReviewLogDao {
 
     @Query("SELECT * FROM review_log WHERE cardId = :cardId ORDER BY reviewedAt, id") suspend fun ofCard(cardId: Long): List<ReviewLogEntity>
     @Query("SELECT COUNT(*) FROM review_log") suspend fun count(): Int
+    @Query("SELECT * FROM review_log WHERE reviewedAt >= :since ORDER BY reviewedAt, id") suspend fun since(since: Instant): List<ReviewLogEntity>
+
+    /** Emits again after every answer. The number itself is not used. */
+    @Query("SELECT COUNT(*) FROM review_log") fun observeChanges(): Flow<Int>
 
     /** Which answers belong to which card; kept when cards are deleted, so "Undo" can link them again. */
     @Query("SELECT id, cardId FROM review_log WHERE cardId IN (:cardIds)") suspend fun linksOf(cardIds: List<Long>): List<ReviewLink>

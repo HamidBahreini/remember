@@ -16,6 +16,7 @@ import io.github.hamidbahreini.remember.ui.screens.notetypes.NoteTypeEditorDesti
 import io.github.hamidbahreini.remember.ui.screens.notetypes.NoteTypesDestination
 import io.github.hamidbahreini.remember.ui.screens.review.ReviewDestination
 import io.github.hamidbahreini.remember.ui.screens.settings.SettingsDestination
+import io.github.hamidbahreini.remember.ui.screens.stats.StatsDestination
 import java.io.File
 import kotlinx.serialization.Serializable
 
@@ -51,6 +52,10 @@ data object NoteTypesRoute
 @Serializable
 data class NoteTypeEditorRoute(val typeId: Long)
 
+/** Statistics, with today's goal and the streak. */
+@Serializable
+data object StatsRoute
+
 /** Browse: all notes ([deckId] 0), or those of one deck and its sub-decks. The view model reads `deckId`. */
 @Serializable
 data class BrowseRoute(val deckId: Long = 0)
@@ -72,6 +77,7 @@ fun RememberNavHost(
                 onOpenDeckOptions = { deckId -> navController.navigate(DeckOptionsRoute(deckId)) },
                 onOpenSettings = { navController.navigate(SettingsRoute) },
                 onOpenNoteTypes = { navController.navigate(NoteTypesRoute) },
+                onOpenStats = { navController.navigate(StatsRoute) },
                 onAddNote = { deckId -> navController.navigate(NoteEditorRoute(deckId = deckId)) },
                 onBrowse = { deckId -> navController.navigate(BrowseRoute(deckId ?: 0)) },
                 // A deck with an introduction (a lesson) shows it first; any other deck starts studying at once.
@@ -110,6 +116,9 @@ fun RememberNavHost(
         }
         composable<NoteTypeEditorRoute> {
             NoteTypeEditorDestination(mediaDirectory = mediaDirectory, onBack = { navController.popBackStack() })
+        }
+        composable<StatsRoute> {
+            StatsDestination(onBack = { navController.popBackStack() })
         }
         composable<SettingsRoute> {
             SettingsDestination(onBack = { navController.popBackStack() })

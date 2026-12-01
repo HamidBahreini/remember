@@ -8,6 +8,7 @@ import io.github.hamidbahreini.remember.media.MediaLibrary
 import io.github.hamidbahreini.remember.media.MediaUsage
 import io.github.hamidbahreini.remember.review.CardAudioPlayer
 import io.github.hamidbahreini.remember.settings.AppSettings
+import io.github.hamidbahreini.remember.settings.DailyGoal
 import io.github.hamidbahreini.remember.settings.SpeechSpeed
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -30,6 +31,7 @@ data class SettingsUiState(
     val media: MediaUsage? = null,
     val imageMaxSide: Int = ImageImport.DefaultMaxSide,
     val removedFiles: Int? = null,
+    val goal: DailyGoal = DailyGoal(),
 )
 
 @HiltViewModel
@@ -51,6 +53,7 @@ class SettingsViewModel @Inject constructor(
         settings.imageMaxSide,
         removedFiles,
     ) { speeds, missing, usage, maxSide, removed -> SettingsUiState(speeds, missing, usage, maxSide, removed) }
+        .combine(settings.dailyGoal) { state, goal -> state.copy(goal = goal) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     init {
@@ -67,6 +70,10 @@ class SettingsViewModel @Inject constructor(
 
     fun removedShown() {
         removedFiles.value = null
+    }
+
+    fun setGoal(goal: DailyGoal) {
+        viewModelScope.launch { settings.setDailyGoal(goal) }
     }
 
     fun setSpeed(language: DeckLanguage, percent: Int) {

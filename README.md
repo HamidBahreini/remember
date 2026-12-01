@@ -4,7 +4,7 @@ Remember (in Persian: یاد) is an Android app for learning French and English.
 
 It is built for one learner on one phone: no account, no server, no ads, no tracking.
 
-> **Status: early development.** Phase 1 of 8 (the offline study core) is in progress. You can already study the built-in French lesson with audio, create decks, and add, edit and browse your own notes with pictures and recordings. Statistics and the remaining settings come next. See [`docs/PROGRESS.md`](docs/PROGRESS.md) and the full plan in [`SPEC.md`](SPEC.md).
+> **Status: early development.** Phase 1 of 8 (the offline study core) is in progress. You can already study the built-in French lesson with audio, create decks, and add, edit and browse your own notes with pictures and recordings. The remaining settings come next. See [`docs/PROGRESS.md`](docs/PROGRESS.md) and the full plan in [`SPEC.md`](SPEC.md).
 
 ## Screenshots
 
@@ -25,11 +25,12 @@ Taken on the Android emulator with fresh app data.
 - **Your own notes:** add and edit them with a preview of their cards and a history of every change. Pictures come from the camera, the gallery or the clipboard (paste a picture copied in a browser); recordings are made in the app and play at normal speed or slowly. For French words the gender is filled in from the article.
 - **Record and compare:** on the answer side of a card with audio, record yourself, then hear the model and your own voice one after the other. Nothing is kept after the session. Browse all notes with a search that ignores accents, filters (deck, tag, state, flag, added today, no picture) and several orders; move, tag, set aside, flag or delete many at once (with Undo).
 - **Your own note types:** copy a built-in type and change its fields, its card layouts (HTML templates) and its style, with a live preview. Renaming a field keeps the content of your notes.
+- **Daily goal, streak and statistics:** the goal is "finish today's cards" (or a number of minutes); the streak forgives one missed day a week. Minutes studied per day, seconds per card, a 14-day workload forecast, and true retention per deck.
 - **English and Persian interface** (Persian fully right-to-left), light and dark theme.
 - **TEF Canada exam-date countdown** on the home screen.
 
 **Planned** (see SPEC §10)
-- Statistics and the remaining settings.
+- The remaining settings (theme, voice, day start hour).
 - **Backups to your own Google Drive** (Phase 2): "Back up now", automatic daily backups, and restore on a new phone, with all cards, review history, media and settings (never API keys). Your data goes only to your own Drive. Plus backups to any folder you choose, CSV/JSON import and export, later Anki `.apkg`.
 - Ask AI about a card (Claude or Gemini), AI-suggested cards that wait in an inbox for your approval, AI pictures.
 - A voice tutor that writes down your mistakes and turns them into cards.

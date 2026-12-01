@@ -9,6 +9,8 @@ import io.github.hamidbahreini.remember.data.entities.DeckEntity
 import io.github.hamidbahreini.remember.data.entities.DeckLanguage
 import io.github.hamidbahreini.remember.data.repositories.DeckCounts
 import io.github.hamidbahreini.remember.data.repositories.DeckRepository
+import io.github.hamidbahreini.remember.data.repositories.StatsRepository
+import io.github.hamidbahreini.remember.data.repositories.StudyCalendarProvider
 import io.github.hamidbahreini.remember.data.repositories.StudyRepository
 import io.github.hamidbahreini.remember.data.testDatabase
 import io.github.hamidbahreini.remember.settings.AppSettings
@@ -56,7 +58,9 @@ class DeckScreensLogicTest {
         // A fresh settings file for every test.
         val settingsFile = File(RuntimeEnvironment.getApplication().cacheDir, "settings-${System.nanoTime()}.preferences_pb")
         settings = AppSettings(PreferenceDataStoreFactory.create { settingsFile })
-        home = HomeViewModel(decks, StudyRepository(db, TestClock) { StudyCalendar(ZoneOffset.UTC, dayStartHour = 4) }, settings, TestClock)
+        val calendars = StudyCalendarProvider { StudyCalendar(ZoneOffset.UTC, dayStartHour = 4) }
+        val study = StudyRepository(db, TestClock, calendars)
+        home = HomeViewModel(decks, study, settings, StatsRepository(db, study, settings, calendars, TestClock), TestClock)
     }
 
     @After fun close() {

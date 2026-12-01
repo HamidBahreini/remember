@@ -241,6 +241,17 @@ The other tables are added in their own phases, each through a Migration with a 
 
 ### 5.6 Stats (simple v1)
 Reviews per day, true retention (last 30 days), due forecast (next 14 days), streak, study time, cards by state. Per language and deck.
+- **Daily goal** (Settings → Daily goal). By default: **finish today's cards**, that is all due reviews and today's new cards (not a number picked out of the air). It is met when I answered at least one card today and nothing waits any more in any deck. The other choice is a **time goal**: a number of minutes a day (5 to 180, in steps of 5; 20 by default).
+  - A day on which the goal was met is remembered as a goal day, by the goal that was set on that day. It stays a goal day if cards are added later that day or the goal is changed later.
+- **Streak:** goal days in a row. A day that is still running never breaks it. **One rest day a week** (a setting, on by default): one missed day in any seven doesn't break the streak, as long as the day before it was a goal day.
+- Home shows the streak and where I stand today ("23 cards left today", "Today's goal is met"); tapping it opens the statistics (also in the ⋮ menu).
+- **The statistics screen**, for all decks or one language:
+  - today: goal, cards answered, minutes studied, streak;
+  - **minutes studied per day**, last 14 days (a bar per day; tapping a day shows its minutes and cards), and the **average seconds per card** over the last 30 days;
+  - **workload forecast for the next 14 days** in minutes: the reviews that are scheduled, the new cards of each day (while the deck has any), the extra showings of a new card on its first day, and the first reviews of the cards that will be learned (the scheduler is asked when a card answered "Good" comes back, with the deck's own settings), all at my own pace (10 s per card until I have answered 20 cards). If a day goes **over 30 minutes** and new cards are part of the forecast, a hint says to lower "New cards per day" in the deck's study options;
+  - **true retention, last 30 days**, for all decks and **per deck** (a deck counts with its sub-decks): of the answers to cards I had learned before (state "review"), how many were not "Again";
+  - cards by state: new, learning, review, set aside.
+- A study day starts at 4:00 (§5.2), also here.
 
 ### 5.7 Built-in lessons
 - A lesson that comes with the app is a deck with an introduction (§5.3) and ready-made notes. It is added to my decks once, at app start; a lesson I change or delete is never brought back or overwritten. Its notes carry fixed guids and the tag `lesson-<key>`, so they are never added twice and can be found again (for example to move them into the real app by export and import, Phase 2).

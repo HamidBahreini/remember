@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.hamidbahreini.remember.data.entities.DeckLanguage
 import io.github.hamidbahreini.remember.data.repositories.DeckRepository
+import io.github.hamidbahreini.remember.data.repositories.StatsRepository
 import io.github.hamidbahreini.remember.data.repositories.StudyRepository
 import io.github.hamidbahreini.remember.data.repositories.UndoableAnswer
 import io.github.hamidbahreini.remember.media.tts.TtsEngine
@@ -99,6 +100,7 @@ class ReviewViewModel @Inject constructor(
     private val tts: TtsEngine,
     private val recorder: VoiceRecorder,
     private val attempts: AttemptFiles,
+    private val stats: StatsRepository,
     private val clock: Clock,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -319,6 +321,9 @@ class ReviewViewModel @Inject constructor(
             )
         }
         if (stage is ReviewStage.Studying) player.play(stage.card.front.playItems) else player.stop()
+        // After every answer: if today's goal is met now, the day counts for the streak, also when I leave
+        // the app from here without going back to the deck list.
+        viewModelScope.launch { stats.goalStatus() }
     }
 
     private companion object {

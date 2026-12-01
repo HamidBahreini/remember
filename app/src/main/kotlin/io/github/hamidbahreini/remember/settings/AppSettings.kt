@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -73,6 +74,32 @@ class AppSettings(private val store: DataStore<Preferences>) {
     /** The longest side of a stored picture, in pixels (SPEC §5.5). A setting from task 1.16 on. */
     val imageMaxSide: Flow<Int> = store.data.map { (it[ImageMaxSideKey] ?: ImageImport.DefaultMaxSide).coerceIn(256, 4096) }
 
+    /** What counts as "done for today" (SPEC §5.6). */
+    val dailyGoal: Flow<DailyGoal> = store.data.map { preferences ->
+        DailyGoal(
+            kind = if (preferences[GoalKindKey] == "minutes") GoalKind.Minutes else GoalKind.Cards,
+            minutes = (preferences[GoalMinutesKey] ?: DailyGoal.DefaultMinutes).coerceIn(DailyGoal.MinMinutes, DailyGoal.MaxMinutes),
+            restDay = preferences[RestDayKey] ?: true,
+        )
+    }
+
+    suspend fun setDailyGoal(goal: DailyGoal) {
+        store.edit {
+            it[GoalKindKey] = if (goal.kind == GoalKind.Minutes) "minutes" else "cards"
+            it[GoalMinutesKey] = goal.minutes.coerceIn(DailyGoal.MinMinutes, DailyGoal.MaxMinutes)
+            it[RestDayKey] = goal.restDay
+        }
+    }
+
+    /** The study days on which I met my daily goal, as ISO dates. The streak is counted from these. */
+    val goalMetDays: Flow<Set<LocalDate>> = store.data.map { preferences ->
+        preferences[GoalMetDaysKey].orEmpty().mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.toSet()
+    }
+
+    suspend fun markGoalMet(day: LocalDate) {
+        store.edit { it[GoalMetDaysKey] = it[GoalMetDaysKey].orEmpty() + day.toString() }
+    }
+
     /** The order of the list in Browse, as a key of `BrowseSort` (null: the default, newest first). */
     val browseSort: Flow<String?> = store.data.map { it[BrowseSortKey] }
 
@@ -82,6 +109,10 @@ class AppSettings(private val store: DataStore<Preferences>) {
 
     companion object {
         private val BrowseSortKey = stringPreferencesKey("browse_sort")
+        private val GoalKindKey = stringPreferencesKey("goal_kind") // "cards" or "minutes"
+        private val GoalMinutesKey = intPreferencesKey("goal_minutes")
+        private val RestDayKey = booleanPreferencesKey("goal_rest_day")
+        private val GoalMetDaysKey = stringSetPreferencesKey("goal_met_days")
         private val ImageMaxSideKey = intPreferencesKey("image_max_side")
         private fun speedKey(language: DeckLanguage) = intPreferencesKey("speech_speed_${language.code}") // e.g. speech_speed_fr = 85
         private val ExamDate = stringPreferencesKey("exam_date") // ISO date, e.g. "2027-06-15"

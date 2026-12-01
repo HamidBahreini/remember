@@ -13,6 +13,8 @@ import io.github.hamidbahreini.remember.data.entities.DeckLanguage
 import io.github.hamidbahreini.remember.data.repositories.DeckRepository
 import io.github.hamidbahreini.remember.data.repositories.LessonInstaller
 import io.github.hamidbahreini.remember.data.repositories.NoteRepository
+import io.github.hamidbahreini.remember.data.repositories.StatsRepository
+import io.github.hamidbahreini.remember.data.repositories.StudyCalendarProvider
 import io.github.hamidbahreini.remember.data.repositories.StudyRepository
 import io.github.hamidbahreini.remember.data.testDatabase
 import io.github.hamidbahreini.remember.media.tts.TtsEngine
@@ -73,6 +75,7 @@ class ReviewLogicTest {
     private lateinit var db: RememberDatabase
     private lateinit var decks: DeckRepository
     private lateinit var study: StudyRepository
+    private lateinit var stats: StatsRepository
     private val voice = RecordingVoice()
     private lateinit var player: CardAudioPlayer
     private lateinit var attempts: AttemptFiles
@@ -88,7 +91,9 @@ class ReviewLogicTest {
         player = CardAudioPlayer(voice, settings, sound, MediaFiles(RuntimeEnvironment.getApplication())) // after setMain: the player keeps the main dispatcher it is created with
         db = testDatabase(starterContent = true)
         decks = DeckRepository(db, TestClock)
-        study = StudyRepository(db, TestClock) { StudyCalendar(ZoneOffset.UTC, dayStartHour = 4) }
+        val calendars = StudyCalendarProvider { StudyCalendar(ZoneOffset.UTC, dayStartHour = 4) }
+        study = StudyRepository(db, TestClock, calendars)
+        stats = StatsRepository(db, study, settings, calendars, TestClock)
         // These tests are about the review screen, so the lesson's say-it cards come first here (the
         // lesson itself starts with listening cards; BuiltInLessonsTest checks that order).
         val sayItFirst = BuiltInLessons.EtreAvoirPresent.let { lesson -> lesson.copy(notes = lesson.notes.map { it.copy(cardOrder = listOf(0, 1)) }) }
@@ -101,7 +106,7 @@ class ReviewLogicTest {
         Dispatchers.resetMain()
     }
 
-    private fun review(deckId: Long) = ReviewViewModel(study, decks, player, voice, recorder, attempts, TestClock, SavedStateHandle(mapOf("deckId" to deckId)))
+    private fun review(deckId: Long) = ReviewViewModel(study, decks, player, voice, recorder, attempts, stats, TestClock, SavedStateHandle(mapOf("deckId" to deckId)))
     private fun ReviewUiState.cardId(): Long? = (stage as? ReviewStage.Studying)?.card?.cardId
 
     /** The voice is asked from another thread; this waits (in real time) until it has been. */

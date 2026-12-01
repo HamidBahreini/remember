@@ -1,6 +1,8 @@
 package io.github.hamidbahreini.remember.screenshots
 
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import io.github.hamidbahreini.remember.data.repositories.GoalStatus
+import io.github.hamidbahreini.remember.settings.DailyGoal
 import io.github.hamidbahreini.remember.data.entities.DeckConfigEntity
 import io.github.hamidbahreini.remember.data.entities.DeckLanguage
 import io.github.hamidbahreini.remember.data.repositories.DeckCounts
@@ -46,7 +48,7 @@ class HomeScreenScreenshotTest(private val variant: ScreenshotVariant) {
     private fun home(name: String, state: HomeUiState) = captureScreen(name, variant) {
         HomeScreen(
             state = state, language = variant.language, onLanguageChange = {}, versionName = "0.1.0",
-            onOpenSettings = {}, onOpenNoteTypes = {}, onOpenDeck = {}, onNewDeck = {}, onAddSubDeck = {}, onAddNote = {}, onRename = {}, onOptions = {}, onDelete = {}, onExamDate = {},
+            onOpenSettings = {}, onOpenNoteTypes = {}, onOpenStats = {}, onOpenDeck = {}, onNewDeck = {}, onAddSubDeck = {}, onAddNote = {}, onRename = {}, onOptions = {}, onDelete = {}, onExamDate = {},
             onBrowse = {},
         )
     }
@@ -55,7 +57,13 @@ class HomeScreenScreenshotTest(private val variant: ScreenshotVariant) {
     private val examDay = LocalDate.of(2027, 6, 15)
 
     @Test
-    fun home() = home("home", HomeUiState(decks = HomeSamples.decks, presets = HomeSamples.presets, exam = ExamCountdown.until(examDay, today)))
+    fun home() = home(
+        "home",
+        HomeUiState(
+            decks = HomeSamples.decks, presets = HomeSamples.presets, exam = ExamCountdown.until(examDay, today),
+            goal = GoalStatus(DailyGoal(), met = false, cardsLeft = 23, answersToday = 56, millisToday = 480_000, streak = 12),
+        ),
+    )
 
     @Test
     fun `home after the exam date`() =
