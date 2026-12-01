@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -37,6 +39,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -52,6 +55,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -126,9 +131,14 @@ fun NoteEditorScreen(
     BackHandler(enabled = state.changed) { askBeforeLeaving = true }
 
     val snackbar = remember { SnackbarHostState() }
+    val scroll = rememberScrollState()
+    val firstField = remember { FocusRequester() }
     val added = state.addedCards?.let { pluralStringResource(R.plurals.editor_added, it, localizedNumber(it)) }
     LaunchedEffect(added) {
         if (added != null) {
+            // Ready for the next note: back to the top, the cursor in the first field.
+            scroll.animateScrollTo(0)
+            runCatching { firstField.requestFocus() }
             snackbar.showSnackbar(added)
             onAddedShown()
         }
@@ -143,6 +153,8 @@ fun NoteEditorScreen(
 
     Scaffold(
         modifier = modifier,
+        // The keyboard counts as an inset: the form scrolls above it, and "Added" shows above it.
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets.ime),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
@@ -166,8 +178,7 @@ fun NoteEditorScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .imePadding()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -196,6 +207,7 @@ fun NoteEditorScreen(
             val clozeFields = if (type.kind == NoteTypeKind.Cloze) type.templates.firstOrNull()?.let { TemplateRenderer.clozeFields(it.front) }.orEmpty() else emptySet()
             // The "can't be added yet" hint goes under the first picture or audio field only.
             val firstMediaField = type.fields.firstOrNull { it.kind != FieldKind.Text }?.name
+            val firstTextField = type.fields.firstOrNull { it.kind == FieldKind.Text }?.name
             for (def in type.fields) {
                 FieldEditor(
                     def = def,
@@ -204,6 +216,7 @@ fun NoteEditorScreen(
                     withGapButton = def.name in clozeFields,
                     withMediaHint = def.name == firstMediaField,
                     onChange = { onFieldChange(def.name, it) },
+                    focusRequester = firstField.takeIf { def.name == firstTextField },
                 )
             }
             OutlinedTextField(
@@ -300,7 +313,15 @@ private fun Picker(label: String, selected: String, choices: List<Pair<Long, Str
  * in both interfaces. The text of a gap sentence gets a […] button that turns the selected words into a gap.
  */
 @Composable
-private fun FieldEditor(def: FieldDef, value: String, version: Int, withGapButton: Boolean, withMediaHint: Boolean, onChange: (String) -> Unit) {
+private fun FieldEditor(
+    def: FieldDef,
+    value: String,
+    version: Int,
+    withGapButton: Boolean,
+    withMediaHint: Boolean,
+    onChange: (String) -> Unit,
+    focusRequester: FocusRequester? = null,
+) {
     if (def.kind != FieldKind.Text) {
         OutlinedTextField(
             value = value.ifEmpty { stringResource(R.string.editor_media_none) },
@@ -340,7 +361,7 @@ private fun FieldEditor(def: FieldDef, value: String, version: Int, withGapButto
         } else {
             null
         },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
     )
 }
 

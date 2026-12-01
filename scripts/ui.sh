@@ -90,7 +90,16 @@ find() {
 # What has the input focus: a window of a Remember app, or something else (another app, the notification shade)?
 focus() { sh dumpsys window | awk -F'mCurrentFocus=' '/mCurrentFocus=/ {print $2; exit}' || true; }
 
-focused_app() { sh dumpsys window | awk -F'mFocusedApp=' '/mFocusedApp=/ {print $2; exit}' || true; }
+# The package that owns the focused window. A drop-down menu is a window of its own, titled in the app's language
+# ("Pop-Up Window", "پنجره بالاپر") instead of with the app's name, so its owner is looked up.
+focus_package() {
+  local id
+  id="$(focus | grep -oE '^Window\{[0-9a-f]+' || true)"
+  [[ -n "$id" ]] || return 0
+  sh dumpsys window windows | awk -v id="$id" '
+    /Window #/ { found = index($0, id) > 0; next }
+    found && /package=/ { match($0, /package=[^ ]+/); print substr($0, RSTART + 8, RLENGTH - 8); exit }' || true
+}
 
 # Looking at the screen and touching it are only allowed while a Remember app is in front. This keeps the
 # script out of whatever else is on my phone (other apps, notifications), and out of my way while I use it.
@@ -103,8 +112,8 @@ need_app_in_front() {
   while :; do
     current="$(focus)"
     [[ "$current" == *"$wanted"* ]] && return 0
-    # A drop-down menu is a window of its own, without the app's name; it counts while the app is the focused app.
-    [[ "$current" == *"Pop-Up Window"* && "$(focused_app)" == *"$wanted"* ]] && return 0
+    # A drop-down menu is a window of its own, without the app's name: it counts when the app owns it.
+    [[ "$current" != *"$wanted"* && "$(focus_package)" == "$wanted"* ]] && return 0
     [[ "$waited" -ge "${UI_WAIT_FRONT:-0}" ]] && break
     sleep 3; waited=$((waited + 3))
   done
