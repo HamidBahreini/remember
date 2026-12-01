@@ -2,6 +2,8 @@ package io.github.hamidbahreini.remember.ui
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
+import io.github.hamidbahreini.remember.media.FakeVoiceRecorder
+import io.github.hamidbahreini.remember.media.sound.AttemptFiles
 import io.github.hamidbahreini.remember.media.MediaFiles
 import io.github.hamidbahreini.remember.media.RecordingSoundPlayer
 import io.github.hamidbahreini.remember.data.TestClock
@@ -22,6 +24,8 @@ import io.github.hamidbahreini.remember.review.template.PlayTap
 import io.github.hamidbahreini.remember.review.Interval
 import io.github.hamidbahreini.remember.settings.AppSettings
 import io.github.hamidbahreini.remember.ui.screens.deck.DeckIntroViewModel
+import io.github.hamidbahreini.remember.ui.screens.review.AttemptProblem
+import io.github.hamidbahreini.remember.ui.screens.review.Attempt
 import io.github.hamidbahreini.remember.ui.screens.review.ReviewStage
 import io.github.hamidbahreini.remember.ui.screens.review.ReviewUiState
 import io.github.hamidbahreini.remember.ui.screens.review.ReviewViewModel
@@ -71,13 +75,17 @@ class ReviewLogicTest {
     private lateinit var study: StudyRepository
     private val voice = RecordingVoice()
     private lateinit var player: CardAudioPlayer
+    private lateinit var attempts: AttemptFiles
+    private val sound = RecordingSoundPlayer()
+    private val recorder = FakeVoiceRecorder()
     private lateinit var settings: AppSettings
     private var lessonDeck = 0L
 
     @Before fun open() = kotlinx.coroutines.runBlocking {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         settings = AppSettings(PreferenceDataStoreFactory.create { File(RuntimeEnvironment.getApplication().cacheDir, "review-${System.nanoTime()}.preferences_pb") })
-        player = CardAudioPlayer(voice, settings, RecordingSoundPlayer(), MediaFiles(RuntimeEnvironment.getApplication())) // after setMain: the player keeps the main dispatcher it is created with
+        attempts = AttemptFiles(RuntimeEnvironment.getApplication())
+        player = CardAudioPlayer(voice, settings, sound, MediaFiles(RuntimeEnvironment.getApplication())) // after setMain: the player keeps the main dispatcher it is created with
         db = testDatabase(starterContent = true)
         decks = DeckRepository(db, TestClock)
         study = StudyRepository(db, TestClock) { StudyCalendar(ZoneOffset.UTC, dayStartHour = 4) }
@@ -93,7 +101,7 @@ class ReviewLogicTest {
         Dispatchers.resetMain()
     }
 
-    private fun review(deckId: Long) = ReviewViewModel(study, decks, player, voice, TestClock, SavedStateHandle(mapOf("deckId" to deckId)))
+    private fun review(deckId: Long) = ReviewViewModel(study, decks, player, voice, recorder, attempts, TestClock, SavedStateHandle(mapOf("deckId" to deckId)))
     private fun ReviewUiState.cardId(): Long? = (stage as? ReviewStage.Studying)?.card?.cardId
 
     /** The voice is asked from another thread; this waits (in real time) until it has been. */
@@ -178,6 +186,57 @@ class ReviewLogicTest {
         model.setFlag(null)
         model.state.first { (it.stage as? ReviewStage.Studying)?.card?.flag == null }
         assertEquals(0, db.cardDao().byId(card)!!.flag)
+    }
+
+    @Test
+    fun `record and compare - the model audio, then my attempt, only the latest, and nothing is kept after the session`() = runTest {
+        val model = review(lessonDeck)
+        val card = model.awaitCard("I am").cardId()!!
+        val mine = attempts.of(card)
+
+        // Only on the answer side.
+        model.startAttempt()
+        assertEquals(Attempt.None, model.state.value.attempt)
+        model.showAnswer()
+        awaitSpoken()
+
+        recorder.content = "first try".toByteArray()
+        model.startAttempt()
+        assertEquals(Attempt.Recording(0), model.state.value.attempt)
+        assertFalse(mine.exists()) // not there until it is recorded
+        model.stopAttempt()
+        assertEquals(Attempt.Ready, model.state.value.attempt)
+        assertEquals("first try", mine.readText())
+        awaitSpoken(2) // the model is read again …
+        withContext(Dispatchers.Default) { withTimeout(5_000) { while (sound.played.isEmpty()) delay(10) } }
+        assertEquals(listOf(mine.name to 1f), sound.played.toList()) // … and then my attempt plays
+
+        // A second attempt replaces the first; one that records nothing keeps the last one.
+        recorder.content = "second try".toByteArray()
+        model.startAttempt()
+        model.stopAttempt()
+        assertEquals("second try", mine.readText())
+        recorder.nextLength = null
+        model.startAttempt()
+        model.stopAttempt()
+        assertEquals(AttemptProblem.NothingRecorded, model.state.value.attemptProblem)
+        assertEquals(Attempt.Ready, model.state.value.attempt)
+        assertEquals("second try", mine.readText())
+        recorder.nextLength = 1_500
+
+        val played = sound.played.size
+        model.replayBoth()
+        withContext(Dispatchers.Default) { withTimeout(5_000) { while (sound.played.size <= played) delay(10) } }
+
+        // The next card starts without an attempt.
+        model.answer(Rating.Good)
+        val next = model.state.first { it.cardId() != null && it.cardId() != card }
+        assertEquals(Attempt.None, next.attempt)
+        assertEquals(listOf(mine.name), mine.parentFile!!.list()!!.toList())
+        // Attempts are in the cache, never in the media folder, and gone when the session ends.
+        assertTrue(mine.path.startsWith(RuntimeEnvironment.getApplication().cacheDir.path))
+        ReviewViewModel::class.java.getDeclaredMethod("onCleared").apply { isAccessible = true }.invoke(model)
+        assertFalse(mine.exists())
     }
 
     @Test

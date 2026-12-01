@@ -34,10 +34,14 @@ class CardAudioPlayer @Inject constructor(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var playing: Job? = null
 
-    /** @param slow the 🐢 button: [SpeechSpeed.Slow] instead of the speed from Settings */
-    fun play(items: List<PlayItem>, slow: Boolean = false) {
+    /**
+     * @param slow the 🐢 button: [SpeechSpeed.Slow] instead of the speed from Settings
+     * @param then a recording to play after the items, at its own speed: my attempt, right after the model
+     *   audio ("Record and compare")
+     */
+    fun play(items: List<PlayItem>, slow: Boolean = false, then: File? = null) {
         stop()
-        if (items.isEmpty()) return
+        if (items.isEmpty() && then == null) return
         playing = scope.launch {
             for (item in items) {
                 when (item) {
@@ -45,6 +49,7 @@ class CardAudioPlayer @Inject constructor(
                     is PlayItem.File -> sound.play(File(media.directory, item.fileName), if (slow) SpeechSpeed.rate(SpeechSpeed.Slow) else 1f)
                 }
             }
+            if (then != null) sound.play(then, 1f)
         }
     }
 

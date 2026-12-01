@@ -9,7 +9,8 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
 - **Phase 1 (offline study core):** in progress.
   - Done: scheduler engine, database, card rendering, Home with the deck list, the core of the review screen and of text-to-speech, the first built-in lesson, speech speed with slow replay, the note editor, browse, pictures and recordings.
   - Next: 1.14 note type manager.
-- **Tests:** 49 in `:srs`, 309 in `:app` (132 of them compare screenshots in English/Persian × light/dark).
+  - Before the real app is used: study data must move from the dev app into it. That is planned as the first use of backup and restore in Phase 2 (see "Later phases").
+- **Tests:** 49 in `:srs`, 322 in `:app` (144 of them compare screenshots in English/Persian × light/dark).
 
 ## Phase 0 — Setup
 - [x] 0.1 Toolchain (JDK 21, Android command-line tools, SDK packages).
@@ -48,6 +49,7 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
 - [x] 1.13 Browse: all notes (or one deck's) with search that ignores accents, filters (deck, tag, state, flag, added today, no picture), five orders, and changes to many notes at once: move, add or remove tags, set aside or bring back, flag, and delete with a confirmation and Undo. Flags can also be set while studying.
 - [x] 1.11 Media: pictures from the camera, the gallery or the clipboard (upright, at most 1024 px, WebP, deduplicated, and without EXIF/GPS or any other metadata), audio recording with playback at 1.0× and 0.6× on cards and in the editor, and a cleanup of unused files in Settings that keeps everything older versions of notes still use.
 - [x] 1.20 Editor, after use on a phone: one Picture field for French words (the second one, "MyPhoto", is gone; database version 2 moves its pictures into Picture and keeps a replaced picture in the note's history), protection of the owner's own pictures and recordings from AI changes by where each file came from, a gender choice (masculine / feminine / none) that is filled in from the article, friendly field labels for the built-in note types, and pictures shown in a note's history.
+- [x] 1.21 Record and compare: on the answer side of a card with audio, record yourself saying the answer; the model audio plays, then your recording; "Replay both" and "Record again". Only the latest attempt per card is kept, as a temporary file that is deleted when the session ends.
 - [ ] 1.14 Note type manager: duplicate a built-in type; edit fields, templates and CSS with a live preview.
 - [ ] 1.15 Stats (SPEC §5.6), daily goal and streak.
 - [ ] 1.16 Settings: language, theme, autoplay, voice, daily goal, day start hour, profile.
@@ -56,4 +58,10 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
 - [ ] 1.17 Phase check: all strings in English and Persian, RTL pass, screenshots reviewed, lint clean, tested on a phone.
 
 ## Later phases
+**Moving study data from the dev app into the real app (planned for the start of Phase 2, SPEC §9).** Study happens in the dev app until the real app is ready, so the first tasks of Phase 2 are:
+1. Local backup file ("Back up now") and restore, with a manifest (row counts, checksums) and a safety copy before a restore.
+2. Restore across variants: a backup made by the dev app restores into the real app. After the restore the app shows the numbers that arrived next to the numbers in the manifest.
+3. A full rehearsal on the emulator: dev app with studied cards, pictures and recordings → backup → fresh real app → restore → same cards, schedules, review history and media, checked row by row.
+4. Only then the move with real data, with step-by-step instructions. The dev app's data is not touched by the move and stays until its owner removes it.
+
 See SPEC §10: backups (also to your own Google Drive, SPEC §9.1) and import/export (2), AI foundation and Ask AI (3), AI Inbox and card generation (4), AI pictures and TEF listening/reading (5), voice tutor and TEF speaking (6), drills, TEF writing and a full mock exam (7), optional extras (8).

@@ -4,6 +4,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import io.github.hamidbahreini.remember.ui.components.minutesAndSeconds
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
@@ -86,6 +95,11 @@ fun ReviewScreen(
     onSuspend: () -> Unit,
     onEditNote: (noteId: Long) -> Unit,
     onFlag: (CardFlag?) -> Unit,
+    onStartAttempt: () -> Unit,
+    onStopAttempt: () -> Unit,
+    onReplayBoth: () -> Unit,
+    onAttemptProblemShown: () -> Unit,
+    onOpenAppSettings: () -> Unit,
     onPlay: (PlayTap) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -94,8 +108,24 @@ fun ReviewScreen(
     },
 ) {
     val card = (state.stage as? ReviewStage.Studying)?.card
+    val snackbar = remember { SnackbarHostState() }
+    val problem = state.attemptProblem?.let {
+        stringResource(if (it == AttemptProblem.MicrophoneDenied) R.string.editor_media_mic_denied else R.string.editor_media_recording_failed)
+    }
+    val settingsLabel = stringResource(R.string.editor_media_open_settings)
+    LaunchedEffect(state.attemptProblem) {
+        val shown = state.attemptProblem ?: return@LaunchedEffect
+        if (shown == AttemptProblem.MicrophoneDenied) {
+            val result = snackbar.showSnackbar(problem!!, actionLabel = settingsLabel, duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) onOpenAppSettings()
+        } else {
+            snackbar.showSnackbar(problem!!)
+        }
+        onAttemptProblemShown()
+    }
     Scaffold(
         modifier = modifier,
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(state.deckTitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = LocalTextStyle.current.inOwnDirection) },
@@ -130,6 +160,7 @@ fun ReviewScreen(
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     if (stage.card.showingBack) {
+                        if (stage.card.answerAudio.isNotEmpty()) CompareRow(state.attempt, onStartAttempt, onStopAttempt, onReplayBoth)
                         RatingButtons(stage.card.intervals, onAnswer)
                     } else {
                         Button(
@@ -150,6 +181,42 @@ fun ReviewScreen(
                     onBack = onBack,
                     modifier = Modifier.weight(1f),
                 )
+            }
+        }
+    }
+}
+
+/**
+ * "Record and compare", on the answer side of a card with audio (SPEC §5.3): I record myself saying the answer;
+ * when I stop, the model audio plays and then my recording. "Replay both" plays the two again.
+ */
+@Composable
+private fun CompareRow(attempt: Attempt, onStart: () -> Unit, onStop: () -> Unit, onReplayBoth: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (attempt is Attempt.Recording) {
+            Box(Modifier.size(12.dp).background(MaterialTheme.colorScheme.error, CircleShape))
+            Text(
+                text = stringResource(R.string.editor_media_recording, minutesAndSeconds(attempt.seconds)),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
+            Button(onClick = onStop) { Text(stringResource(R.string.editor_media_stop)) }
+        } else {
+            OutlinedButton(onClick = onStart) {
+                Box(Modifier.size(10.dp).background(MaterialTheme.colorScheme.error, CircleShape))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(if (attempt == Attempt.Ready) R.string.editor_media_record_again else R.string.review_compare_record), maxLines = 1)
+            }
+            if (attempt == Attempt.Ready) {
+                OutlinedButton(onClick = onReplayBoth) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(stringResource(R.string.review_compare_replay), maxLines = 1)
+                }
             }
         }
     }

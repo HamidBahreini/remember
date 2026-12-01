@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.dp
 import io.github.hamidbahreini.remember.R
 import io.github.hamidbahreini.remember.data.entities.FieldDef
 import io.github.hamidbahreini.remember.data.entities.FieldKind
-import io.github.hamidbahreini.remember.ui.components.currentLocale
+import io.github.hamidbahreini.remember.ui.components.minutesAndSeconds
 import java.io.File
 
 /** What the picture and audio fields of the editor can do; the editor's destination does it. Nothing by default. */
@@ -156,10 +156,6 @@ private fun Audio(field: String, fileName: String, mediaDirectory: File, recordi
         }
     }
 }
-
-/** "0:07", "1:30", in the digits of the app language. */
-@Composable
-private fun minutesAndSeconds(seconds: Int): String = String.format(currentLocale, "%d:%02d", seconds / 60, seconds % 60)
 
 /** A small copy of a stored picture for the editor (at most about 600 pixels), or null if the file is missing. */
 internal fun thumbnail(file: File): ImageBitmap? {

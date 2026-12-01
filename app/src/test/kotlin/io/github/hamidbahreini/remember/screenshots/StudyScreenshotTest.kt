@@ -7,6 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import io.github.hamidbahreini.remember.review.template.PlayItem
+import io.github.hamidbahreini.remember.ui.screens.review.Attempt
 import io.github.hamidbahreini.remember.data.entities.CardFlag
 import io.github.hamidbahreini.remember.data.entities.DeckLanguage
 import io.github.hamidbahreini.remember.data.repositories.DeckCounts
@@ -56,7 +58,8 @@ class StudyScreenshotTest(private val variant: ScreenshotVariant) {
     private fun review(name: String, state: ReviewUiState) = captureScreen(name, variant) {
         ReviewScreen(
             state = state, mediaDirectory = File("unused"), onShowAnswer = {}, onAnswer = {}, onUndo = {}, onReplay = {},
-            onReplaySlowly = {}, onBury = {}, onSuspend = {}, onEditNote = {}, onFlag = {}, onPlay = {}, onBack = {}, cardArea = standIn,
+            onReplaySlowly = {}, onBury = {}, onSuspend = {}, onEditNote = {}, onFlag = {},
+            onStartAttempt = {}, onStopAttempt = {}, onReplayBoth = {}, onAttemptProblemShown = {}, onOpenAppSettings = {}, onPlay = {}, onBack = {}, cardArea = standIn,
         )
     }
 
@@ -66,6 +69,18 @@ class StudyScreenshotTest(private val variant: ScreenshotVariant) {
     @Test
     fun `the back of a card with a missing voice`() =
         review("review_back", state.copy(stage = ReviewStage.Studying(card.copy(showingBack = true)), voice = VoiceStatus.MissingData))
+
+    // "Record and compare" shows on the answer side of a card with audio.
+    private val withAudio = card.copy(showingBack = true, back = RenderedSide("", listOf(PlayItem.Tts("fr_FR", "je suis")), emptyList()))
+
+    @Test
+    fun `record and compare before an attempt`() = review("review_compare", state.copy(stage = ReviewStage.Studying(withAudio)))
+
+    @Test
+    fun `recording an attempt`() = review("review_compare_recording", state.copy(stage = ReviewStage.Studying(withAudio), attempt = Attempt.Recording(4)))
+
+    @Test
+    fun `after an attempt`() = review("review_compare_ready", state.copy(stage = ReviewStage.Studying(withAudio), attempt = Attempt.Ready))
 
     @Test
     fun `a flagged card`() = review("review_flagged", state.copy(stage = ReviewStage.Studying(card.copy(flag = CardFlag.Orange))))

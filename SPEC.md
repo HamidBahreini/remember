@@ -196,6 +196,9 @@ The other tables are added in their own phases, each through a Migration with a 
 ### 5.3 Review screen
 - Front → tap "Show answer" → back + 4 rating buttons with intervals.
 - Toolbar: undo, edit note, flag, suspend, bury, **Ask AI** (§6.4), **Speak** (§7.2).
+- **Record and compare** (on the answer side of a card with audio, above the rating buttons): "Record & compare" records me saying the answer; when I tap "Stop", the model audio plays and then my recording. "Replay both" plays the two again, "Record again" replaces my attempt. Offline, no speech recognition, no score: I compare by ear.
+  - Only my latest attempt per card is kept, as a temporary file in the app's cache. It is deleted when the study session ends, and it is never part of a note, of the media folder or of a backup. An attempt stops by itself after one minute.
+  - The microphone permission is asked the first time (§5.5).
 - Audio autoplay (setting). Session progress (due/new left). Daily goal and streak.
 - **Deck introduction:** a deck's description is shown like a card (same renderer, sanitized HTML) on its own screen before studying, with a "Start studying" button. Two marks make play buttons: `[tts fr_FR:nous avons]` (read aloud) and `[sound:file.mp3]`. Lesson decks (§5.7) explain their topic there. A deck without a description starts studying at once.
 - If the phone has no voice for the deck's language, the introduction and the review screen say so and offer a button to the phone's voice settings (§5.5).
@@ -497,6 +500,11 @@ Official format: two role-plays with an examiner. Section A, 5 min: obtain infor
 - **Manual backup:** "Back up now" writes a backup file to a location I choose with the system file picker (Storage Access Framework): a local folder, a USB stick, or a cloud app's provider.
 - **Automatic backup:** daily (WorkManager) to app storage, plus an optional persisted folder (SAF, `takePersistableUriPermission`). Retention: 7 daily + 4 weekly + 6 monthly (configurable). Also an automatic backup before any schema migration and before any restore.
 - **Restore:** pick a zip → validate the manifest, checksums and schema version → safety backup of the current data → replace → restart. Older backups are migrated forward.
+- **Moving between the app's variants (required before the real app is used; added 2026-12-01):** study happens in the dev app until the real app is ready, so a backup made by one variant (dev, real, UI test) must restore into another. This is how the study data (notes, cards with their schedules, the whole review history, pictures and recordings, settings, the list of installed lessons) moves from the dev app into the real app.
+  - The backup carries no application ID; restore checks only the manifest, the checksums and the schema version.
+  - After a restore the app shows what arrived (notes, cards, answers, media files) next to the numbers in the manifest, and they must match.
+  - Nothing is deleted from the app the backup came from. It stays as it is until I remove it myself.
+  - The move is tested end to end (dev → real on the emulator, with studied cards and media) before it is done with real data.
 
 ### 9.1 Backup to my own Google Drive (Phase 2; added 2026-11-29)
 **Requirement.** Each user's data is backed up to **their own Google Drive**, so they can move all decks with their full review history to another phone, or restore everything if the phone breaks.
@@ -545,7 +553,7 @@ Each phase ends with an APK on my phone, verified there by Claude, and a short c
 - **Phase 1 — Offline study core:** §4 study-core entities, §5.1 note types & templates, §5.2 FSRS-6 with parity tests, §5.3 review, §5.4 browse/edit, §5.5 media (camera/gallery, TTS), §5.6 basic stats, §5.7 the first built-in lesson, en/fa UI.
   - Also: exam date + countdown on Home, and the practice target (§2, §7.5.7). Small and offline.
   - ✅ I can add 30 cards with pictures and review them for 3 days without problems.
-- **Phase 2 — Data safety:** §9 backup, restore, CSV and JSON, and §9.1 backup to my own Google Drive (decide between the options first).
+- **Phase 2 — Data safety:** §9 backup, restore, CSV and JSON, and §9.1 backup to my own Google Drive (decide between the options first). Local backup and restore come first, with the move of the study data from the dev app into the real app (§9) as their first real use.
   - ✅ I back up to a Drive folder, clear the app's data, restore, and everything (including review history) is identical.
 - **Phase 3 — AI foundation + Ask AI:** §6.1–6.4.
   - ✅ I can ask about a card with both providers and see the usage/cost.

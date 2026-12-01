@@ -17,6 +17,11 @@ val currentLocale: Locale
 @ReadOnlyComposable
 fun localizedNumber(number: Int): String = String.format(currentLocale, "%d", number)
 
+/** A length of time as "0:07" or "1:30", in the digits of the app language. */
+@Composable
+@ReadOnlyComposable
+fun minutesAndSeconds(seconds: Int): String = String.format(currentLocale, "%d:%02d", seconds / 60, seconds % 60)
+
 /** A speed in percent as the app shows it: 85 → "0.85×", 100 → "1.0×", in the digits of the app language. */
 @Composable
 @ReadOnlyComposable

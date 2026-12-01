@@ -397,4 +397,7 @@
     <string name="field_explanation">توضیح</string>
     <string name="field_category">دسته‌بندی</string>
     <string name="editor_history_recording">یک صدای ضبط‌شده</string>
+    <!-- Record and compare, on the answer side of a card (SPEC §5.3) -->
+    <string name="review_compare_record">ضبط و مقایسه</string>
+    <string name="review_compare_replay">پخش دوبارهٔ هر دو</string>
 </resources>

@@ -1,5 +1,7 @@
 package io.github.hamidbahreini.remember.ui.screens.review
 
+import io.github.hamidbahreini.remember.media.sound.AttemptFiles
+import io.github.hamidbahreini.remember.media.sound.VoiceRecorder
 import io.github.hamidbahreini.remember.data.entities.CardFlag
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -13,10 +15,12 @@ import io.github.hamidbahreini.remember.media.tts.VoiceStatus
 import io.github.hamidbahreini.remember.review.CardAudioPlayer
 import io.github.hamidbahreini.remember.review.Interval
 import io.github.hamidbahreini.remember.review.template.CardFaces
+import io.github.hamidbahreini.remember.review.template.PlayItem
 import io.github.hamidbahreini.remember.review.template.PlayTap
 import io.github.hamidbahreini.remember.review.template.RenderedSide
 import io.github.hamidbahreini.remember.srs.Rating
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.IOException
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -42,7 +46,22 @@ data class ReviewCard(
     val flag: CardFlag? = null,
 ) {
     val side: RenderedSide get() = if (showingBack) back else front
+
+    /** What "play again" plays on the answer side, and the model for "Record and compare". */
+    val answerAudio: List<PlayItem> get() = back.playItems.ifEmpty { front.playItems }
 }
+
+/** My spoken attempt at the card on screen ("Record and compare", SPEC §5.3). */
+sealed interface Attempt {
+    data object None : Attempt
+    data class Recording(val seconds: Int) : Attempt
+
+    /** An attempt for this card exists: it can be played after the model audio. */
+    data object Ready : Attempt
+}
+
+/** Why an attempt could not be recorded. */
+enum class AttemptProblem { MicrophoneDenied, NothingRecorded }
 
 sealed interface ReviewStage {
     data object Loading : ReviewStage
@@ -68,6 +87,8 @@ data class ReviewUiState(
     val reviewsLeft: Int = 0,
     val canUndo: Boolean = false,
     val voice: VoiceStatus? = null,
+    val attempt: Attempt = Attempt.None,
+    val attemptProblem: AttemptProblem? = null,
 )
 
 @HiltViewModel
@@ -76,6 +97,8 @@ class ReviewViewModel @Inject constructor(
     private val decks: DeckRepository,
     private val player: CardAudioPlayer,
     private val tts: TtsEngine,
+    private val recorder: VoiceRecorder,
+    private val attempts: AttemptFiles,
     private val clock: Clock,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -88,8 +111,10 @@ class ReviewViewModel @Inject constructor(
     private var shownAt: Instant = clock.instant()
     private var waiting: Job? = null
     private var busy = false
+    private var attemptTimer: Job? = null
 
     init {
+        attempts.clear() // nothing is left over from a session that ended without notice
         viewModelScope.launch {
             val deck = decks.deck(deckId) ?: return@launch
             mutableState.update { it.copy(deckTitle = deck.name.substringAfterLast("::"), language = deck.language) }
@@ -170,8 +195,75 @@ class ReviewViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Records me saying the answer; the screen has made sure the app may use the microphone. Only on the
+     * answer side of a card with audio. A new attempt replaces the last one for this card once it is recorded.
+     */
+    fun startAttempt() {
+        val card = (mutableState.value.stage as? ReviewStage.Studying)?.card ?: return
+        if (!card.showingBack || card.answerAudio.isEmpty() || mutableState.value.attempt is Attempt.Recording) return
+        player.stop() // the model audio must not end up in my recording
+        try {
+            recorder.start(attempts.recording(card.cardId))
+        } catch (_: IOException) {
+            mutableState.update { it.copy(attemptProblem = AttemptProblem.NothingRecorded) }
+            return
+        }
+        mutableState.update { it.copy(attempt = Attempt.Recording(0)) }
+        attemptTimer = viewModelScope.launch {
+            while (true) {
+                delay(1_000)
+                val seconds = ((mutableState.value.attempt as? Attempt.Recording)?.seconds ?: return@launch) + 1
+                mutableState.update { it.copy(attempt = Attempt.Recording(seconds)) }
+                if (seconds >= MaxAttemptSeconds) {
+                    stopAttempt()
+                    return@launch
+                }
+            }
+        }
+    }
+
+    /** Stops recording, then plays the model audio followed by my attempt. */
+    fun stopAttempt() {
+        val card = (mutableState.value.stage as? ReviewStage.Studying)?.card ?: return
+        if (mutableState.value.attempt !is Attempt.Recording) return
+        attemptTimer?.cancel()
+        val recorded = recorder.stop() != null
+        val new = attempts.recording(card.cardId)
+        val latest = attempts.of(card.cardId)
+        if (recorded) {
+            latest.delete()
+            new.renameTo(latest)
+        } else {
+            new.delete()
+        }
+        mutableState.update {
+            it.copy(attempt = if (latest.isFile) Attempt.Ready else Attempt.None, attemptProblem = if (recorded) it.attemptProblem else AttemptProblem.NothingRecorded)
+        }
+        if (recorded) replayBoth()
+    }
+
+    /** The model audio, then my latest attempt at this card. */
+    fun replayBoth() {
+        val card = (mutableState.value.stage as? ReviewStage.Studying)?.card ?: return
+        val mine = attempts.of(card.cardId).takeIf { it.isFile } ?: return
+        player.play(card.answerAudio, then = mine)
+    }
+
+    fun attemptProblem(problem: AttemptProblem) = mutableState.update { it.copy(attemptProblem = problem) }
+
+    fun attemptProblemShown() = mutableState.update { it.copy(attemptProblem = null) }
+
+    private fun cancelRecording() {
+        if (mutableState.value.attempt !is Attempt.Recording) return
+        attemptTimer?.cancel()
+        recorder.cancel()
+    }
+
     override fun onCleared() {
         player.stop()
+        cancelRecording()
+        attempts.clear() // the session is over: attempts are never kept
     }
 
     /** Runs [action] on the card on screen and then shows the next card. Taps during that time are ignored. */
@@ -191,6 +283,7 @@ class ReviewViewModel @Inject constructor(
 
     private suspend fun showNext() {
         waiting?.cancel()
+        cancelRecording()
         val queue = study.queue(deckId)
         val now = clock.instant()
         val next = queue.next(now)
@@ -221,12 +314,17 @@ class ReviewViewModel @Inject constructor(
             it.copy(
                 stage = stage, newLeft = queue.newCards.size, learningLeft = queue.learning.size, reviewsLeft = queue.reviews.size,
                 canUndo = lastAnswer != null,
+                // A card that comes back in the same session still has my last attempt.
+                attempt = if (stage is ReviewStage.Studying && attempts.of(stage.card.cardId).isFile) Attempt.Ready else Attempt.None,
             )
         }
         if (stage is ReviewStage.Studying) player.play(stage.card.front.playItems) else player.stop()
     }
 
     private companion object {
+        /** An attempt stops by itself after a minute. */
+        const val MaxAttemptSeconds = 60
+
         val MissingTemplate = RenderedSide("<span class=\"template-error\">This card's template no longer exists.</span>", emptyList(), emptyList())
     }
 }
