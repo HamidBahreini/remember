@@ -6,6 +6,13 @@
         and API keys must never leave the device (CLAUDE.md rule 2).
         allowBackup=false turns off cloud backup; the extraction rules also turn off device-to-device transfer.
     -->
+    <!--
+        Recording my own audio for a card (SPEC §5.5). Asked for the first time I tap "Record".
+        No camera permission: photos are taken by the phone's camera app, which writes into a file of the app.
+    -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
     <!-- Lets the app find the phone's text-to-speech engines (needed since Android 11). -->
     <queries>
         <intent>
@@ -43,6 +50,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Shares only the folder of incoming files (a photo the camera app writes) with the camera app. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 
 </manifest>

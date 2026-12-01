@@ -1,5 +1,10 @@
 package io.github.hamidbahreini.remember.ui.screens.settings
 
+import android.content.Context
+import android.text.BidiFormatter
+import android.text.TextDirectionHeuristics
+import android.text.format.Formatter
+import android.view.View
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -21,16 +27,22 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -39,11 +51,13 @@ import androidx.compose.ui.unit.dp
 import io.github.hamidbahreini.remember.R
 import io.github.hamidbahreini.remember.data.entities.DeckLanguage
 import io.github.hamidbahreini.remember.settings.SpeechSpeed
+import io.github.hamidbahreini.remember.ui.components.localizedNumber
 import io.github.hamidbahreini.remember.ui.components.speedText
 import io.github.hamidbahreini.remember.ui.screens.home.labelRes
 
 /**
- * The app's settings (SPEC §3). For now only the speech speed (SPEC §5.5); task 1.16 adds the rest.
+ * The app's settings (SPEC §3). For now the speech speed and the pictures and recordings (SPEC §5.5);
+ * task 1.16 adds the rest.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,11 +65,24 @@ fun SettingsScreen(
     state: SettingsUiState,
     onSpeedChange: (DeckLanguage, Int) -> Unit,
     onPlaySample: (DeckLanguage, Int) -> Unit,
+    onRemoveUnusedMedia: () -> Unit,
+    onRemovedShown: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    initiallyAskingToRemove: Boolean = false,
 ) {
+    var askToRemove by remember { mutableStateOf(initiallyAskingToRemove) }
+    val snackbar = remember { SnackbarHostState() }
+    val removed = state.removedFiles?.let { pluralStringResource(R.plurals.settings_media_removed, it, localizedNumber(it)) }
+    LaunchedEffect(removed) {
+        if (removed != null) {
+            snackbar.showSnackbar(removed)
+            onRemovedShown()
+        }
+    }
     Scaffold(
         modifier = modifier,
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.settings_title)) },
@@ -98,8 +125,67 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            MediaSection(state, onRemove = { askToRemove = true })
         }
     }
+
+    val usage = state.media
+    if (askToRemove && usage != null && usage.unusedFiles > 0) {
+        AlertDialog(
+            onDismissRequest = { askToRemove = false },
+            title = { Text(pluralStringResource(R.plurals.settings_media_remove_title, usage.unusedFiles, localizedNumber(usage.unusedFiles))) },
+            text = { Text(pluralStringResource(R.plurals.settings_media_remove_body, usage.unusedFiles, localizedNumber(usage.unusedFiles))) },
+            confirmButton = {
+                TextButton(onClick = { askToRemove = false; onRemoveUnusedMedia() }) {
+                    Text(stringResource(R.string.settings_media_remove_confirm), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { askToRemove = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+}
+
+/** Pictures and recordings: how they are stored, how much space they take, and removing unused files. */
+@Composable
+private fun MediaSection(state: SettingsUiState, onRemove: () -> Unit) {
+    val context = LocalContext.current
+    Text(
+        text = stringResource(R.string.settings_media),
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
+    )
+    Text(
+        text = stringResource(R.string.settings_media_help, localizedNumber(state.imageMaxSide)),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 16.dp),
+    )
+    val usage = state.media ?: return
+    if (usage.files == 0) {
+        Text(
+            text = stringResource(R.string.settings_media_none),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+        )
+        return
+    }
+    Text(
+        text = pluralStringResource(R.plurals.settings_media_usage, usage.files, localizedNumber(usage.files), fileSize(context, usage.bytes)) +
+            " " + if (usage.unusedFiles == 0) {
+                stringResource(R.string.settings_media_all_used)
+            } else {
+                pluralStringResource(R.plurals.settings_media_unused, usage.unusedFiles, localizedNumber(usage.unusedFiles), fileSize(context, usage.unusedBytes))
+            },
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+    )
+    OutlinedButton(
+        onClick = onRemove,
+        enabled = usage.unusedFiles > 0,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+    ) { Text(stringResource(R.string.settings_media_remove)) }
 }
 
 /**
@@ -155,4 +241,14 @@ private fun SpeedRow(
             )
         }
     }
+}
+
+/**
+ * "3.4 MB": the number and the unit on one line, and always in that order, also inside a Persian sentence
+ * (the size is a left-to-right piece of its own).
+ */
+private fun fileSize(context: Context, bytes: Long): String {
+    val size = Formatter.formatShortFileSize(context, bytes).replace(' ', '\u00A0')
+    val rtl = context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+    return BidiFormatter.getInstance(rtl).unicodeWrap(size, TextDirectionHeuristics.LTR)
 }

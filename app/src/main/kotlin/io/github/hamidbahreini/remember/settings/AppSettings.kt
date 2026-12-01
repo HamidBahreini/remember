@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import io.github.hamidbahreini.remember.data.entities.DeckLanguage
+import io.github.hamidbahreini.remember.media.ImageImport
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
@@ -69,6 +70,9 @@ class AppSettings(private val store: DataStore<Preferences>) {
         store.edit { it[speedKey(language)] = percent.coerceIn(SpeechSpeed.Min, SpeechSpeed.Max) }
     }
 
+    /** The longest side of a stored picture, in pixels (SPEC §5.5). A setting from task 1.16 on. */
+    val imageMaxSide: Flow<Int> = store.data.map { (it[ImageMaxSideKey] ?: ImageImport.DefaultMaxSide).coerceIn(256, 4096) }
+
     /** The order of the list in Browse, as a key of `BrowseSort` (null: the default, newest first). */
     val browseSort: Flow<String?> = store.data.map { it[BrowseSortKey] }
 
@@ -78,6 +82,7 @@ class AppSettings(private val store: DataStore<Preferences>) {
 
     companion object {
         private val BrowseSortKey = stringPreferencesKey("browse_sort")
+        private val ImageMaxSideKey = intPreferencesKey("image_max_side")
         private fun speedKey(language: DeckLanguage) = intPreferencesKey("speech_speed_${language.code}") // e.g. speech_speed_fr = 85
         private val ExamDate = stringPreferencesKey("exam_date") // ISO date, e.g. "2027-06-15"
         private val InstalledLessons = stringSetPreferencesKey("installed_lessons")

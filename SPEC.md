@@ -215,7 +215,11 @@ The other tables are added in their own phases, each through a Migration with a 
 
 ### 5.5 Media
 - Images stored as WebP, longest side ≤ 1024 px (configurable), deduplicated by sha256, in app-private `media/`.
-- Unused-media cleanup tool (with confirmation).
+  - Sources: the camera (the phone's camera app writes the photo into a file of the app, so the app needs no camera permission and the photo doesn't go into the gallery), the gallery (Android's photo picker: the app sees only the picture I pick) and the clipboard ("Paste", for a picture copied in a browser with "Copy image").
+  - Every picture is turned upright (its EXIF orientation is applied) and re-encoded from its pixels, so **nothing else of the original file is kept**: no EXIF, so no GPS position, camera model or date, and no XMP. Backups go to Google Drive (§9.1).
+- Recordings: AAC, mono, 44.1 kHz, in an `.m4a` file, at most 2 minutes. The microphone permission is asked the first time I tap "Record"; if I refuse, the editor says how to allow it in the app's settings. ▶ plays a recording at its own speed, 🐢 at 0.6×.
+- Removing or replacing a picture or recording only empties the field: the file stays, because older versions of the note (§5.4) may still use it.
+- Unused-media cleanup tool (with confirmation): Settings → Pictures and recordings shows how many files there are and how many nothing uses, and removes those. A file counts as used if a note, an older version of a note, a deck introduction or a note type refers to it; files starting with "_" (note-type files, Anki's convention) are always kept.
 - TTS uses the engines installed on the phone. For each language the app takes the first engine that has an installed voice (the phone's default engine first), so French works as soon as any engine has a French voice.
 - TTS: check that voice data exists for fr-FR / en-US / en-GB. If it's missing, guide me to install it (`TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA`). The voice is configurable (task 1.16).
 - **Speech speed** (Settings → Speech speed): one value for French and one for English, a slider from 0.5× to 1.5× in steps of 0.1×, defaults **0.85× for French** and **1.0× for English**, each with a "Play sample" button. Any other language is read at 1.0×. It applies to everything the app reads aloud: cards, lesson introductions, and later the tutor.

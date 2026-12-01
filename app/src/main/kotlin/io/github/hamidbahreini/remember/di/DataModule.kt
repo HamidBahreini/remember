@@ -10,6 +10,10 @@ import io.github.hamidbahreini.remember.data.dao.NoteTypeDao
 import io.github.hamidbahreini.remember.data.dao.ReviewLogDao
 import io.github.hamidbahreini.remember.data.db.DatabaseGate
 import io.github.hamidbahreini.remember.data.db.RememberDatabase
+import io.github.hamidbahreini.remember.media.sound.AndroidSoundPlayer
+import io.github.hamidbahreini.remember.media.sound.AndroidVoiceRecorder
+import io.github.hamidbahreini.remember.media.sound.SoundPlayer
+import io.github.hamidbahreini.remember.media.sound.VoiceRecorder
 import io.github.hamidbahreini.remember.media.tts.AndroidTtsEngine
 import io.github.hamidbahreini.remember.media.tts.TtsEngine
 import dagger.Module
@@ -47,6 +51,14 @@ object DataModule {
     @Provides
     @Singleton
     fun ttsEngine(engine: AndroidTtsEngine): TtsEngine = engine
+
+    @Provides
+    @Singleton
+    fun soundPlayer(player: AndroidSoundPlayer): SoundPlayer = player
+
+    @Provides
+    @Singleton
+    fun voiceRecorder(recorder: AndroidVoiceRecorder): VoiceRecorder = recorder
 
     @Provides fun deckConfigDao(database: RememberDatabase): DeckConfigDao = database.deckConfigDao()
     @Provides fun deckDao(database: RememberDatabase): DeckDao = database.deckDao()

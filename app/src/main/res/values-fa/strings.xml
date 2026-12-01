@@ -188,8 +188,6 @@
     <string name="editor_problem_no_gap">دست‌کم یک جای خالی بساز: کلمه‌هایی از متن را انتخاب کن و […] را بزن.</string>
     <string name="editor_problem_no_deck">اول یک دسته بساز.</string>
     <string name="editor_cloze_button">جای خالی از کلمه‌های انتخاب‌شده</string>
-    <string name="editor_media_none">ندارد</string>
-    <string name="editor_media_not_yet">فعلاً نمی‌شود اینجا تصویر یا صدا اضافه کرد.</string>
     <string name="editor_preview">پیش‌نمایش</string>
     <string name="editor_preview_question">سؤال</string>
     <string name="editor_preview_answer">جواب</string>
@@ -317,4 +315,50 @@
         <item quantity="other">%1$s یادداشت برگشت.</item>
     </plurals>
     <string name="browse_undo">برگرداندن</string>
+    <!-- Pictures and recordings in the note editor (SPEC §5.5) -->
+    <string name="editor_media_camera">دوربین</string>
+    <string name="editor_media_gallery">گالری</string>
+    <string name="editor_media_paste">چسباندن</string>
+    <string name="editor_media_remove">حذف</string>
+    <string name="editor_media_no_picture">هنوز تصویری ندارد.</string>
+    <string name="editor_media_no_recording">هنوز صدایی ضبط نشده.</string>
+    <string name="editor_media_record">ضبط</string>
+    <string name="editor_media_record_again">ضبط دوباره</string>
+    <string name="editor_media_stop">توقف</string>
+    <string name="editor_media_recording">در حال ضبط… %1$s</string>
+    <string name="editor_media_play">پخش صدای ضبط‌شده</string>
+    <string name="editor_media_play_slowly">پخش آهستهٔ صدای ضبط‌شده</string>
+    <string name="editor_media_not_a_picture">این فایل تصویری نیست که گوشی بتواند بخواند.</string>
+    <string name="editor_media_nothing_to_paste">در کلیپ‌بورد تصویری نیست. در مرورگر انگشتت را روی تصویر نگه دار و «کپی تصویر» را بزن.</string>
+    <string name="editor_media_no_camera">روی این گوشی برنامهٔ دوربین نیست.</string>
+    <string name="editor_media_mic_denied">برای ضبط، دسترسی به میکروفون لازم است. می‌توانی در تنظیمات برنامه اجازه‌اش را بدهی.</string>
+    <string name="editor_media_open_settings">تنظیمات</string>
+    <string name="editor_media_recording_failed">چیزی ضبط نشد. دوباره امتحان کن.</string>
+    <!-- Settings: pictures and recordings (SPEC §5.5) -->
+    <string name="settings_media">تصویرها و صداها</string>
+    <string name="settings_media_help">تصویرها حداکثر با %1$s پیکسل پهنا یا بلندی ذخیره می‌شوند، بدون موقعیت مکانی و هیچ اطلاعات دیگری از دوربین.</string>
+    <plurals name="settings_media_usage">
+        <item quantity="one">%1$s فایل، %2$s.</item>
+        <item quantity="other">%1$s فایل، %2$s.</item>
+    </plurals>
+    <string name="settings_media_all_used">همه در یادداشت‌ها به کار رفته‌اند.</string>
+    <plurals name="settings_media_unused">
+        <item quantity="one">در هیچ یادداشتی به کار نرفته: %1$s فایل (%2$s).</item>
+        <item quantity="other">در هیچ یادداشتی به کار نرفته: %1$s فایل (%2$s).</item>
+    </plurals>
+    <string name="settings_media_none">هنوز تصویر یا صدایی نیست.</string>
+    <string name="settings_media_remove">حذف فایل‌های بی‌استفاده</string>
+    <plurals name="settings_media_remove_title">
+        <item quantity="one">%1$s فایل بی‌استفاده حذف شود؟</item>
+        <item quantity="other">%1$s فایل بی‌استفاده حذف شوند؟</item>
+    </plurals>
+    <plurals name="settings_media_remove_body">
+        <item quantity="one">هیچ یادداشتی و هیچ نسخهٔ قدیمی‌ای از یادداشت‌ها از این %1$s فایل استفاده نمی‌کند. این کار برگشت‌پذیر نیست.</item>
+        <item quantity="other">هیچ یادداشتی و هیچ نسخهٔ قدیمی‌ای از یادداشت‌ها از این %1$s فایل استفاده نمی‌کند. این کار برگشت‌پذیر نیست.</item>
+    </plurals>
+    <string name="settings_media_remove_confirm">حذف</string>
+    <plurals name="settings_media_removed">
+        <item quantity="one">%1$s فایل حذف شد.</item>
+        <item quantity="other">%1$s فایل حذف شد.</item>
+    </plurals>
 </resources>

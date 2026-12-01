@@ -118,7 +118,9 @@ if [[ -n "$avd" ]] && ! device_lines "$WADB" | grep -q '^emulator-'; then
   "$emu" -list-avds 2>/dev/null | tr -d '\r' | grep -qxF -- "$avd" ||
     die "unknown AVD '$avd'. Available: $("$emu" -list-avds 2>/dev/null | tr -d '\r' | tr '\n' ' ')"
   echo "Starting emulator '$avd' on Windows..."
-  (cd /mnt/c && cmd.exe /c start "" "$(wslpath -w "$emu")" -avd "$avd" >/dev/null 2>&1) || die "could not start the emulator"
+  # In the background, without input or output: `cmd.exe /c start` does not always return while the emulator
+  # runs, and it must not keep the pipe of a caller (`run.sh ... | tail`) open. The boot check below waits.
+  (cd /mnt/c && cmd.exe /c start "" "$(wslpath -w "$emu")" -avd "$avd") </dev/null >/dev/null 2>&1 &
   echo "Waiting for the emulator to boot (up to 4 minutes)..."
   booted=""
   for _ in $(seq 1 120); do

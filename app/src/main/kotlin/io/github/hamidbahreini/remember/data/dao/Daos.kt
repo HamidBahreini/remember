@@ -89,6 +89,8 @@ interface NoteDao {
 
     // Browse (SPEC §5.4). Lists of ids are passed in chunks (see BrowseRepository), below SQLite's limit of variables.
     @Query("SELECT * FROM note") fun observeAll(): Flow<List<NoteEntity>>
+    @Query("SELECT * FROM note") suspend fun all(): List<NoteEntity>
+    @Query("SELECT * FROM note_version") suspend fun allVersions(): List<NoteVersionEntity>
     @Query("SELECT * FROM note WHERE id IN (:ids)") suspend fun byIds(ids: List<Long>): List<NoteEntity>
     @Update suspend fun updateAll(notes: List<NoteEntity>)
     @Query("DELETE FROM note WHERE id IN (:ids)") suspend fun deleteByIds(ids: List<Long>): Int
@@ -167,4 +169,5 @@ interface MediaDao {
     @Query("SELECT * FROM media WHERE sha256 = :sha256") suspend fun bySha256(sha256: String): MediaEntity?
     @Query("SELECT * FROM media WHERE fileName = :fileName") suspend fun byFileName(fileName: String): MediaEntity?
     @Query("SELECT * FROM media ORDER BY id") suspend fun all(): List<MediaEntity>
+    @Query("DELETE FROM media WHERE fileName IN (:fileNames)") suspend fun deleteByFileNames(fileNames: List<String>): Int
 }

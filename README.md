@@ -4,7 +4,7 @@ Remember (in Persian: یاد) is an Android app for learning French and English.
 
 It is built for one learner on one phone: no account, no server, no ads, no tracking.
 
-> **Status: early development.** Phase 1 of 8 (the offline study core) is in progress. You can already study the built-in French lesson with audio, create decks, add and edit your own notes, and browse them. Pictures and recordings come next. See [`docs/PROGRESS.md`](docs/PROGRESS.md) and the full plan in [`SPEC.md`](SPEC.md).
+> **Status: early development.** Phase 1 of 8 (the offline study core) is in progress. You can already study the built-in French lesson with audio, create decks, and add, edit and browse your own notes with pictures and recordings. A note type editor, statistics and the remaining settings come next. See [`docs/PROGRESS.md`](docs/PROGRESS.md) and the full plan in [`SPEC.md`](SPEC.md).
 
 ## Screenshots
 
@@ -22,12 +22,12 @@ Taken on the Android emulator with fresh app data.
 - **Cards drawn from HTML templates** in a locked-down WebView: no JavaScript, no network, only the app's own media. Built-in note types: French word (with picture, gender colours and audio), minimal pair, phrase, gap sentence (cloze) and error fix.
 - **Text-to-speech** with the phone's own voices: a speed per language (French 0.85×, English 1.0× by default) and a 🐢 button next to every ▶ that reads slowly.
 - **A built-in French lesson**, "être & avoir (présent)": an introduction with both conjugation tables, IPA and notes on liaison and enchaînement, then listening, say-it and gap-sentence cards. The full content is in [`docs/lessons/01-etre-avoir.md`](docs/lessons/01-etre-avoir.md).
-- **Your own notes:** add and edit them with a preview of their cards and a history of every change. Browse all notes with a search that ignores accents, filters (deck, tag, state, flag, added today, no picture) and several orders; move, tag, set aside, flag or delete many at once (with Undo).
+- **Your own notes:** add and edit them with a preview of their cards and a history of every change. Pictures come from the camera, the gallery or the clipboard (paste a picture copied in a browser); recordings are made in the app and play at normal speed or slowly. Browse all notes with a search that ignores accents, filters (deck, tag, state, flag, added today, no picture) and several orders; move, tag, set aside, flag or delete many at once (with Undo).
 - **English and Persian interface** (Persian fully right-to-left), light and dark theme.
 - **TEF Canada exam-date countdown** on the home screen.
 
 **Planned** (see SPEC §10)
-- Pictures from the camera or gallery, audio recording, statistics.
+- Statistics, a note type editor, the remaining settings.
 - **Backups to your own Google Drive** (Phase 2): "Back up now", automatic daily backups, and restore on a new phone, with all cards, review history, media and settings (never API keys). Your data goes only to your own Drive. Plus backups to any folder you choose, CSV/JSON import and export, later Anki `.apkg`.
 - Ask AI about a card (Claude or Gemini), AI-suggested cards that wait in an inbox for your approval, AI pictures.
 - A voice tutor that writes down your mistakes and turns them into cards.
@@ -38,6 +38,7 @@ Taken on the Android emulator with fresh app data.
 - **No account, no server, no analytics, no telemetry, no ads.**
 - **AI features (planned) talk directly to the provider** (Anthropic or Google) from your phone, using your own API key. Nothing goes through any other server. Only the text that a request needs is sent.
 - **API keys are never in the code or the repository.** You type them into the app's settings, where they are stored encrypted with Android Keystore. They are never logged and never included in backups.
+- **Pictures are stored without their location.** Every picture is re-encoded from its pixels, so its EXIF data (GPS position, camera model, date) is never stored, not even in backups. The app has no camera permission (the camera app takes the photo), and the gallery picker gives it only the picture you pick. The microphone is used only while you record.
 - **Cards can't reach the internet.** The card view blocks all network access and runs no JavaScript.
 - Text-to-speech uses the voices installed on your phone and works offline once a voice is installed.
 

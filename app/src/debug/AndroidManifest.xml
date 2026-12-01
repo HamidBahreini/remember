@@ -24,6 +24,17 @@
             android:exported="true"
             android:label="Speech check"
             android:taskAffinity="io.github.hamidbahreini.remember.dev.ttscheck" />
+
+        <!--
+            Dev and UI test apps only: puts a test photo (with GPS and camera data in its EXIF) on the clipboard,
+            to check "Paste" in the note editor (see the top of ClipboardPhotoActivity).
+        -->
+        <activity
+            android:name="io.github.hamidbahreini.remember.dev.ClipboardPhotoActivity"
+            android:exported="true"
+            android:label="Clipboard photo"
+            android:taskAffinity="io.github.hamidbahreini.remember.dev.clipboard"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
     </application>
 
 </manifest>

@@ -1,11 +1,12 @@
 package io.github.hamidbahreini.remember.ui.screens.editor
 
+import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.hamidbahreini.remember.data.entities.ChangedBy
 import io.github.hamidbahreini.remember.data.entities.DeckLanguage
-import io.github.hamidbahreini.remember.data.entities.FieldKind
+import io.github.hamidbahreini.remember.data.entities.MediaOrigin
 import io.github.hamidbahreini.remember.data.entities.NoteSource
 import io.github.hamidbahreini.remember.data.entities.NoteTypeEntity
 import io.github.hamidbahreini.remember.data.entities.NoteVersionEntity
@@ -13,20 +14,50 @@ import io.github.hamidbahreini.remember.data.entities.Tags
 import io.github.hamidbahreini.remember.data.repositories.CardGenerator
 import io.github.hamidbahreini.remember.data.repositories.DeckRepository
 import io.github.hamidbahreini.remember.data.repositories.NoteRepository
+import io.github.hamidbahreini.remember.media.MediaLibrary
+import io.github.hamidbahreini.remember.media.sound.VoiceRecorder
 import io.github.hamidbahreini.remember.review.CardAudioPlayer
+import io.github.hamidbahreini.remember.review.template.PlayItem
 import io.github.hamidbahreini.remember.review.template.PlayTap
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.File
+import java.io.IOException
 import java.time.Instant
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** A deck the note can go into, with its full name shown as "Français › Grammaire". */
 data class DeckChoice(val id: Long, val title: String, val language: DeckLanguage)
+
+/** Something about a picture or a recording that the screen says once. */
+enum class MediaProblem {
+    /** The file is not a picture the phone can read (or it could not be opened). */
+    NotAPicture,
+
+    /** "Paste", but the clipboard holds no picture. */
+    NothingToPaste,
+
+    /** No camera app on the phone. */
+    NoCamera,
+
+    /** The microphone permission was refused. */
+    MicrophoneDenied,
+
+    /** The microphone could not be used, or nothing was recorded. */
+    RecordingFailed,
+}
+
+/** A recording in progress into [field], [seconds] long so far. */
+data class Recording(val field: String, val seconds: Int = 0)
 
 /** Why a note can't be saved. */
 enum class EditorProblem {
@@ -47,6 +78,7 @@ enum class EditorProblem {
  * @property addedCards the number of cards of the note that was just added (for a short message); null otherwise
  * @property saved true once an edited note is stored: the screen closes
  * @property history the note's versions, newest first, while the history is open
+ * @property mediaBusy the field whose picture or recording is being stored
  */
 data class NoteEditorUiState(
     val loading: Boolean = true,
@@ -65,8 +97,14 @@ data class NoteEditorUiState(
     val saved: Boolean = false,
     val history: List<NoteVersionEntity>? = null,
     val restoredVersionAt: Instant? = null,
+    val mediaBusy: String? = null,
+    val recording: Recording? = null,
+    val mediaProblem: MediaProblem? = null,
 ) {
     val isNew: Boolean get() = noteId == null
+
+    /** Saving waits until a picture or recording is stored. */
+    val canSave: Boolean get() = !loading && recording == null && mediaBusy == null && (isNew || changed)
     val deck: DeckChoice? get() = decks.firstOrNull { it.id == deckId }
 }
 
@@ -74,13 +112,17 @@ data class NoteEditorUiState(
  * Adding and editing notes (SPEC §5.4). Every save of an edited note adds a version to its history;
  * an older version can be loaded back into the editor and saved again.
  *
- * Pictures and recordings are added in task 1.11; until then media fields are shown but not edited here.
+ * Picture fields take a photo from the camera, the gallery or the clipboard; audio fields take a recording
+ * (SPEC §5.5). The files are stored at once; a note that is then not saved leaves them unused, and the
+ * cleanup in Settings removes them.
  */
 @HiltViewModel
 class NoteEditorViewModel @Inject constructor(
     private val notes: NoteRepository,
     private val decks: DeckRepository,
     private val player: CardAudioPlayer,
+    private val media: MediaLibrary,
+    private val recorder: VoiceRecorder,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     private val noteId: Long? = savedStateHandle.get<Long>("noteId")?.takeIf { it > 0 }
@@ -91,6 +133,9 @@ class NoteEditorViewModel @Inject constructor(
 
     /** The deck and content as they were stored, to know whether anything changed. */
     private var original: Triple<Long?, Map<String, String>, String>? = null
+
+    private var recordingFile: File? = null
+    private var recordingTimer: Job? = null
 
     init {
         viewModelScope.launch { load() }
@@ -154,6 +199,7 @@ class NoteEditorViewModel @Inject constructor(
             deckId == null -> { mutableState.update { it.copy(problem = EditorProblem.NoDeck) }; return }
             state.cardOrds.isEmpty() -> { mutableState.update { it.copy(problem = EditorProblem.NoCards) }; return }
         }
+        if (state.recording != null || state.mediaBusy != null) return
         val tags = state.tags.split(Regex("\\s+")).filter { it.isNotBlank() }
         viewModelScope.launch {
             if (state.noteId == null) {
@@ -194,13 +240,118 @@ class NoteEditorViewModel @Inject constructor(
 
     fun play(tap: PlayTap) = player.play(listOf(tap.item), slow = tap.slow)
 
-    override fun onCleared() = player.stop()
+    /** Stores the picture behind [uri] (gallery or clipboard) in [field]. */
+    fun addPicture(field: String, uri: Uri, origin: MediaOrigin) = storeMedia(field, MediaProblem.NotAPicture) { media.addImage(uri, origin) }
+
+    /** Stores the photo the camera app wrote into [photo] in [field]; [photo] is deleted afterwards. */
+    fun addCameraPhoto(field: String, photo: File) = storeMedia(field, MediaProblem.NotAPicture) {
+        try {
+            media.addImage(withContext(Dispatchers.IO) { photo.readBytes() }, MediaOrigin.Camera)
+        } finally {
+            photo.delete()
+        }
+    }
+
+    /** An empty file for the camera app to write a photo into. */
+    fun newCameraFile(): File = media.incomingFile("jpg")
+
+    fun mediaProblem(problem: MediaProblem) = mutableState.update { it.copy(mediaProblem = problem) }
+
+    fun mediaProblemShown() = mutableState.update { it.copy(mediaProblem = null) }
+
+    /** Starts recording into [field]. The screen has made sure the app may use the microphone. */
+    fun startRecording(field: String) {
+        if (mutableState.value.recording != null || mutableState.value.mediaBusy != null) return
+        player.stop()
+        val file = media.incomingFile("m4a")
+        try {
+            recorder.start(file)
+        } catch (_: IOException) {
+            file.delete()
+            mediaProblem(MediaProblem.RecordingFailed)
+            return
+        }
+        recordingFile = file
+        mutableState.update { it.copy(recording = Recording(field)) }
+        recordingTimer = viewModelScope.launch {
+            while (true) {
+                delay(1_000)
+                val seconds = (mutableState.value.recording?.seconds ?: return@launch) + 1
+                mutableState.update { it.copy(recording = it.recording?.copy(seconds = seconds)) }
+                if (seconds >= MaxRecordingSeconds) {
+                    stopRecording()
+                    return@launch
+                }
+            }
+        }
+    }
+
+    /** Stops recording and stores the recording in its field. */
+    fun stopRecording() {
+        val recording = mutableState.value.recording ?: return
+        val file = recordingFile ?: return
+        recordingTimer?.cancel()
+        recordingFile = null
+        val length = recorder.stop()
+        mutableState.update { it.copy(recording = null) }
+        if (length == null) {
+            file.delete()
+            mediaProblem(MediaProblem.RecordingFailed)
+            return
+        }
+        storeMedia(recording.field, MediaProblem.RecordingFailed) {
+            try {
+                media.addRecording(file)
+            } finally {
+                file.delete()
+            }
+        }
+    }
+
+    /** Empties a picture or audio field. The file stays until the cleanup in Settings (the history may need it). */
+    fun removeMedia(field: String) = setField(field, "")
+
+    /** Plays the recording in [field]; [slow] is the 🐢 button. */
+    fun playMedia(field: String, slow: Boolean) {
+        val name = mutableState.value.fields[field]?.trim().orEmpty()
+        if (name.isNotEmpty()) player.play(listOf(PlayItem.File(name)), slow)
+    }
+
+    private fun storeMedia(field: String, problem: MediaProblem, store: suspend () -> String) {
+        mutableState.update { it.copy(mediaBusy = field) }
+        viewModelScope.launch {
+            val name = try {
+                store()
+            } catch (_: IOException) {
+                null
+            } catch (_: SecurityException) {
+                null // a link the app may not read any more
+            }
+            mutableState.update { it.copy(mediaBusy = null, mediaProblem = if (name == null) problem else it.mediaProblem) }
+            if (name != null) setField(field, name)
+        }
+    }
+
+    override fun onCleared() {
+        player.stop()
+        if (recordingFile != null) {
+            recordingTimer?.cancel()
+            recorder.cancel()
+            recordingFile?.delete()
+        }
+    }
 
     /** Updates what depends on the content: the cards it makes and whether it differs from what is stored. */
+    private companion object {
+        /** A recording stops by itself after two minutes: card audio is short. */
+        const val MaxRecordingSeconds = 120
+    }
+
     private fun NoteEditorUiState.recomputed(): NoteEditorUiState {
         val type = noteType ?: return this
         val stored = original
-        val textChanged = if (stored == null) fields.any { (name, value) -> value.isNotBlank() && type.fields.any { it.name == name && it.kind == FieldKind.Text } }
+        // A new note has changed as soon as any field (text, picture or recording) has something in it.
+        val textChanged = if (stored == null) fields.any { (name, value) -> value.isNotBlank() && type.fields.any { it.name == name } }
         else stored.second != fields || stored.third != tags.trim() || stored.first != deckId
         return copy(cardOrds = CardGenerator.cardOrds(type, fields), changed = textChanged)
     }

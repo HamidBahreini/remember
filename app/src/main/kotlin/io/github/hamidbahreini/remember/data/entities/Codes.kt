@@ -53,6 +53,9 @@ enum class MediaOrigin(override val code: String) : Coded {
     Import("import"),
     Tts("tts"),
     Recording("recording"),
+
+    /** Pasted, for example a picture copied in a browser. */
+    Clipboard("clipboard"),
 }
 
 /**

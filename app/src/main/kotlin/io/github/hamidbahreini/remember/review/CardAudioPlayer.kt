@@ -1,9 +1,12 @@
 package io.github.hamidbahreini.remember.review
 
+import io.github.hamidbahreini.remember.media.MediaFiles
+import io.github.hamidbahreini.remember.media.sound.SoundPlayer
 import io.github.hamidbahreini.remember.media.tts.TtsEngine
 import io.github.hamidbahreini.remember.review.template.PlayItem
 import io.github.hamidbahreini.remember.settings.AppSettings
 import io.github.hamidbahreini.remember.settings.SpeechSpeed
+import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -18,11 +21,16 @@ import kotlinx.coroutines.launch
  * Starting something new stops what was playing. Everything the app reads aloud goes through here,
  * so the speech speed from Settings applies everywhere (cards, lesson introductions, later the tutor).
  *
- * Read-aloud items use the phone's text-to-speech. Recorded files are played from task 1.11 on;
- * until then they are skipped (no built-in card has one).
+ * Read-aloud items use the phone's text-to-speech; files (my recordings) are played as they are, at 1.0×.
+ * The 🐢 button plays both at [SpeechSpeed.Slow].
  */
 @Singleton
-class CardAudioPlayer @Inject constructor(private val tts: TtsEngine, private val settings: AppSettings) {
+class CardAudioPlayer @Inject constructor(
+    private val tts: TtsEngine,
+    private val settings: AppSettings,
+    private val sound: SoundPlayer,
+    private val media: MediaFiles,
+) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var playing: Job? = null
 
@@ -34,7 +42,7 @@ class CardAudioPlayer @Inject constructor(private val tts: TtsEngine, private va
             for (item in items) {
                 when (item) {
                     is PlayItem.Tts -> tts.speak(item.text, item.locale, SpeechSpeed.rate(speedFor(item.locale, slow)))
-                    is PlayItem.File -> Unit
+                    is PlayItem.File -> sound.play(File(media.directory, item.fileName), if (slow) SpeechSpeed.rate(SpeechSpeed.Slow) else 1f)
                 }
             }
         }
@@ -53,6 +61,7 @@ class CardAudioPlayer @Inject constructor(private val tts: TtsEngine, private va
         playing?.cancel()
         playing = null
         tts.stop()
+        sound.stop()
     }
 
     private suspend fun speedFor(locale: String, slow: Boolean): Int {

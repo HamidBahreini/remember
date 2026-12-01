@@ -2,6 +2,8 @@ package io.github.hamidbahreini.remember.ui
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
+import io.github.hamidbahreini.remember.media.MediaFiles
+import io.github.hamidbahreini.remember.media.RecordingSoundPlayer
 import io.github.hamidbahreini.remember.data.TestClock
 import io.github.hamidbahreini.remember.data.db.RememberDatabase
 import io.github.hamidbahreini.remember.data.entities.CardFlag
@@ -75,7 +77,7 @@ class ReviewLogicTest {
     @Before fun open() = kotlinx.coroutines.runBlocking {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         settings = AppSettings(PreferenceDataStoreFactory.create { File(RuntimeEnvironment.getApplication().cacheDir, "review-${System.nanoTime()}.preferences_pb") })
-        player = CardAudioPlayer(voice, settings) // after setMain: the player keeps the main dispatcher it is created with
+        player = CardAudioPlayer(voice, settings, RecordingSoundPlayer(), MediaFiles(RuntimeEnvironment.getApplication())) // after setMain: the player keeps the main dispatcher it is created with
         db = testDatabase(starterContent = true)
         decks = DeckRepository(db, TestClock)
         study = StudyRepository(db, TestClock) { StudyCalendar(ZoneOffset.UTC, dayStartHour = 4) }

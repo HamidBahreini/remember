@@ -1,22 +1,33 @@
 package io.github.hamidbahreini.remember.ui.editor
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.net.Uri
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
 import io.github.hamidbahreini.remember.data.TestClock
 import io.github.hamidbahreini.remember.data.db.RememberDatabase
 import io.github.hamidbahreini.remember.data.entities.ChangedBy
 import io.github.hamidbahreini.remember.data.entities.DeckLanguage
+import io.github.hamidbahreini.remember.data.entities.MediaOrigin
 import io.github.hamidbahreini.remember.data.entities.Tags
 import io.github.hamidbahreini.remember.data.repositories.DeckRepository
 import io.github.hamidbahreini.remember.data.repositories.NoteRepository
 import io.github.hamidbahreini.remember.data.testDatabase
+import io.github.hamidbahreini.remember.media.FakeVoiceRecorder
+import io.github.hamidbahreini.remember.media.MediaFiles
+import io.github.hamidbahreini.remember.media.MediaLibrary
+import io.github.hamidbahreini.remember.media.RecordingSoundPlayer
 import io.github.hamidbahreini.remember.media.tts.TtsEngine
 import io.github.hamidbahreini.remember.media.tts.VoiceStatus
 import io.github.hamidbahreini.remember.review.CardAudioPlayer
 import io.github.hamidbahreini.remember.settings.AppSettings
 import io.github.hamidbahreini.remember.ui.screens.editor.EditorProblem
+import io.github.hamidbahreini.remember.ui.screens.editor.MediaProblem
 import io.github.hamidbahreini.remember.ui.screens.editor.NoteEditorUiState
 import io.github.hamidbahreini.remember.ui.screens.editor.NoteEditorViewModel
+import io.github.hamidbahreini.remember.ui.screens.editor.Recording
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -36,10 +47,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.GraphicsMode
 
 /** Adding and editing notes through the editor's view model, with a real database. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // real picture decoding, as on a phone
 class NoteEditorLogicTest {
     private object SilentVoice : TtsEngine {
         override suspend fun status(locale: String) = VoiceStatus.Ready
@@ -51,14 +64,22 @@ class NoteEditorLogicTest {
     private lateinit var notes: NoteRepository
     private lateinit var decks: DeckRepository
     private lateinit var player: CardAudioPlayer
+    private lateinit var files: MediaFiles
+    private lateinit var library: MediaLibrary
+    private val sound = RecordingSoundPlayer()
+    private val recorder = FakeVoiceRecorder()
     private var french = 0L
     private var english = 0L
 
     @Before fun open() = runBlocking {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         val settings = AppSettings(PreferenceDataStoreFactory.create { File(RuntimeEnvironment.getApplication().cacheDir, "editor-${System.nanoTime()}.preferences_pb") })
-        player = CardAudioPlayer(SilentVoice, settings)
+        files = MediaFiles(RuntimeEnvironment.getApplication())
+        player = CardAudioPlayer(SilentVoice, settings, sound, files)
         db = testDatabase(starterContent = true)
+        library = MediaLibrary(RuntimeEnvironment.getApplication(), db, files, settings, TestClock)
+        files.directory.deleteRecursively()
+        files.incoming.deleteRecursively()
         notes = NoteRepository(db, TestClock)
         decks = DeckRepository(db, TestClock)
         notes.ensureBuiltInNoteTypes()
@@ -72,7 +93,7 @@ class NoteEditorLogicTest {
     }
 
     private fun editor(noteId: Long = 0, deckId: Long = 0) =
-        NoteEditorViewModel(notes, decks, player, SavedStateHandle(mapOf("noteId" to noteId, "deckId" to deckId)))
+        NoteEditorViewModel(notes, decks, player, library, recorder, SavedStateHandle(mapOf("noteId" to noteId, "deckId" to deckId)))
 
     private suspend fun NoteEditorViewModel.loaded(): NoteEditorUiState = state.first { !it.loading }
 
@@ -171,5 +192,79 @@ class NoteEditorLogicTest {
         assertEquals("cat", restored.fields["Back"])
         assertTrue(restored.changed)
         assertEquals("a cat", notes.note(noteId)!!.fields["Back"]) // not stored until I save
+    }
+
+    private fun pngFile(name: String, color: Int): File {
+        val bitmap = Bitmap.createBitmap(40, 30, Bitmap.Config.ARGB_8888)
+        Canvas(bitmap).drawColor(color)
+        return File(RuntimeEnvironment.getApplication().cacheDir, name).apply { outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+    }
+
+    @Test
+    fun `a picture from the gallery or the camera fills the field, and a new note with only a picture has changed`() = runTest {
+        val model = editor(deckId = french)
+        model.loaded()
+        model.addPicture("Picture", Uri.fromFile(pngFile("gallery.png", Color.MAGENTA)), MediaOrigin.Gallery)
+        var state = model.state.first { it.fields["Picture"].orEmpty().isNotEmpty() && it.mediaBusy == null }
+        val picture = state.fields.getValue("Picture")
+        assertTrue(File(files.directory, picture).isFile)
+        assertTrue(state.changed)
+        assertTrue(state.canSave)
+        assertEquals(listOf(0), state.cardOrds) // picture → word; no listening card yet: there is no word to hear
+
+        val photo = pngFile("camera.png", Color.CYAN)
+        model.addCameraPhoto("MyPhoto", photo)
+        state = model.state.first { it.fields["MyPhoto"].orEmpty().isNotEmpty() && it.mediaBusy == null }
+        assertFalse(photo.exists()) // the camera's file is deleted once stored
+        assertEquals(MediaOrigin.Camera, db.mediaDao().byFileName(state.fields.getValue("MyPhoto"))!!.origin)
+
+        model.removeMedia("Picture")
+        assertEquals("", model.state.value.fields["Picture"])
+        assertTrue(File(files.directory, picture).isFile) // the file stays until the cleanup
+    }
+
+    @Test
+    fun `something that is not a picture leaves the field empty and says so`() = runTest {
+        val model = editor(deckId = french)
+        model.loaded()
+        val text = File(RuntimeEnvironment.getApplication().cacheDir, "page.html").apply { writeText("<html></html>") }
+        model.addPicture("Picture", Uri.fromFile(text), MediaOrigin.Clipboard)
+        val state = model.state.first { it.mediaProblem != null }
+        assertEquals(MediaProblem.NotAPicture, state.mediaProblem)
+        assertEquals("", state.fields["Picture"])
+        model.mediaProblemShown()
+        assertNull(model.state.value.mediaProblem)
+    }
+
+    @Test
+    fun `recording fills the audio field, and plays at normal and slow speed`() = runTest {
+        val model = editor(deckId = french)
+        model.loaded()
+        model.startRecording("Audio")
+        assertEquals(Recording("Audio"), model.state.value.recording)
+        assertFalse(model.state.value.canSave) // not while recording
+        model.stopRecording()
+        val state = model.state.first { it.fields["Audio"].orEmpty().isNotEmpty() && it.mediaBusy == null }
+        val name = state.fields.getValue("Audio")
+        assertTrue(name.endsWith(".m4a"))
+        assertNull(state.recording)
+        assertEquals("fake m4a", File(files.directory, name).readText())
+        assertTrue(files.incoming.listFiles().orEmpty().isEmpty()) // the recording's temporary file is gone
+
+        model.playMedia("Audio", slow = false)
+        model.playMedia("Audio", slow = true)
+        assertEquals(listOf(name to 1f, name to 0.6f), sound.played)
+    }
+
+    @Test
+    fun `a recording with nothing in it says so`() = runTest {
+        val model = editor(deckId = french)
+        model.loaded()
+        recorder.nextLength = null
+        model.startRecording("Audio")
+        model.stopRecording()
+        assertEquals(MediaProblem.RecordingFailed, model.state.value.mediaProblem)
+        assertEquals("", model.state.value.fields["Audio"])
+        assertNull(model.state.value.recording)
     }
 }

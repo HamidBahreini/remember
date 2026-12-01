@@ -10,4 +10,11 @@ import javax.inject.Singleton
 @Singleton
 class MediaFiles @Inject constructor(@ApplicationContext context: Context) {
     val directory: File = File(context.filesDir, "media")
+
+    /**
+     * Files on their way in: a photo the camera app writes, a recording in progress. They are deleted once
+     * they are stored in [directory]. In the cache, so Android may also clear them. Shared with the camera app
+     * through the FileProvider (`res/xml/file_paths.xml`).
+     */
+    val incoming: File = File(context.cacheDir, "media-in")
 }

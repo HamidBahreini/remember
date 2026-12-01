@@ -1,5 +1,9 @@
 package io.github.hamidbahreini.remember.screenshots
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -10,16 +14,21 @@ import io.github.hamidbahreini.remember.data.entities.ChangedBy
 import io.github.hamidbahreini.remember.data.entities.DeckLanguage
 import io.github.hamidbahreini.remember.data.entities.NoteVersionEntity
 import io.github.hamidbahreini.remember.data.seed.BuiltInNoteTypes
+import io.github.hamidbahreini.remember.media.ImageImport
 import io.github.hamidbahreini.remember.ui.screens.editor.DeckChoice
+import io.github.hamidbahreini.remember.ui.screens.editor.EditorMediaActions
 import io.github.hamidbahreini.remember.ui.screens.editor.EditorProblem
 import io.github.hamidbahreini.remember.ui.screens.editor.NoteEditorScreen
 import io.github.hamidbahreini.remember.ui.screens.editor.NoteEditorUiState
+import io.github.hamidbahreini.remember.ui.screens.editor.Recording
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.time.Instant
 import java.util.TimeZone
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -45,12 +54,12 @@ class NoteEditorScreenshotTest(private val variant: ScreenshotVariant) {
         }
     }
 
-    private fun editor(name: String, state: NoteEditorUiState, preview: Boolean = false) = captureScreen(name, variant) {
+    private fun editor(name: String, state: NoteEditorUiState, preview: Boolean = false, mediaDirectory: File = File("unused")) = captureScreen(name, variant) {
         NoteEditorScreen(
-            state = state, mediaDirectory = File("unused"),
+            state = state, mediaDirectory = mediaDirectory,
             onSelectNoteType = {}, onSelectDeck = {}, onFieldChange = { _, _ -> }, onTagsChange = {}, onSave = {},
             onOpenHistory = {}, onCloseHistory = {}, onUseVersion = {}, onAddedShown = {}, onRestoredShown = {}, onPlay = {}, onBack = {},
-            startWithPreview = preview, previewArea = standIn,
+            media = object : EditorMediaActions {}, startWithPreview = preview, previewArea = standIn,
         )
     }
 
@@ -93,6 +102,30 @@ class NoteEditorScreenshotTest(private val variant: ScreenshotVariant) {
 
     @Test
     fun `the preview of a card`() = editor("editor_preview", adding, preview = true)
+
+    /** A folder with one stored picture: a red apple-like circle, made the way the app stores pictures. */
+    private fun mediaFolder(): File {
+        val folder = File(RuntimeEnvironment.getApplication().cacheDir, "screenshot-media").apply { mkdirs() }
+        val bitmap = Bitmap.createBitmap(640, 480, Bitmap.Config.ARGB_8888)
+        Canvas(bitmap).apply {
+            drawColor(Color.rgb(250, 246, 238))
+            drawCircle(320f, 250f, 170f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(200, 30, 40) })
+            drawRect(312f, 40f, 328f, 100f, Paint().apply { color = Color.rgb(90, 60, 30) })
+        }
+        val png = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        File(folder, "img-apple.webp").writeBytes(ImageImport.toWebp(png).bytes)
+        return folder
+    }
+
+    @Test
+    fun `a French word with a picture and a recording`() = editor(
+        "editor_media",
+        adding.copy(fields = wordFields + mapOf("Picture" to "img-apple.webp", "Audio" to "rec-apple.m4a"), cardOrds = listOf(0, 1)),
+        mediaDirectory = mediaFolder(),
+    )
+
+    @Test
+    fun `recording into the audio field`() = editor("editor_recording", adding.copy(recording = Recording("Audio", seconds = 7)))
 
     companion object {
         @JvmStatic

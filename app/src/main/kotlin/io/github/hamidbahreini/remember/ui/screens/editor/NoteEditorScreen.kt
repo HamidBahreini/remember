@@ -40,8 +40,10 @@ import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -119,6 +121,7 @@ fun NoteEditorScreen(
     onRestoredShown: () -> Unit,
     onPlay: (PlayTap) -> Unit,
     onBack: () -> Unit,
+    media: EditorMediaActions,
     modifier: Modifier = Modifier,
     startWithPreview: Boolean = false,
     previewArea: @Composable (page: String, modifier: Modifier) -> Unit = { page, areaModifier ->
@@ -143,6 +146,18 @@ fun NoteEditorScreen(
             onAddedShown()
         }
     }
+    val problem = state.mediaProblem?.let { mediaProblemText(it) }
+    val settingsLabel = stringResource(R.string.editor_media_open_settings)
+    LaunchedEffect(state.mediaProblem) {
+        val shown = state.mediaProblem ?: return@LaunchedEffect
+        if (shown == MediaProblem.MicrophoneDenied) {
+            val result = snackbar.showSnackbar(problem!!, actionLabel = settingsLabel, duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) media.openAppSettings()
+        } else {
+            snackbar.showSnackbar(problem!!, duration = SnackbarDuration.Long)
+        }
+        media.problemShown()
+    }
     val restored = state.restoredVersionAt?.let { stringResource(R.string.editor_restored, versionTime(it)) }
     LaunchedEffect(restored) {
         if (restored != null) {
@@ -165,7 +180,7 @@ fun NoteEditorScreen(
                     }
                 },
                 actions = {
-                    TextButton(onClick = onSave, enabled = !state.loading && (state.isNew || state.changed)) {
+                    TextButton(onClick = onSave, enabled = state.canSave) {
                         Text(stringResource(if (state.isNew) R.string.editor_add else R.string.action_save))
                     }
                     if (!state.isNew) EditorMenu(onOpenHistory)
@@ -205,19 +220,28 @@ fun NoteEditorScreen(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             val clozeFields = if (type.kind == NoteTypeKind.Cloze) type.templates.firstOrNull()?.let { TemplateRenderer.clozeFields(it.front) }.orEmpty() else emptySet()
-            // The "can't be added yet" hint goes under the first picture or audio field only.
-            val firstMediaField = type.fields.firstOrNull { it.kind != FieldKind.Text }?.name
             val firstTextField = type.fields.firstOrNull { it.kind == FieldKind.Text }?.name
             for (def in type.fields) {
-                FieldEditor(
-                    def = def,
-                    value = state.fields[def.name].orEmpty(),
-                    version = state.fieldsVersion,
-                    withGapButton = def.name in clozeFields,
-                    withMediaHint = def.name == firstMediaField,
-                    onChange = { onFieldChange(def.name, it) },
-                    focusRequester = firstField.takeIf { def.name == firstTextField },
-                )
+                if (def.kind == FieldKind.Text) {
+                    FieldEditor(
+                        def = def,
+                        value = state.fields[def.name].orEmpty(),
+                        version = state.fieldsVersion,
+                        withGapButton = def.name in clozeFields,
+                        onChange = { onFieldChange(def.name, it) },
+                        focusRequester = firstField.takeIf { def.name == firstTextField },
+                    )
+                } else {
+                    MediaField(
+                        def = def,
+                        value = state.fields[def.name].orEmpty(),
+                        mediaDirectory = mediaDirectory,
+                        busy = state.mediaBusy == def.name,
+                        recording = state.recording,
+                        enabled = state.recording == null && state.mediaBusy == null,
+                        actions = media,
+                    )
+                }
             }
             OutlinedTextField(
                 value = state.tags,
@@ -318,22 +342,9 @@ private fun FieldEditor(
     value: String,
     version: Int,
     withGapButton: Boolean,
-    withMediaHint: Boolean,
     onChange: (String) -> Unit,
     focusRequester: FocusRequester? = null,
 ) {
-    if (def.kind != FieldKind.Text) {
-        OutlinedTextField(
-            value = value.ifEmpty { stringResource(R.string.editor_media_none) },
-            onValueChange = {},
-            enabled = false,
-            singleLine = true,
-            label = { Text(def.name) },
-            supportingText = if (withMediaHint) { { Text(stringResource(R.string.editor_media_not_yet)) } } else null,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        return
-    }
     // The text and the selection live here while I type; the view model gets the text.
     var text by remember(version, def.name) { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     val direction = when (def.dir) {
@@ -364,6 +375,17 @@ private fun FieldEditor(
         modifier = Modifier.fillMaxWidth().then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
     )
 }
+
+@Composable
+private fun mediaProblemText(problem: MediaProblem): String = stringResource(
+    when (problem) {
+        MediaProblem.NotAPicture -> R.string.editor_media_not_a_picture
+        MediaProblem.NothingToPaste -> R.string.editor_media_nothing_to_paste
+        MediaProblem.NoCamera -> R.string.editor_media_no_camera
+        MediaProblem.MicrophoneDenied -> R.string.editor_media_mic_denied
+        MediaProblem.RecordingFailed -> R.string.editor_media_recording_failed
+    },
+)
 
 /** "This note makes 2 cards: Picture → Word, Audio → Meaning", with a Preview button. */
 @Composable

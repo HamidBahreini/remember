@@ -197,8 +197,6 @@
     <string name="editor_problem_no_gap">Mark at least one gap: select words in the text and tap […].</string>
     <string name="editor_problem_no_deck">Create a deck first.</string>
     <string name="editor_cloze_button">Make a gap from the selected words</string>
-    <string name="editor_media_none">None</string>
-    <string name="editor_media_not_yet">Pictures and recordings can’t be added here yet.</string>
     <string name="editor_preview">Preview</string>
     <string name="editor_preview_question">Question</string>
     <string name="editor_preview_answer">Answer</string>
@@ -326,4 +324,50 @@
         <item quantity="other">%1$s notes are back.</item>
     </plurals>
     <string name="browse_undo">Undo</string>
+    <!-- Pictures and recordings in the note editor (SPEC §5.5) -->
+    <string name="editor_media_camera">Camera</string>
+    <string name="editor_media_gallery">Gallery</string>
+    <string name="editor_media_paste">Paste</string>
+    <string name="editor_media_remove">Remove</string>
+    <string name="editor_media_no_picture">No picture yet.</string>
+    <string name="editor_media_no_recording">No recording yet.</string>
+    <string name="editor_media_record">Record</string>
+    <string name="editor_media_record_again">Record again</string>
+    <string name="editor_media_stop">Stop</string>
+    <string name="editor_media_recording">Recording… %1$s</string>
+    <string name="editor_media_play">Play the recording</string>
+    <string name="editor_media_play_slowly">Play the recording slowly</string>
+    <string name="editor_media_not_a_picture">This isn’t a picture the phone can read.</string>
+    <string name="editor_media_nothing_to_paste">There’s no picture on the clipboard. In the browser, touch and hold the picture, then choose “Copy image”.</string>
+    <string name="editor_media_no_camera">There’s no camera app on this phone.</string>
+    <string name="editor_media_mic_denied">Recording needs the microphone. You can allow it in the app’s settings.</string>
+    <string name="editor_media_open_settings">Settings</string>
+    <string name="editor_media_recording_failed">Nothing was recorded. Try again.</string>
+    <!-- Settings: pictures and recordings (SPEC §5.5) -->
+    <string name="settings_media">Pictures and recordings</string>
+    <string name="settings_media_help">Pictures are stored at most %1$s pixels wide or high, without their location or any other information from the camera.</string>
+    <plurals name="settings_media_usage">
+        <item quantity="one">%1$s file, %2$s.</item>
+        <item quantity="other">%1$s files, %2$s.</item>
+    </plurals>
+    <string name="settings_media_all_used">Every one is used by a note.</string>
+    <plurals name="settings_media_unused">
+        <item quantity="one">Not used by any note: %1$s file (%2$s).</item>
+        <item quantity="other">Not used by any note: %1$s files (%2$s).</item>
+    </plurals>
+    <string name="settings_media_none">No pictures or recordings yet.</string>
+    <string name="settings_media_remove">Remove unused files</string>
+    <plurals name="settings_media_remove_title">
+        <item quantity="one">Remove %1$s unused file?</item>
+        <item quantity="other">Remove %1$s unused files?</item>
+    </plurals>
+    <plurals name="settings_media_remove_body">
+        <item quantity="one">No note uses it, and no older version of a note either. This can’t be undone.</item>
+        <item quantity="other">No note uses them, and no older version of a note either. This can’t be undone.</item>
+    </plurals>
+    <string name="settings_media_remove_confirm">Remove</string>
+    <plurals name="settings_media_removed">
+        <item quantity="one">%1$s file removed.</item>
+        <item quantity="other">%1$s files removed.</item>
+    </plurals>
 </resources>
