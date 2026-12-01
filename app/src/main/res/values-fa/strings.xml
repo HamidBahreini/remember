@@ -400,4 +400,77 @@
     <!-- Record and compare, on the answer side of a card (SPEC §5.3) -->
     <string name="review_compare_record">ضبط و مقایسه</string>
     <string name="review_compare_replay">پخش دوبارهٔ هر دو</string>
+    <!-- Note types (SPEC §5.1) -->
+    <string name="menu_note_types">نوع‌های یادداشت</string>
+    <string name="types_title">نوع‌های یادداشت</string>
+    <string name="types_built_in">همراه برنامه</string>
+    <string name="types_mine">ساختهٔ خودم</string>
+    <plurals name="types_notes">
+        <item quantity="one">%1$s یادداشت</item>
+        <item quantity="other">%1$s یادداشت</item>
+    </plurals>
+    <string name="types_menu_for">گزینه‌های «%1$s»</string>
+    <string name="types_edit">ویرایش</string>
+    <string name="types_duplicate">ساختن یک کپی</string>
+    <string name="types_delete">حذف</string>
+    <string name="types_copy_title">این نوع همراه برنامه می‌آید</string>
+    <string name="types_copy_body">به‌روزرسانی‌های برنامه آن را به‌روز نگه می‌دارند، برای همین اینجا قابل تغییر نیست. یک کپی بساز و کپی را تغییر بده: فیلدها، طرح کارت‌ها و ظاهرش.</string>
+    <string name="types_delete_title">«%1$s» حذف شود؟</string>
+    <string name="types_delete_body">هیچ یادداشتی از این نوع نیست.</string>
+    <plurals name="types_delete_used">
+        <item quantity="one">%1$s یادداشت از این نوع است، برای همین نمی‌شود حذفش کرد.</item>
+        <item quantity="other">%1$s یادداشت از این نوع هستند، برای همین نمی‌شود حذفش کرد.</item>
+    </plurals>
+    <string name="type_editor_title">ویرایش نوع یادداشت</string>
+    <string name="type_name">نام</string>
+    <string name="type_fields">فیلدها</string>
+    <string name="type_field_text">متن</string>
+    <string name="type_field_picture">تصویر</string>
+    <string name="type_field_recording">صدا</string>
+    <string name="type_field_ltr">چپ به راست</string>
+    <string name="type_field_rtl">راست به چپ (فارسی)</string>
+    <string name="type_field_auto">جهتِ خودِ متن</string>
+    <string name="type_field_menu_for">گزینه‌های فیلد «%1$s»</string>
+    <string name="type_field_rename">تغییر نام…</string>
+    <string name="type_field_up">بالا بردن</string>
+    <string name="type_field_down">پایین بردن</string>
+    <string name="type_field_remove">حذف</string>
+    <string name="type_field_add">فیلد جدید</string>
+    <string name="type_field_name">نام فیلد</string>
+    <string name="type_field_rename_help">محتوای یادداشت‌ها می‌ماند و طرح کارت‌ها هم نام جدید را می‌گیرند.</string>
+    <string name="type_field_kind">محتوایش</string>
+    <string name="type_field_add_confirm">افزودن</string>
+    <string name="type_field_rename_confirm">تغییر نام</string>
+    <string name="type_field_name_invalid">نام نباید خالی یا تکراری باشد، نباید { } : &lt; &gt; داشته باشد و نباید با # ^ / شروع شود.</string>
+    <string name="type_layouts">طرح کارت‌ها</string>
+    <string name="type_layout_add">طرح جدید</string>
+    <string name="type_layout_new_name">کارت %1$s</string>
+    <string name="type_layout_name">نام طرح</string>
+    <string name="type_layout_enabled">کارت می‌سازد</string>
+    <string name="type_layout_front">سمت سؤال</string>
+    <string name="type_layout_back">سمت جواب</string>
+    <string name="type_layout_remove">حذف این طرح</string>
+    <string name="type_layout_help">فیلد را به شکل {{Name}} بنویس. {{FrontSide}} سمت سؤال را تکرار می‌کند؛ {{#Name}}…{{/Name}} محتوایش را فقط وقتی نشان می‌دهد که آن فیلد پر باشد.</string>
+    <string name="type_preview">پیش‌نمایش</string>
+    <string name="type_preview_sample">با تازه‌ترین یادداشتت از این نوع، یا اگر نباشد با متن نمونه.</string>
+    <string name="type_preview_problems">طرح مشکل دارد: %1$s</string>
+    <string name="type_css">ظاهر (CSS)</string>
+    <string name="type_saved">ذخیره شد.</string>
+    <string name="type_problem_name_empty">نوع یادداشت نام می‌خواهد.</string>
+    <string name="type_problem_name_taken">نوع دیگری همین نام را دارد.</string>
+    <string name="type_problem_no_fields">دست‌کم یک فیلد لازم است.</string>
+    <string name="type_problem_field_empty">یک فیلد نام ندارد.</string>
+    <string name="type_problem_field_twice">دو فیلد به نام «%1$s» هست.</string>
+    <string name="type_problem_field_invalid">نام فیلد «%1$s» قابل استفاده نیست.</string>
+    <plurals name="type_problem_field_content">
+        <item quantity="one">«%2$s» هنوز در %1$s یادداشت محتوا دارد. اول آنجا خالی‌اش کن؛ حذف نشد.</item>
+        <item quantity="other">«%2$s» هنوز در %1$s یادداشت محتوا دارد. اول آنجا خالی‌اش کن؛ حذف نشد.</item>
+    </plurals>
+    <string name="type_problem_no_layout">دست‌کم یک طرح باید کارت بسازد.</string>
+    <string name="type_problem_layout_name">یک طرح نام ندارد.</string>
+    <plurals name="type_problem_layout_cards">
+        <item quantity="one">طرح «%2$s» %1$s کارت دارد. نمی‌شود حذف یا خاموشش کرد، وگرنه تاریخچهٔ کارت از بین می‌رود.</item>
+        <item quantity="other">طرح «%2$s» %1$s کارت دارد. نمی‌شود حذف یا خاموشش کرد، وگرنه تاریخچهٔ کارت‌ها از بین می‌رود.</item>
+    </plurals>
+    <string name="type_problem_no_gap_field">سمت سؤال به {{cloze:Field}} نیاز دارد تا جای خالی نشان داده شود.</string>
 </resources>

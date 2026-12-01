@@ -47,6 +47,8 @@ interface DeckDao {
 interface NoteTypeDao {
     @Insert suspend fun insert(noteType: NoteTypeEntity): Long
     @Update suspend fun update(noteType: NoteTypeEntity)
+    @Delete suspend fun delete(noteType: NoteTypeEntity)
+    @Query("SELECT * FROM note_type WHERE name = :name") suspend fun byName(name: String): NoteTypeEntity?
 
     @Query("SELECT * FROM note_type WHERE id = :id") suspend fun byId(id: Long): NoteTypeEntity?
     @Query("SELECT * FROM note_type WHERE builtInKey = :key") suspend fun byBuiltInKey(key: String): NoteTypeEntity?
@@ -90,6 +92,8 @@ interface NoteDao {
     // Browse (SPEC §5.4). Lists of ids are passed in chunks (see BrowseRepository), below SQLite's limit of variables.
     @Query("SELECT * FROM note") fun observeAll(): Flow<List<NoteEntity>>
     @Query("SELECT * FROM note") suspend fun all(): List<NoteEntity>
+    @Query("SELECT * FROM note WHERE noteTypeId = :noteTypeId ORDER BY id") suspend fun ofType(noteTypeId: Long): List<NoteEntity>
+    @Update suspend fun updateVersions(versions: List<NoteVersionEntity>)
     @Query("SELECT * FROM note_version") suspend fun allVersions(): List<NoteVersionEntity>
     @Query("SELECT * FROM note WHERE id IN (:ids)") suspend fun byIds(ids: List<Long>): List<NoteEntity>
     @Update suspend fun updateAll(notes: List<NoteEntity>)

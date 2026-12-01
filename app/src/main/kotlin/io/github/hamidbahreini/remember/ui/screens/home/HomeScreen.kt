@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -69,6 +70,7 @@ fun HomeScreen(
     language: AppLanguage,
     onLanguageChange: (AppLanguage) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenNoteTypes: () -> Unit,
     versionName: String,
     onOpenDeck: (DeckRow) -> Unit,
     onNewDeck: () -> Unit,
@@ -91,7 +93,7 @@ fun HomeScreen(
                     IconButton(onClick = { onBrowse(null) }) {
                         Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.home_browse))
                     }
-                    AppMenu(language, onLanguageChange, onOpenSettings, versionName)
+                    AppMenu(language, onLanguageChange, onOpenSettings, onOpenNoteTypes, versionName)
                 },
             )
         },
@@ -297,7 +299,7 @@ private fun CountNumber(count: Int, color: Color, label: String) {
 
 /** The menu in the top bar: Settings and the app language (which moves to Settings in task 1.16). */
 @Composable
-private fun AppMenu(language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, onOpenSettings: () -> Unit, versionName: String) {
+private fun AppMenu(language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, onOpenSettings: () -> Unit, onOpenNoteTypes: () -> Unit, versionName: String) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
@@ -310,6 +312,14 @@ private fun AppMenu(language: AppLanguage, onLanguageChange: (AppLanguage) -> Un
                 onClick = {
                     open = false
                     onOpenSettings()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.menu_note_types)) },
+                leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+                onClick = {
+                    open = false
+                    onOpenNoteTypes()
                 },
             )
             HorizontalDivider()

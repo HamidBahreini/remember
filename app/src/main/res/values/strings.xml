@@ -409,4 +409,77 @@
     <!-- Record and compare, on the answer side of a card (SPEC §5.3) -->
     <string name="review_compare_record">Record &amp; compare</string>
     <string name="review_compare_replay">Replay both</string>
+    <!-- Note types (SPEC §5.1) -->
+    <string name="menu_note_types">Note types</string>
+    <string name="types_title">Note types</string>
+    <string name="types_built_in">Comes with the app</string>
+    <string name="types_mine">My own</string>
+    <plurals name="types_notes">
+        <item quantity="one">%1$s note</item>
+        <item quantity="other">%1$s notes</item>
+    </plurals>
+    <string name="types_menu_for">Options for “%1$s”</string>
+    <string name="types_edit">Edit</string>
+    <string name="types_duplicate">Make a copy</string>
+    <string name="types_delete">Delete</string>
+    <string name="types_copy_title">This type comes with the app</string>
+    <string name="types_copy_body">App updates keep it up to date, so it can’t be changed here. Make a copy and change the copy: its fields, its card layouts and its style.</string>
+    <string name="types_delete_title">Delete “%1$s”?</string>
+    <string name="types_delete_body">No note uses this type.</string>
+    <plurals name="types_delete_used">
+        <item quantity="one">%1$s note uses this type, so it can’t be deleted.</item>
+        <item quantity="other">%1$s notes use this type, so it can’t be deleted.</item>
+    </plurals>
+    <string name="type_editor_title">Edit note type</string>
+    <string name="type_name">Name</string>
+    <string name="type_fields">Fields</string>
+    <string name="type_field_text">Text</string>
+    <string name="type_field_picture">Picture</string>
+    <string name="type_field_recording">Recording</string>
+    <string name="type_field_ltr">left to right</string>
+    <string name="type_field_rtl">right to left (Persian)</string>
+    <string name="type_field_auto">direction of the text itself</string>
+    <string name="type_field_menu_for">Options for the field “%1$s”</string>
+    <string name="type_field_rename">Rename…</string>
+    <string name="type_field_up">Move up</string>
+    <string name="type_field_down">Move down</string>
+    <string name="type_field_remove">Remove</string>
+    <string name="type_field_add">Add field</string>
+    <string name="type_field_name">Field name</string>
+    <string name="type_field_rename_help">Notes keep their content, and the card layouts follow the new name.</string>
+    <string name="type_field_kind">It holds</string>
+    <string name="type_field_add_confirm">Add</string>
+    <string name="type_field_rename_confirm">Rename</string>
+    <string name="type_field_name_invalid">A name can’t be empty, be used twice, or contain { } : &lt; &gt; or start with # ^ /.</string>
+    <string name="type_layouts">Card layouts</string>
+    <string name="type_layout_add">Add layout</string>
+    <string name="type_layout_new_name">Card %1$s</string>
+    <string name="type_layout_name">Name of the layout</string>
+    <string name="type_layout_enabled">Makes cards</string>
+    <string name="type_layout_front">Question side</string>
+    <string name="type_layout_back">Answer side</string>
+    <string name="type_layout_remove">Remove this layout</string>
+    <string name="type_layout_help">Write a field as {{Name}}. {{FrontSide}} repeats the question side; {{#Name}}…{{/Name}} shows its content only when the field is filled in.</string>
+    <string name="type_preview">Preview</string>
+    <string name="type_preview_sample">With your newest note of this type, or sample text if there is none.</string>
+    <string name="type_preview_problems">The layout has a problem: %1$s</string>
+    <string name="type_css">Style (CSS)</string>
+    <string name="type_saved">Saved.</string>
+    <string name="type_problem_name_empty">The type needs a name.</string>
+    <string name="type_problem_name_taken">Another note type has this name.</string>
+    <string name="type_problem_no_fields">The type needs at least one field.</string>
+    <string name="type_problem_field_empty">A field has no name.</string>
+    <string name="type_problem_field_twice">Two fields are called “%1$s”.</string>
+    <string name="type_problem_field_invalid">The field name “%1$s” can’t be used.</string>
+    <plurals name="type_problem_field_content">
+        <item quantity="one">“%2$s” still has content in %1$s note. Empty it there first; it is not removed.</item>
+        <item quantity="other">“%2$s” still has content in %1$s notes. Empty it there first; it is not removed.</item>
+    </plurals>
+    <string name="type_problem_no_layout">At least one layout must make cards.</string>
+    <string name="type_problem_layout_name">A layout has no name.</string>
+    <plurals name="type_problem_layout_cards">
+        <item quantity="one">The layout “%2$s” has %1$s card. It can’t be removed or turned off, or the card’s history would be lost.</item>
+        <item quantity="other">The layout “%2$s” has %1$s cards. It can’t be removed or turned off, or their history would be lost.</item>
+    </plurals>
+    <string name="type_problem_no_gap_field">The question side needs {{cloze:Field}}, so that gaps can be shown.</string>
 </resources>

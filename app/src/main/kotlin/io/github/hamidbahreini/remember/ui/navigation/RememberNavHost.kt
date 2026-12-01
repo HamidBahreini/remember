@@ -12,6 +12,8 @@ import io.github.hamidbahreini.remember.ui.screens.deck.DeckIntroDestination
 import io.github.hamidbahreini.remember.ui.screens.deckoptions.DeckOptionsDestination
 import io.github.hamidbahreini.remember.ui.screens.editor.NoteEditorDestination
 import io.github.hamidbahreini.remember.ui.screens.home.HomeDestination
+import io.github.hamidbahreini.remember.ui.screens.notetypes.NoteTypeEditorDestination
+import io.github.hamidbahreini.remember.ui.screens.notetypes.NoteTypesDestination
 import io.github.hamidbahreini.remember.ui.screens.review.ReviewDestination
 import io.github.hamidbahreini.remember.ui.screens.settings.SettingsDestination
 import java.io.File
@@ -41,6 +43,14 @@ data class NoteEditorRoute(val noteId: Long = 0, val deckId: Long = 0)
 @Serializable
 data object SettingsRoute
 
+/** The list of note types. */
+@Serializable
+data object NoteTypesRoute
+
+/** Editing one of my own note types. The view model reads `typeId`. */
+@Serializable
+data class NoteTypeEditorRoute(val typeId: Long)
+
 /** Browse: all notes ([deckId] 0), or those of one deck and its sub-decks. The view model reads `deckId`. */
 @Serializable
 data class BrowseRoute(val deckId: Long = 0)
@@ -61,6 +71,7 @@ fun RememberNavHost(
                 versionName = versionName,
                 onOpenDeckOptions = { deckId -> navController.navigate(DeckOptionsRoute(deckId)) },
                 onOpenSettings = { navController.navigate(SettingsRoute) },
+                onOpenNoteTypes = { navController.navigate(NoteTypesRoute) },
                 onAddNote = { deckId -> navController.navigate(NoteEditorRoute(deckId = deckId)) },
                 onBrowse = { deckId -> navController.navigate(BrowseRoute(deckId ?: 0)) },
                 // A deck with an introduction (a lesson) shows it first; any other deck starts studying at once.
@@ -93,6 +104,12 @@ fun RememberNavHost(
                 onOpenNote = { noteId -> navController.navigate(NoteEditorRoute(noteId = noteId)) },
                 onBack = { navController.popBackStack() },
             )
+        }
+        composable<NoteTypesRoute> {
+            NoteTypesDestination(onEdit = { typeId -> navController.navigate(NoteTypeEditorRoute(typeId)) }, onBack = { navController.popBackStack() })
+        }
+        composable<NoteTypeEditorRoute> {
+            NoteTypeEditorDestination(mediaDirectory = mediaDirectory, onBack = { navController.popBackStack() })
         }
         composable<SettingsRoute> {
             SettingsDestination(onBack = { navController.popBackStack() })

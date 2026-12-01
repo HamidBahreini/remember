@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import io.github.hamidbahreini.remember.R
 import io.github.hamidbahreini.remember.data.entities.FieldDef
+import io.github.hamidbahreini.remember.data.entities.FieldKind
 import io.github.hamidbahreini.remember.data.entities.NoteTypeEntity
 import io.github.hamidbahreini.remember.data.seed.BuiltInNoteTypes
 import java.util.Locale
@@ -27,8 +28,17 @@ object FieldPresentation {
     const val WordField = "Word"
     const val GenderField = "Gender"
 
+    /**
+     * True for the French Word type and for my copies of it: a type with the text fields "Word" and "Gender".
+     * Its gender is a choice, filled in from the article of the word.
+     */
+    fun hasFrenchGender(type: NoteTypeEntity): Boolean =
+        (type.builtInKey == BuiltInNoteTypes.FrenchWordKey || type.builtInKey == null) &&
+            type.fields.any { it.name == WordField && it.kind == FieldKind.Text } &&
+            type.fields.any { it.name == GenderField && it.kind == FieldKind.Text }
+
     fun input(type: NoteTypeEntity, def: FieldDef): FieldInput =
-        if (type.builtInKey == BuiltInNoteTypes.FrenchWordKey && def.name == GenderField) FieldInput.Gender else FieldInput.Text
+        if (def.name == GenderField && hasFrenchGender(type)) FieldInput.Gender else FieldInput.Text
 
     /** The label of a built-in type's field, or null for any other field (its own name is shown then). */
     @StringRes

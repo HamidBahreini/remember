@@ -46,7 +46,7 @@ class HomeScreenScreenshotTest(private val variant: ScreenshotVariant) {
     private fun home(name: String, state: HomeUiState) = captureScreen(name, variant) {
         HomeScreen(
             state = state, language = variant.language, onLanguageChange = {}, versionName = "0.1.0",
-            onOpenSettings = {}, onOpenDeck = {}, onNewDeck = {}, onAddSubDeck = {}, onAddNote = {}, onRename = {}, onOptions = {}, onDelete = {}, onExamDate = {},
+            onOpenSettings = {}, onOpenNoteTypes = {}, onOpenDeck = {}, onNewDeck = {}, onAddSubDeck = {}, onAddNote = {}, onRename = {}, onOptions = {}, onDelete = {}, onExamDate = {},
             onBrowse = {},
         )
     }

@@ -176,6 +176,11 @@ The other tables are added in their own phases, each through a Migration with a 
   4. **Phrase (production)**. Fields: Situation (in the support language), Phrase, Example, Audio, Notes. Card: Situation → I say the Phrase aloud. This is the main type for English speaking chunks.
   5. **Cloze**. Fields: Text, Meaning (English translation, shown with the question so it says which word is wanted), Extra, Audio. Without a recording the back reads the full sentence aloud (TTS).
   6. **Error Fix**. Fields: Intended (what I wanted to say, in the support language), Correct, MyAttempt, Explanation (English by default), Category. Card: Intended → I produce Correct. The back shows Correct with a read-aloud button, then MyAttempt (small, struck through) and the explanation.
+- **Note type manager** (Home ⋮ → Note types): the list shows every type with the number of notes that use it. The types that come with the app are kept up to date by app updates and can't be changed; "Make a copy" gives me my own type, which opens in the editor.
+  - The editor changes the name, the fields (add a text, picture or recording field; rename; move; text direction; remove), the card layouts (name, question side, answer side, whether it makes cards; add or remove a layout) and the style (CSS). A preview of the chosen layout follows what I type, with my newest note of that type or with sample text, and names template mistakes such as an unknown field.
+  - Nothing is lost by a change: renaming a field renames it in every note, in their history and in the layouts; a field can be removed only when no note has content in it; a layout that has cards can't be removed or turned off; a layout that is new or newly turned on gets its cards for the notes that already exist. The editor says what stands in the way of saving.
+  - My own type can be deleted only while no note uses it.
+  - A copy of French Word keeps the gender choice (a type with the text fields "Word" and "Gender"); my own types show their field names as labels.
 - Every new note gets a stable random `guid`, never derived from field contents.
 
 ### 5.2 Scheduler (`:srs`)
