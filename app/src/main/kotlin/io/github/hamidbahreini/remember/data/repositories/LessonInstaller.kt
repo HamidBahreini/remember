@@ -29,6 +29,9 @@ import kotlinx.coroutines.sync.withLock
  * As a second guard its notes have fixed guids: a note that is already in the database (for example
  * after restoring a backup) is not added again.
  *
+ * A lesson's pictures come with the app; they are copied into my media folder ([LessonMedia]). A picture I
+ * replace with my own is an edit like any other, so an update never brings the lesson's picture back.
+ *
  * A newer version of a lesson:
  * - adds the notes that are new in that version ([LessonNote.since]), never ones I deleted;
  * - updates the notes I haven't edited myself; their old content stays in the note's history;
@@ -43,6 +46,7 @@ class LessonInstaller @Inject constructor(
     private val decks: DeckRepository,
     private val notes: NoteRepository,
     private val settings: AppSettings,
+    private val media: LessonMedia = LessonMedia.NamesOnly,
 ) {
     private val lock = Mutex()
 
@@ -86,7 +90,7 @@ class LessonInstaller @Inject constructor(
 
             val types = notes.noteTypes().associateBy { it.id }
             for ((lessonNote, stored) in existing) {
-                val wanted = fullFields(types.getValue(stored.noteTypeId), lessonNote)
+                val wanted = fullFields(types.getValue(stored.noteTypeId), withMedia(lessonNote))
                 if (wanted == stored.fields || editedByMe(stored)) continue
                 notes.updateNote(stored.id, wanted, Tags.decode(stored.tags), ChangedBy.Import)
             }
@@ -107,13 +111,17 @@ class LessonInstaller @Inject constructor(
         for (note in lessonNotes) {
             if (database.noteDao().byGuid(note.guid) != null) continue
             val type = requireNotNull(types[note.noteTypeKey]) { "Lesson ${lesson.key} uses the unknown note type ${note.noteTypeKey}" }
-            notes.addNote(type.id, deckId, note.fields.filterValues { it.isNotEmpty() }, tags = listOf(lesson.tag), source = NoteSource.Import, guid = note.guid)
+            notes.addNote(type.id, deckId, withMedia(note).filterValues { it.isNotEmpty() }, tags = listOf(lesson.tag), source = NoteSource.Import, guid = note.guid)
         }
     }
 
+    /** The note's fields, with each picture that comes with the lesson stored in my media folder and named in its field. */
+    private suspend fun withMedia(note: LessonNote): Map<String, String> =
+        note.fields + note.media.mapValues { (_, assetPath) -> media.store(assetPath) }
+
     /** Every field of the note type, with the lesson's content (empty where the lesson has none). */
-    private fun fullFields(type: NoteTypeEntity, note: LessonNote): Map<String, String> =
-        type.fields.associate { it.name to note.fields[it.name].orEmpty() }
+    private fun fullFields(type: NoteTypeEntity, fields: Map<String, String>): Map<String, String> =
+        type.fields.associate { it.name to fields[it.name].orEmpty() }
 
     /** Whether I (or AI) changed the note: its history has more than the app's own imports. */
     private suspend fun editedByMe(note: NoteEntity): Boolean =

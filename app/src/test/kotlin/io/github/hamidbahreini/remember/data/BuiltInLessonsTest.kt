@@ -135,7 +135,7 @@ class BuiltInLessonsTest {
 
     @Test
     fun `the lesson is added once, with its parent decks, cards and introduction`() = runTest {
-        installer.installMissing()
+        installer.installMissing(listOf(lesson))
 
         assertEquals(listOf("English", "Français", "Français::Grammaire", deckName), db.deckDao().all().map { it.name })
         val deck = lessonDeck()!!
@@ -147,13 +147,13 @@ class BuiltInLessonsTest {
         assertEquals(18 * 2 + 18 + 2 * 2, db.cardDao().countInDeck(deck.id))
         assertEquals(setOf("fr-g01:3"), settings.installedLessons.first())
 
-        installer.installMissing() // the next app start
+        installer.installMissing(listOf(lesson)) // the next app start
         assertEquals(lesson.notes.size, db.noteDao().count())
     }
 
     @Test
     fun `every card of the lesson renders, and has French audio where it should`() = runTest {
-        installer.installMissing()
+        installer.installMissing(listOf(lesson))
         val types = notes.noteTypes().associateBy { it.id }
         for (lessonNote in lesson.notes) {
             val note = db.noteDao().byGuid(lessonNote.guid)!!
@@ -205,7 +205,7 @@ class BuiltInLessonsTest {
 
     @Test
     fun `every form is heard before it is said, and each pair follows both of its forms`() = runTest {
-        installer.installMissing()
+        installer.installMissing(listOf(lesson))
         val order = newCardOrder()
         assertEquals(58, order.size)
         for (form in lesson.notes.filter { it.noteTypeKey == "french-word" }) {
@@ -220,7 +220,7 @@ class BuiltInLessonsTest {
 
     @Test
     fun `the first study day brings the être forms to listen to, then sentences`() = runTest {
-        installer.installMissing()
+        installer.installMissing(listOf(lesson))
         val study = StudyRepository(db, TestClock) { StudyCalendar(ZoneOffset.UTC, dayStartHour = 4) }
         val queue = study.queue(lessonDeck()!!.id)
         assertEquals(15, queue.newCards.size) // the "Français" preset
@@ -254,7 +254,7 @@ class BuiltInLessonsTest {
         val mine = noteOf("cloze-etre-1")!!
         notes.updateNote(mine.id, mine.fields + ("Meaning" to "I'm a student."), listOf(lesson.tag))
 
-        installer.installMissing() // the app with version 3 starts
+        installer.installMissing(listOf(lesson)) // the app with version 3 starts
         assertEquals(setOf("fr-g01:1", "fr-g01:3"), settings.installedLessons.first())
         assertEquals(studied, db.cardDao().byId(studied.id)) // untouched
         assertNull(noteOf("cloze-etre-8")) // not brought back
@@ -279,7 +279,7 @@ class BuiltInLessonsTest {
         assertEquals(order.indexOf("cloze-avoir-2:0") + 1, order.indexOf("cloze-avoir-8:0"))
         assertEquals(order.indexOf("form-avoir-ils:0") + 1, order.indexOf("pair-ils:0"))
 
-        installer.installMissing() // later starts change nothing
+        installer.installMissing(listOf(lesson)) // later starts change nothing
         assertEquals(order, newCardOrder())
     }
 
@@ -287,7 +287,7 @@ class BuiltInLessonsTest {
     fun `a new version keeps an introduction I changed`() = runTest {
         installer.installMissing(listOf(firstVersion))
         decks.setDescription(lessonDeck()!!.id, "my own notes")
-        installer.installMissing()
+        installer.installMissing(listOf(lesson))
         assertEquals("my own notes", lessonDeck()!!.description)
         assertEquals(lesson.notes.size, db.noteDao().count()) // the rest was updated
     }
@@ -296,7 +296,7 @@ class BuiltInLessonsTest {
     fun `a new version does not bring back a lesson I deleted`() = runTest {
         installer.installMissing(listOf(firstVersion))
         decks.deleteDeck(lessonDeck()!!.id, withCards = true)
-        installer.installMissing()
+        installer.installMissing(listOf(lesson))
         assertNull(lessonDeck())
         assertEquals(0, db.noteDao().count())
         assertEquals(setOf("fr-g01:1", "fr-g01:3"), settings.installedLessons.first())
@@ -304,25 +304,25 @@ class BuiltInLessonsTest {
 
     @Test
     fun `a lesson I deleted or changed is never brought back`() = runTest {
-        installer.installMissing()
+        installer.installMissing(listOf(lesson))
         val deck = lessonDeck()!!
         decks.setDescription(deck.id, "my own notes")
-        installer.installMissing()
+        installer.installMissing(listOf(lesson))
         assertEquals("my own notes", lessonDeck()!!.description)
 
         decks.deleteDeck(deck.id, withCards = true)
-        installer.installMissing()
+        installer.installMissing(listOf(lesson))
         assertNull(lessonDeck())
         assertEquals(0, db.noteDao().count())
     }
 
     @Test
     fun `notes that are already there are not added twice when the settings are lost`() = runTest {
-        installer.installMissing()
+        installer.installMissing(listOf(lesson))
         val before = db.cardDao().countInDeck(lessonDeck()!!.id)
 
         // New settings, same database: for example after restoring a backup of the database only.
-        LessonInstaller(db, decks, notes, newSettings()).installMissing()
+        LessonInstaller(db, decks, notes, newSettings()).installMissing(listOf(lesson))
         assertEquals(lesson.notes.size, db.noteDao().count())
         assertEquals(before, db.cardDao().countInDeck(lessonDeck()!!.id))
         assertNotNull(lessonDeck())

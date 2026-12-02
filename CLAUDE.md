@@ -25,7 +25,7 @@ The repository is public. The owner's personal files live in `private/`, which i
 3. **AI never changes cards silently.** AI-created or AI-edited content goes to the AI Inbox for approval (SPEC §6.6), unless auto-accept is turned on for that kind. AI never deletes anything, and it never replaces or removes a picture or recording the owner added (camera, gallery, paste, own recording, import) unless the owner approved that very replacement (`NoteRepository.updateNote(replaceMyMedia = true)`; auto-accept never does).
 4. **Check external APIs before using them.** Model names, endpoints and SDKs for Claude and Gemini change often. Before implementing or changing an integration, read the current official docs (SPEC §12). Model IDs live in Settings, never hardcoded in logic.
 5. **Core study works offline.** Reviewing, adding and editing cards, and backups must not need the internet.
-6. **Licenses.** Porting permissively licensed code (e.g. py-fsrs, MIT) is fine; keep its license in `THIRD_PARTY_NOTICES.md`. Don't copy GPL/AGPL code (AnkiDroid/Anki) into this project: the project is MIT-licensed. Reading it for ideas is fine.
+6. **Licenses.** Porting permissively licensed code (e.g. py-fsrs, MIT) is fine; keep its license in `THIRD_PARTY_NOTICES.md`. The same goes for pictures and sounds that ship with the app (e.g. lesson pictures): only from a source whose license fits this public MIT repository, credited there. Don't copy GPL/AGPL code (AnkiDroid/Anki) into this project: the project is MIT-licensed. Reading it for ideas is fine.
 7. Ask before adding large or unusual dependencies (Firebase, analytics, crash reporting, heavy ML libraries). No telemetry.
 
 ## Tech stack (details in SPEC §3)

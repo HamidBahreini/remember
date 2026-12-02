@@ -1,6 +1,6 @@
 # Third-party notices
 
-Remember uses code written by other people. This file lists that code and its licenses.
+Remember uses code and pictures made by other people. This file lists them and their licenses.
 
 Rule (CLAUDE.md rule 6): code that is ported or copied into this project must have a permissive license
 (MIT, BSD, Apache-2.0), and its license text goes into this file. No GPL or AGPL code (for example Anki or
@@ -103,7 +103,54 @@ To refresh this section after adding or updating a library:
 `./gradlew :app:dependencies --configuration releaseRuntimeClasspath`, then read the license of each new
 library from its POM file.
 
-## 3. Tools used only to build and test
+## 3. Pictures that come with the lessons
+
+The 30 pictures of the built-in lesson “La maison et la vie quotidienne”
+(`app/src/main/assets/lessons/fr-v01/*.png`) are from **Fluent UI Emoji** by Microsoft
+(<https://github.com/microsoft/fluentui-emoji>, the “3D” PNG files, 256 × 256 pixels), used unchanged
+apart from their file names. They are published under the **MIT License**; the license was read from the
+repository's `LICENSE` file on 2026-12-01.
+
+| File | Emoji | File | Emoji | File | Emoji |
+|---|---|---|---|---|---|
+| `maison` | House | `eau` | Droplet | `femme` | Woman |
+| `porte` | Door | `lait` | Glass of milk | `fille` | Girl |
+| `fenetre` | Window | `cafe` | Hot beverage | `livre` | Closed book |
+| `lit` | Bed | `oeuf` | Egg | `telephone` | Mobile phone |
+| `chaise` | Chair | `poisson` | Fish | `ordinateur` | Laptop |
+| `cle` | Key | `gateau` | Shortcake | `voiture` | Automobile |
+| `douche` | Shower | `grandmere` | Old woman | `sac` | Handbag |
+| `pain` | Bread | `grandpere` | Old man | `montre` | Watch |
+| `fromage` | Cheese wedge | `bebe` | Baby | `stylo` | Pen |
+| `pomme` | Red apple | `homme` | Man | `argent` | Money bag |
+
+```
+MIT License
+
+Copyright (c) Microsoft Corporation.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE
+```
+
+A picture from another source needs its own entry here before it is added to a lesson.
+
+## 4. Tools used only to build and test
 
 These are not part of the installed app.
 
@@ -119,6 +166,6 @@ These are not part of the installed app.
 
 Today the app is only installed on my own phone. Before giving the app or its code to anyone:
 
-- add the full Apache-2.0 license text to the project, and show it, the py-fsrs license and the
-  Protocol Buffers license above on an "Open-source licenses" screen inside the app;
+- add the full Apache-2.0 license text to the project, and show it, the py-fsrs license, the
+  Protocol Buffers license and the Fluent UI Emoji license above on an "Open-source licenses" screen inside the app;
 - check this file against the dependency list again.

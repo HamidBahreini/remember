@@ -53,6 +53,16 @@ class MediaLibrary @Inject constructor(
         store(recording.readBytes(), prefix = "rec", extension = "m4a", mime = "audio/mp4", origin = MediaOrigin.Recording)
     }
 
+    /**
+     * Stores a picture that comes with the app (a lesson's picture) as it is, under [name]. It is not
+     * converted: it is made for the app, has no metadata, and stays the same file on every phone.
+     * Returns the file name: [name], or the name the same picture already has in my media folder.
+     */
+    suspend fun addBuiltIn(name: String, bytes: ByteArray): String = withContext(Dispatchers.IO) {
+        val size = ImageImport.pngSize(bytes)
+        store(bytes, prefix = "", extension = name.substringAfterLast('.'), mime = "image/png", origin = MediaOrigin.Import, width = size?.first, height = size?.second, fixedName = name)
+    }
+
     /** A new, empty place for a file on its way in (a photo from the camera, a recording). */
     fun incomingFile(extension: String): File {
         files.incoming.mkdirs()
@@ -105,10 +115,18 @@ class MediaLibrary @Inject constructor(
         return names
     }
 
-    private suspend fun store(bytes: ByteArray, prefix: String, extension: String, mime: String, origin: MediaOrigin, width: Int? = null, height: Int? = null): String {
+    private suspend fun store(
+        bytes: ByteArray, prefix: String, extension: String, mime: String, origin: MediaOrigin,
+        width: Int? = null, height: Int? = null, fixedName: String? = null,
+    ): String {
         val hash = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
         val existing = media.bySha256(hash)
-        val name = existing?.fileName ?: "$prefix-${hash.take(16)}.$extension"
+        val name = existing?.fileName ?: when {
+            fixedName == null -> "$prefix-${hash.take(16)}.$extension"
+            // The name is taken by other content (it should never be): this file gets a name of its own.
+            media.byFileName(fixedName) != null -> "${fixedName.substringBeforeLast('.')}-${hash.take(8)}.$extension"
+            else -> fixedName
+        }
         val file = File(files.directory, name)
         if (!file.isFile || file.length() != bytes.size.toLong()) {
             files.directory.mkdirs()

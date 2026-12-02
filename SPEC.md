@@ -266,6 +266,11 @@ Reviews per day, true retention (last 30 days), due forecast (next 14 days), str
   - 18 forms as French Word notes: a production card (English cue → I say the French) and a listening card (audio → meaning) each.
   - 18 gap sentences (Cloze) with English translations and audio, so that every form appears in a sentence; notes on the missing article before a job, and on the liaisons in *deux‿enfants* and *elles‿ont vingt‿ans*. 2 Minimal Pair notes (ils sont / ils ont, elles sont / elles ont) without pictures.
   - New cards come in lesson order: être, its sentences, avoir, its sentences. For each form the **listening card comes first** and the production card a day later (one card per note a day), so I hear a form before I have to say it. Each sont/ont pair comes right after the second of its two forms (ils ont, elles ont).
+- Second lesson: **"Français::Vocabulaire::01 La maison et la vie quotidienne"** (added at the end of Phase 1, so that there are 30 cards with pictures to study).
+  - 30 very common concrete nouns: at home, food and drink, the family, everyday objects. Each is a French Word note: the noun with its article (le, la, l'), its gender, the English meaning, the IPA of article and noun together, a short A1 sentence with its translation (with *être* or *avoir* from lesson 01 where that is natural), a note, and a picture. Audio is TTS.
+  - Introduction: always learn a noun with its article; le, la, l', les and un, une, des with play buttons; l' hides the gender; the silent plural -s; liaison after les, des and un; a final -e is no reliable sign; and five endings that are reliable, with their main exceptions (-tion/-sion, -ette, -ment, -age, -eau).
+  - Two cards per noun: the **listening card first** (audio → meaning), the picture card a day later (picture → I say the word with its article).
+- **Pictures that come with a lesson** are files in the app's assets (`assets/lessons/<key>/`). When the lesson is added they are copied unchanged into my media folder, with the origin "import", and the note's picture field gets the file name. A picture never changes under the same path. I can replace any of them with my own photo; that is an edit like any other, so a later version of the lesson never brings its own picture back. Their source and license are in `THIRD_PARTY_NOTICES.md`.
 - A lesson has a version. A newer version (coming with an app update):
   - adds the notes that are new in it, never ones I deleted (if I deleted the whole lesson, it stays deleted);
   - updates the notes I haven't edited myself; their old content stays in the note's history;
@@ -571,7 +576,7 @@ Each phase ends with an APK on my phone, verified there by Claude, and a short c
   - Create `docs/PROGRESS.md`, `docs/IDEAS.md` and `THIRD_PARTY_NOTICES.md`.
   - Run on the Windows emulator and on my phone (USB or wireless debugging).
   - ✅ The app opens on my phone and `./gradlew test` passes.
-- **Phase 1 — Offline study core:** §4 study-core entities, §5.1 note types & templates, §5.2 FSRS-6 with parity tests, §5.3 review, §5.4 browse/edit, §5.5 media (camera/gallery, TTS), §5.6 basic stats, §5.7 the first built-in lesson, en/fa UI.
+- **Phase 1 — Offline study core:** §4 study-core entities, §5.1 note types & templates, §5.2 FSRS-6 with parity tests, §5.3 review, §5.4 browse/edit, §5.5 media (camera/gallery, TTS), §5.6 basic stats, §5.7 the first built-in lessons, en/fa UI.
   - Also: exam date + countdown on Home, and the practice target (§2, §7.5.7). Small and offline.
   - ✅ I can add 30 cards with pictures and review them for 3 days without problems.
 - **Phase 2 — Data safety:** §9 backup, restore, CSV and JSON, and §9.1 backup to my own Google Drive (decide between the options first). Local backup and restore come first, with the move of the study data from the dev app into the real app (§9) as their first real use.

@@ -9,6 +9,9 @@ import io.github.hamidbahreini.remember.data.entities.DeckLanguage
  *   cards not listed follow in template order. With "bury siblings" the second card comes a day later.
  * @property since the lesson version that added this note. Updating from an older version adds it;
  *   a missing note from an earlier version was deleted by me and is not brought back.
+ * @property media pictures that come with the app: field name → path in the app's assets
+ *   ("lessons/fr-v01/maison.png"). When the lesson is added, the file is copied into my media folder and
+ *   the field gets its file name (see `LessonMedia`). A picture never changes under the same path.
  */
 data class LessonNote(
     val guid: String,
@@ -16,6 +19,7 @@ data class LessonNote(
     val fields: Map<String, String>,
     val cardOrder: List<Int> = emptyList(),
     val since: Int = 1,
+    val media: Map<String, String> = emptyMap(),
 )
 
 /**
@@ -222,5 +226,185 @@ object BuiltInLessons {
         notes = Etre.map(::formNote) + EtreSentences.map(::sentenceNote) + AvoirWithPairs + AvoirSentences.map(::sentenceNote),
     )
 
-    val All: List<Lesson> = listOf(EtreAvoirPresent)
+    // ---------------------------------------------------------------- Vocabulaire 01: home and everyday life
+
+    /**
+     * One noun: with its article, gender ("m" or "f"), IPA of article and noun together, English meaning,
+     * a short sentence (the noun in bold) with its meaning, and a note. [id] is also the name of its picture.
+     */
+    private class Noun(
+        val id: String, val word: String, val gender: String, val ipa: String, val meaning: String,
+        val sentence: String, val sentenceMeaning: String, val note: String = "",
+    )
+
+    private const val M = "m"
+    private const val F = "f"
+
+    // The sentences use être and avoir from lesson 01 wherever that is natural.
+    private val HomeNouns = listOf(
+        // At home
+        Noun("maison", "la maison", F, "la mɛ.zɔ̃", "house, home", "<b>La maison</b> est grande.", "The house is big.", "<i>à la maison</i> = at home."),
+        Noun("porte", "la porte", F, "la pɔʁt", "door", "<b>La porte</b> est ouverte.", "The door is open."),
+        Noun(
+            "fenetre", "la fenêtre", F, "la fə.nɛtʁ", "window", "<b>La fenêtre</b> est fermée.", "The window is closed.",
+            "In everyday speech the first <b>e</b> is often dropped: /la fnɛtʁ/.",
+        ),
+        Noun("lit", "le lit", M, "lə li", "bed", "Je suis dans <b>mon lit</b>.", "I am in my bed.", "The final <b>t</b> is silent. <i>au lit</i> = in bed."),
+        Noun("chaise", "la chaise", F, "la ʃɛz", "chair", "Nous avons quatre <b>chaises</b>.", "We have four chairs."),
+        Noun("cle", "la clé", F, "la kle", "key", "J'ai <b>la clé</b> de la maison.", "I have the key to the house.", "Also spelled <i>la clef</i>, with the same pronunciation."),
+        Noun("douche", "la douche", F, "la duʃ", "shower", "Il est sous <b>la douche</b>.", "He is in the shower.", "French says <i>sous la douche</i>, “under the shower”."),
+        // Food and drink
+        Noun("pain", "le pain", M, "lə pɛ̃", "bread", "<b>Le pain</b> est chaud.", "The bread is warm.", "<b>ain</b> is the nasal vowel /ɛ̃/; the n itself is not pronounced."),
+        Noun(
+            "fromage", "le fromage", M, "lə fʁɔ.maʒ", "cheese", "J'aime <b>le fromage</b>.", "I like cheese.",
+            "Nouns in <b>-age</b> are almost always masculine. After <i>aimer</i>, French keeps the article: <i>j'aime le fromage</i>.",
+        ),
+        Noun("pomme", "la pomme", F, "la pɔm", "apple", "Elle a <b>une pomme</b>.", "She has an apple."),
+        Noun(
+            "eau", "l'eau", F, "lo", "water", "Tu as <b>de l'eau</b> ?", "Do you have any water?",
+            "Feminine: <i>de l'eau froide</i>, cold water. Three letters, one sound: /o/.",
+        ),
+        Noun("lait", "le lait", M, "lə lɛ", "milk", "<b>Le lait</b> est froid.", "The milk is cold.", "The final <b>t</b> is silent."),
+        Noun("cafe", "le café", M, "lə ka.fe", "coffee", "<b>Le café</b> est prêt.", "The coffee is ready.", "Also the place: <i>un café</i>."),
+        Noun(
+            "oeuf", "l'œuf", M, "lœf", "egg", "J'ai <b>un œuf</b> et du pain.", "I have an egg and some bread.",
+            "Masculine: <i>un‿œuf</i> /œ̃.n‿œf/. In the plural the f and the s are silent and the vowel changes: <i>des‿œufs</i> /de.z‿ø/.",
+        ),
+        Noun(
+            "poisson", "le poisson", M, "lə pwa.sɔ̃", "fish", "<b>Le poisson</b> est frais.", "The fish is fresh.",
+            "<b>ss</b> is /s/. With one s, <i>le poison</i> /pwa.zɔ̃/ is “poison”.",
+        ),
+        Noun(
+            "gateau", "le gâteau", M, "lə ɡɑ.to", "cake", "<b>Le gâteau</b> est pour toi.", "The cake is for you.",
+            "Nouns in <b>-eau</b> are masculine, except <i>l'eau</i> and <i>la peau</i>. Plural with x: <i>des gâteaux</i>. " +
+                "Today most speakers say /ɡa.to/, with the vowel of <i>la</i>.",
+        ),
+        // The family
+        Noun(
+            "grandmere", "la grand-mère", F, "la ɡʁɑ̃.mɛʁ", "grandmother", "<b>Ma grand-mère</b> est très gentille.", "My grandmother is very kind.",
+            "<i>grand</i> takes no -e here, although the word is feminine.",
+        ),
+        Noun("grandpere", "le grand-père", M, "lə ɡʁɑ̃.pɛʁ", "grandfather", "<b>Mon grand-père</b> est à la maison.", "My grandfather is at home."),
+        Noun("bebe", "le bébé", M, "lə be.be", "baby", "<b>Le bébé</b> a faim.", "The baby is hungry.", "Masculine for a boy or a girl. <i>avoir faim</i> = to be hungry (lesson 01)."),
+        Noun(
+            "homme", "l'homme", M, "lɔm", "man", "<b>L'homme</b> est grand.", "The man is tall.",
+            "Masculine: <i>un‿homme</i> /œ̃.n‿ɔm/. The h is not pronounced, and <i>le</i> becomes <i>l'</i> before this word.",
+        ),
+        Noun(
+            "femme", "la femme", F, "la fam", "woman; wife", "<b>La femme</b> est médecin.", "The woman is a doctor.",
+            "Pronounced /fam/, with the vowel of <i>la</i>. <i>ma femme</i> = my wife. After <i>être</i>, no article before a job (lesson 01).",
+        ),
+        Noun("fille", "la fille", F, "la fij", "girl; daughter", "Ils ont <b>une fille</b>.", "They have a daughter.", "<b>-ille</b> is /ij/ here."),
+        // Everyday objects
+        Noun("livre", "le livre", M, "lə livʁ", "book", "J'ai <b>un nouveau livre</b>.", "I have a new book."),
+        Noun("telephone", "le téléphone", M, "lə te.le.fɔn", "phone", "Tu as <b>mon téléphone</b> ?", "Do you have my phone?"),
+        Noun(
+            "ordinateur", "l'ordinateur", M, "lɔʁ.di.na.tœʁ", "computer", "<b>L'ordinateur</b> est sur la table.", "The computer is on the table.",
+            "Masculine: <i>un‿ordinateur</i> /œ̃.n‿ɔʁ.di.na.tœʁ/.",
+        ),
+        Noun("voiture", "la voiture", F, "la vwa.tyʁ", "car", "Nous avons <b>une petite voiture</b>.", "We have a small car."),
+        Noun("sac", "le sac", M, "lə sak", "bag", "<b>Le sac</b> est lourd.", "The bag is heavy.", "The final <b>c</b> is pronounced."),
+        Noun("montre", "la montre", F, "la mɔ̃tʁ", "watch (on your wrist)", "Elle a <b>une belle montre</b>.", "She has a beautiful watch."),
+        Noun("stylo", "le stylo", M, "lə sti.lo", "pen", "Vous avez <b>un stylo</b> ?", "Do you have a pen?"),
+        Noun(
+            "argent", "l'argent", M, "laʁ.ʒɑ̃", "money", "Ils ont beaucoup <b>d'argent</b>.", "They have a lot of money.",
+            "Masculine, and never plural in this sense. The final <b>t</b> is silent. After <i>beaucoup</i> comes <i>de</i> or <i>d'</i>, without an article. It also means “silver”.",
+        ),
+    )
+
+    private const val VocabularyKey = "fr-v01"
+
+    // The pictures are from Microsoft's Fluent UI Emoji (MIT licence, see THIRD_PARTY_NOTICES.md).
+    private fun nounNote(noun: Noun) = LessonNote(
+        "remember:$VocabularyKey:word-${noun.id}", "french-word",
+        mapOf(
+            "Word" to noun.word, "Gender" to noun.gender, "Meaning" to noun.meaning, "IPA" to noun.ipa,
+            "Sentence" to noun.sentence, "SentenceMeaning" to noun.sentenceMeaning, "Notes" to noun.note,
+        ),
+        // As in lesson 01: I hear a word before I have to say it. The picture card comes a day later.
+        cardOrder = listOf(Listen, SayIt),
+        media = mapOf("Picture" to "lessons/$VocabularyKey/${noun.id}.png"),
+    )
+
+    private val HomeIntro = """
+        <h2>La maison et la vie quotidienne</h2>
+        <p>Thirty everyday nouns: things at home, food and drink, the family, and objects you use every day.
+        Each one has a picture, its sound and a short sentence, with <i>être</i> or <i>avoir</i> from lesson 01 where that is natural.</p>
+        <p>Tap ▶ to hear a word (🐢 plays it slowly), then say it aloud yourself.</p>
+
+        <h3>Always learn a noun with its article</h3>
+        <p>Every French noun is masculine or feminine, things too: a book is masculine, ${say("le livre")}
+        and a door is feminine, ${say("la porte")} The gender decides the article, and later the adjective and the pronoun.
+        Often nothing in the word tells you which it is. So don't learn <i>maison</i>; learn ${say("la maison")}
+        as if it were one word. On the cards the colour of the word shows its gender: blue for masculine, red for feminine.</p>
+
+        <h3>le, la, l', les: “the”</h3>
+        <ul>
+        <li><b>le</b> before a masculine noun: ${say("le livre")} (the book)</li>
+        <li><b>la</b> before a feminine noun: ${say("la porte")} (the door)</li>
+        <li><b>l'</b> instead of <i>le</i> or <i>la</i> before a vowel sound: ${say("l'eau")} (the water).
+            Also before most words that start with h, because the h is not pronounced: ${say("l'homme")} (the man).
+            A few h-words keep <i>le</i> or <i>la</i>, like <i>le héros</i> (the hero); you will meet them one by one.</li>
+        <li><b>les</b> in the plural, for both genders: ${say("les livres")} ${say("les portes")}</li>
+        </ul>
+
+        <h3>un, une, des: “a” and “some”</h3>
+        <ul>
+        <li><b>un</b> before a masculine noun: ${say("un livre")} (a book)</li>
+        <li><b>une</b> before a feminine noun: ${say("une porte")} (a door)</li>
+        <li><b>des</b> in the plural, for both genders: ${say("des livres")} (books, some books).
+            English often says nothing here; French needs the article: ${say("J'ai des livres.")} (I have books.)</li>
+        </ul>
+
+        <h3>Four things to notice</h3>
+        <ol>
+        <li><b>l' hides the gender.</b> So learn these nouns with <i>un</i> or <i>une</i> as well. In this lesson
+            ${say("un‿œuf")} ${say("un‿homme")} ${say("un‿ordinateur")} are masculine, like <i>l'argent</i>.
+            <i>l'eau</i> is feminine: ${say("de l'eau froide")} (cold water).</li>
+        <li><b>The plural -s is silent.</b> ${say("le livre")} and ${say("les livres")} differ only in the article.
+            So listen to the article: <i>le</i> /lə/, <i>les</i> /le/.</li>
+        <li><b>Liaison.</b> Before a vowel sound the <b>s</b> of <i>les</i> and <i>des</i> is pronounced /z/, and the
+            <b>n</b> of <i>un</i> is heard: ${say("les‿hommes")} /le.z‿ɔm/, ${say("des‿œufs")} /de.z‿ø/, ${say("un‿homme")} /œ̃.n‿ɔm/.
+            The ‿ is only a pronunciation mark; it is never written.</li>
+        <li><b>A final -e is not a reliable sign of the feminine.</b> <i>le livre</i>, <i>le fromage</i>, <i>le téléphone</i> and
+            <i>l'homme</i> are masculine. <i>la maison</i>, <i>la clé</i> and <i>l'eau</i> are feminine without it.</li>
+        </ol>
+
+        <h3>Gender hints you can trust</h3>
+        <p>Only a few endings are reliable. These five are, with their main exceptions:</p>
+        <ul>
+        <li><b>-tion</b> and <b>-sion</b>: feminine. <i>la question</i>, <i>la nation</i>, <i>la télévision</i>.
+            There is no everyday exception. This is about -tion and -sion only, not every -ion:
+            <i>un avion</i> (plane), <i>un camion</i> (truck) and <i>un lion</i> are masculine.</li>
+        <li><b>-ette</b>: feminine. <i>la fourchette</i> (fork), <i>la baguette</i>. Exception: <i>le squelette</i> (skeleton).</li>
+        <li><b>-ment</b>: masculine. <i>le moment</i>, <i>un appartement</i>, <i>le médicament</i> (medicine).
+            Exception: <i>la jument</i> (mare).</li>
+        <li><b>-age</b>: masculine. <i>le fromage</i>, <i>le garage</i>, <i>le voyage</i> (trip). Exceptions, six short words:
+            <i>la page</i>, <i>la plage</i> (beach), <i>une image</i>, <i>la cage</i>, <i>la nage</i> (swimming), <i>la rage</i>.</li>
+        <li><b>-eau</b>: masculine. <i>le gâteau</i>, <i>le bateau</i> (boat), <i>le bureau</i> (desk, office).
+            Exceptions: <i>l'eau</i> (feminine) and <i>la peau</i> (skin).</li>
+        </ul>
+        <p>When none of these applies, the article you learned with the noun is the only guide.</p>
+
+        <h3>The cards</h3>
+        <ul>
+        <li><b>Listen:</b> you hear the word and say what it means.</li>
+        <li><b>Picture:</b> a day later you see the picture and say the French word aloud, with its article.</li>
+        </ul>
+        <p>You can replace any picture with your own photo: while studying, open ⋮ and “Edit note”, then use
+        “Camera” or “Gallery” under the picture.</p>
+    """.trimIndent()
+
+    val MaisonVieQuotidienne = Lesson(
+        key = VocabularyKey,
+        // 1 (2026-12-01): checked twice before it shipped; the second reading sharpened the notes and the
+        // wording about h, -ion and the endings.
+        version = 1,
+        deckName = "Français::Vocabulaire::01 La maison et la vie quotidienne",
+        language = DeckLanguage.French,
+        intro = HomeIntro,
+        notes = HomeNouns.map(::nounNote),
+    )
+
+    val All: List<Lesson> = listOf(EtreAvoirPresent, MaisonVieQuotidienne)
 }

@@ -14,7 +14,10 @@ import org.junit.Test
  * --tests '*LessonDocTest*'`; without that variable this test only checks that they are up to date.
  */
 class LessonDocTest {
-    private val docs = mapOf(BuiltInLessons.EtreAvoirPresent to "01-etre-avoir.md")
+    private val docs = mapOf(
+        BuiltInLessons.EtreAvoirPresent to "01-etre-avoir.md",
+        BuiltInLessons.MaisonVieQuotidienne to "vocabulaire-01-la-maison.md",
+    )
 
     @Test
     fun `the lesson documents match the lessons`() {
@@ -36,7 +39,49 @@ class LessonDocTest {
 object LessonDoc {
     private const val Nbsp = ' '
 
-    fun markdown(lesson: Lesson): String = buildString {
+    /** A lesson of nouns with pictures gets its own layout; the grammar lesson keeps the one it had. */
+    fun markdown(lesson: Lesson): String = if (lesson.notes.any { it.media.isNotEmpty() }) vocabulary(lesson) else grammar(lesson)
+
+    private fun vocabulary(lesson: Lesson): String = buildString {
+        appendLine("# Lesson: ${lesson.deckName.substringAfterLast("::")}")
+        appendLine()
+        appendLine("Built-in lesson `${lesson.key}`, version ${lesson.version}, deck “${lesson.deckName.replace("::", " › ")}”.")
+        appendLine("Generated from `BuiltInLessons.kt` by `LessonDocTest`. Don’t edit this file by hand.")
+        appendLine()
+        appendLine("**For the reviewer.** Please check for every noun: the spelling and accents, the article and the gender,")
+        appendLine("the IPA (it includes the article), the English meaning, and whether the sentence is correct and sounds")
+        appendLine("natural for a beginner (A1). Please also check the gender rules and their exceptions in the introduction.")
+        appendLine("Notation: ‿ marks a liaison; in the IPA a dot separates syllables. ▶ in the app is a button that reads")
+        appendLine("the French aloud (text-to-speech, fr-FR), 🐢 reads it slowly. In the app a non-breaking space comes")
+        appendLine("before ? and ! in French; here it looks like a normal space.")
+        appendLine()
+        appendLine("## 1. Introduction (shown before studying)")
+        appendLine()
+        appendLine(introMarkdown(lesson.intro))
+        appendLine()
+        appendLine("## 2. The ${lesson.notes.size} nouns")
+        appendLine()
+        appendLine("Every noun has two cards: **Listen** (I hear the word and say what it means) and, a day later,")
+        appendLine("**Picture** (I see the picture and say the French word aloud, with its article). The back of both shows")
+        appendLine("the word in the colour of its gender, the picture, the meaning, the IPA, the sentence (read aloud) with")
+        appendLine("its meaning, and the note.")
+        appendLine()
+        appendLine("The pictures are from Microsoft’s Fluent UI Emoji (MIT licence; see `THIRD_PARTY_NOTICES.md`).")
+        appendLine()
+        appendLine("| # | Picture | French | Gender | IPA | English | Sentence | Meaning of the sentence | Note |")
+        appendLine("|---|---|---|---|---|---|---|---|---|")
+        lesson.notes.forEachIndexed { index, note ->
+            val f = note.fields
+            val picture = "<img src=\"../../app/src/main/assets/${note.media.getValue("Picture")}\" width=\"48\" alt=\"\">"
+            val gender = when (f["Gender"]) { "m" -> "masculine"; "f" -> "feminine"; else -> "?" }
+            appendLine(
+                "| ${index + 1} | $picture | ${f["Word"]} | $gender | /${f["IPA"]}/ | ${inline(f["Meaning"])} | ${inline(f["Sentence"])} | " +
+                    "${inline(f["SentenceMeaning"])} | ${inline(f["Notes"])} |",
+            )
+        }
+    }
+
+    private fun grammar(lesson: Lesson): String = buildString {
         val forms = lesson.notes.filter { it.noteTypeKey == "french-word" }
         val sentences = lesson.notes.filter { it.noteTypeKey == "cloze" }
         val pairs = lesson.notes.filter { it.noteTypeKey == "minimal-pair" }

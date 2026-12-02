@@ -7,10 +7,10 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
 - **2026-11-29:** the app was renamed from "Yaad" to "Remember" (application ID `io.github.hamidbahreini.remember`).
 - **Phase 0 (setup):** done.
 - **Phase 1 (offline study core):** built and checked; waiting for the owner's own check on the phone before Phase 2 starts.
-  - Done: scheduler engine, database, card rendering, Home with the deck list, the core of the review screen and of text-to-speech, the first built-in lesson, speech speed with slow replay, the note editor, browse, pictures and recordings, note types, statistics, settings.
+  - Done: scheduler engine, database, card rendering, Home with the deck list, the core of the review screen and of text-to-speech, two built-in lessons, speech speed with slow replay, the note editor, browse, pictures and recordings, note types, statistics, settings.
   - Next: the owner's Phase 1 checklist, then the task list for Phase 2.
   - Before the real app is used: study data must move from the dev app into it. That is planned as the first use of backup and restore in Phase 2 (see "Later phases").
-- **Tests:** 49 in `:srs`, 386 in `:app` (180 of them compare screenshots in English/Persian × light/dark).
+- **Tests:** 49 in `:srs`, 394 in `:app` (180 of them compare screenshots in English/Persian × light/dark).
 
 ## Phase 0 — Setup
 - [x] 0.1 Toolchain (JDK 21, Android command-line tools, SDK packages).
@@ -53,6 +53,8 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
 - [x] 1.14 Note type manager (Home ⋮ → Note types): copy a built-in type; in the copy, edit the name, the fields (add, rename, move, direction, remove), the card layouts (question and answer templates, on/off, add, remove) and the CSS, with a preview that follows the typing. Changes never lose content: renamed fields are renamed in the notes and their history, and fields with content or layouts with cards can't be removed.
 - [x] 1.15 Statistics, daily goal and streak: the goal is "finish today's cards" by default, or a number of minutes; the streak counts goal days and forgives one missed day in seven (a setting); Home shows both. The statistics screen has today's numbers, minutes per day for 14 days, the average seconds per card, a 14-day workload forecast with a hint when a day goes over 30 minutes, true retention over 30 days per deck, and cards by state, for all decks or one language.
 - [x] 1.16 Settings: app language and theme (as the phone, light, dark), daily goal, audio autoplay, the hour a study day starts, a voice per language (French: France by default or Canada; English: United States or United Kingdom) with a sample button and steps to install a missing voice, speech speed, pictures and recordings, and a learner profile for the later AI features. A voice counts as installed only if it is of that country and works offline; until the chosen one is installed, the language's default voice reads.
+
+- [x] 1.22 Second built-in lesson "Français › Vocabulaire › 01 La maison et la vie quotidienne": 30 everyday nouns as French Word notes (article, gender, English meaning, IPA, a short sentence with its translation, a note, audio by text-to-speech) with a picture each, and an introduction to the articles and the few reliable gender endings. Lessons can now bring pictures: they ship in the app and are copied into the media folder when the lesson is added. The pictures are from Microsoft's Fluent UI Emoji (MIT, credited in `THIRD_PARTY_NOTICES.md`). The French was checked twice; the content for a further reviewer is in `docs/lessons/vocabulaire-01-la-maison.md`.
 
 ### 1E. Wrap-up
 - [x] 1.17 Phase check: all strings in English and Persian, RTL pass, screenshots reviewed, lint clean, tested on a phone.

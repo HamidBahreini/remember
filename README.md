@@ -4,7 +4,7 @@ Remember (in Persian: یاد) is an Android app for learning French and English.
 
 It is built for one learner on one phone: no account, no server, no ads, no tracking.
 
-> **Status: early development.** Phase 1 of 8 (the offline study core) is in progress. You can already study the built-in French lesson with audio, create decks, and add, edit and browse your own notes with pictures and recordings. The remaining settings come next. See [`docs/PROGRESS.md`](docs/PROGRESS.md) and the full plan in [`SPEC.md`](SPEC.md).
+> **Status: early development.** Phase 1 of 8 (the offline study core) is in progress. You can already study the two built-in French lessons with audio and pictures, create decks, and add, edit and browse your own notes with pictures and recordings. The remaining settings come next. See [`docs/PROGRESS.md`](docs/PROGRESS.md) and the full plan in [`SPEC.md`](SPEC.md).
 
 ## Screenshots
 
@@ -22,6 +22,7 @@ Taken on the Android emulator with fresh app data.
 - **Cards drawn from HTML templates** in a locked-down WebView: no JavaScript, no network, only the app's own media. Built-in note types: French word (with picture, gender colours and audio), minimal pair, phrase, gap sentence (cloze) and error fix.
 - **Text-to-speech** with the phone's own voices: a speed per language (French 0.85×, English 1.0× by default) and a 🐢 button next to every ▶ that reads slowly.
 - **A built-in French lesson**, "être & avoir (présent)": an introduction with both conjugation tables, IPA and notes on liaison and enchaînement, then listening, say-it and gap-sentence cards. The full content is in [`docs/lessons/01-etre-avoir.md`](docs/lessons/01-etre-avoir.md).
+- **A built-in vocabulary lesson**, "La maison et la vie quotidienne": 30 everyday nouns with their article, gender, IPA, a short sentence and a picture each, and an introduction to le/la/l'/les, un/une/des and the few gender endings you can trust. The full content is in [`docs/lessons/vocabulaire-01-la-maison.md`](docs/lessons/vocabulaire-01-la-maison.md). The pictures are from Microsoft's Fluent UI Emoji (MIT).
 - **Your own notes:** add and edit them with a preview of their cards and a history of every change. Pictures come from the camera, the gallery or the clipboard (paste a picture copied in a browser); recordings are made in the app and play at normal speed or slowly. For French words the gender is filled in from the article.
 - **Record and compare:** on the answer side of a card with audio, record yourself, then hear the model and your own voice one after the other. Nothing is kept after the session. Browse all notes with a search that ignores accents, filters (deck, tag, state, flag, added today, no picture) and several orders; move, tag, set aside, flag or delete many at once (with Undo).
 - **Your own note types:** copy a built-in type and change its fields, its card layouts (HTML templates) and its style, with a live preview. Renaming a field keeps the content of your notes.

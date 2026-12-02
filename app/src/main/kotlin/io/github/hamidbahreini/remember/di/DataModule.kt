@@ -21,6 +21,8 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import io.github.hamidbahreini.remember.data.repositories.AssetLessonMedia
+import io.github.hamidbahreini.remember.data.repositories.LessonMedia
 import io.github.hamidbahreini.remember.data.repositories.StudyCalendarProvider
 import io.github.hamidbahreini.remember.settings.SettingsStudyCalendar
 import java.time.Clock
@@ -38,6 +40,10 @@ object DataModule {
     @Provides
     @Singleton
     fun studyCalendarProvider(calendar: SettingsStudyCalendar): StudyCalendarProvider = calendar
+
+    @Provides
+    @Singleton
+    fun lessonMedia(media: AssetLessonMedia): LessonMedia = media
 
     @Provides
     @Singleton

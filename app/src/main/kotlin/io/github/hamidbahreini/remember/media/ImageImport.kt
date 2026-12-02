@@ -46,6 +46,14 @@ object ImageImport {
      * How much smaller to decode: the largest power of two that keeps the longest side at [maxSide] or more.
      * A 4000-pixel photo is decoded at 2000 pixels instead of in full, which saves a lot of memory.
      */
+    /** Width and height of a PNG file, read from its header; null if [bytes] is not a PNG. */
+    fun pngSize(bytes: ByteArray): Pair<Int, Int>? {
+        val signature = byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte(), 0x0D, 0x0A, 0x1A, 0x0A)
+        if (bytes.size < 24 || !bytes.copyOfRange(0, 8).contentEquals(signature)) return null
+        fun int(at: Int) = (0 until 4).fold(0) { value, i -> (value shl 8) or (bytes[at + i].toInt() and 0xFF) }
+        return int(16) to int(20)
+    }
+
     internal fun sampleSize(longest: Int, maxSide: Int): Int {
         var sample = 1
         while (longest / (sample * 2) >= maxSide) sample *= 2
