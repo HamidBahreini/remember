@@ -1,6 +1,6 @@
 # Lesson: 01 La maison et la vie quotidienne
 
-Built-in lesson `fr-v01`, version 2, deck “Français › Vocabulaire › 01 La maison et la vie quotidienne”.
+Built-in lesson `fr-v01`, version 3, deck “Français › Vocabulaire › 01 La maison et la vie quotidienne”.
 Generated from `BuiltInLessons.kt` by `LessonDocTest`. Don’t edit this file by hand.
 
 **For the reviewer.** Please check for every noun: the spelling and accents, the article and the gender,
@@ -37,7 +37,7 @@ Every French noun is masculine or feminine, things too: a book is masculine, **l
 
 #### Four things to notice
 
-1. **l' hides the gender.** So learn these nouns with *un* or *une* as well. In this lesson **un‿œuf** ▶ **un‿homme** ▶ **un‿ordinateur** ▶ are masculine, like *l'argent*. *l'eau* is feminine: **de l'eau froide** ▶ (cold water).
+1. **l' hides the gender.** So learn these nouns with *un* or *une* as well. In this lesson **un‿œuf** ▶ **un‿homme** ▶ **un‿ordinateur** ▶ are masculine, like *l'argent*. *l'eau* is feminine: **de l'eau froide** ▶ (cold water). *du* / *de la* / *de l'* mean “some” with things you don't count; a later lesson covers this.
 2. **The plural -s is silent.** **le livre** ▶ and **les livres** ▶ differ only in the article. So listen to the article: *le* /lə/, *les* /le/.
 3. **Liaison.** Before a vowel sound the **s** of *les* and *des* is pronounced /z/, and the **n** of *un* is heard: **les‿hommes** ▶ /le.z‿ɔm/, **des‿œufs** ▶ /de.z‿ø/, **un‿homme** ▶ /œ̃.n‿ɔm/. Today many speakers say *un* with /ɛ̃/, the vowel of *pain*, instead of /œ̃/. The ‿ is only a pronunciation mark; it is never written.
 4. **A final -e is not a reliable sign of the feminine.** *le livre*, *le fromage*, *le téléphone* and *l'homme* are masculine. *la maison* and *l'eau* are feminine without it.

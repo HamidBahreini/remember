@@ -240,7 +240,7 @@ object BuiltInLessons {
     private const val M = "m"
     private const val F = "f"
 
-    /** For the sentences that use the partitive before a lesson teaches it. */
+    /** For the sentences that use the partitive before a lesson teaches it (two cards and the introduction). */
     private const val Partitive = "<i>du</i> / <i>de la</i> / <i>de l'</i> mean “some” with things you don't count; a later lesson covers this."
 
     // The sentences use être and avoir from lesson 01 wherever that is natural.
@@ -367,7 +367,7 @@ object BuiltInLessons {
         <ol>
         <li><b>l' hides the gender.</b> So learn these nouns with <i>un</i> or <i>une</i> as well. In this lesson
             ${say("un‿œuf")} ${say("un‿homme")} ${say("un‿ordinateur")} are masculine, like <i>l'argent</i>.
-            <i>l'eau</i> is feminine: ${say("de l'eau froide")} (cold water).</li>
+            <i>l'eau</i> is feminine: ${say("de l'eau froide")} (cold water). $Partitive</li>
         <li><b>The plural -s is silent.</b> ${say("le livre")} and ${say("les livres")} differ only in the article.
             So listen to the article: <i>le</i> /lə/, <i>les</i> /le/.</li>
         <li><b>Liaison.</b> Before a vowel sound the <b>s</b> of <i>les</i> and <i>des</i> is pronounced /z/, and the
@@ -409,7 +409,8 @@ object BuiltInLessons {
         // wording about h, -ion and the endings.
         // 2 (2026-12-01, after a second reviewer): la clé no longer stands among the words without a final -e,
         // un may be /ɛ̃/, du / de la / de l' explained on the two cards that use them, ville and mille next to fille.
-        version = 2,
+        // 3 (2026-12-01): the same note on du / de la / de l' in point 1 of the introduction (de l'eau froide).
+        version = 3,
         deckName = "Français::Vocabulaire::01 La maison et la vie quotidienne",
         language = DeckLanguage.French,
         intro = HomeIntro,
