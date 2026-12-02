@@ -126,6 +126,8 @@
     <string name="options_order_label">Order of new cards</string>
     <string name="options_order_added">In the order I added them</string>
     <string name="options_order_random">Random</string>
+    <string name="options_mix_sub_decks">Mix new cards from sub-decks</string>
+    <string name="options_mix_sub_decks_help">When you study a deck with sub-decks, its new cards take turns between them, so each sub-deck gets its share of the day. Inside a sub-deck the order above applies. Reviews don’t change.</string>
     <string name="options_section_advanced">Advanced</string>
     <string name="options_advanced_hint">The values below work well as they are. Change them only if you know why.</string>
     <string name="options_retention">Desired retention (%)</string>

@@ -22,8 +22,13 @@ class StudyQueueTest {
     private fun card(id: Long, state: CardState, due: Instant, note: Long = id) =
         StudyCard(id, note, CardSchedule(state, if (state == CardState.Review) null else 0, 5.0, 5.0, due, now.minus(hours(48))))
 
-    private fun build(cards: List<StudyCard>, options: StudyOptions = StudyOptions(), done: DoneToday = DoneToday(), at: Instant = now) =
-        StudyQueueBuilder(options, calendar).build(cards, done, at)
+    private fun build(
+        cards: List<StudyCard>,
+        options: StudyOptions = StudyOptions(),
+        done: DoneToday = DoneToday(),
+        at: Instant = now,
+        subDecks: SubDecks = SubDecks.None,
+    ) = StudyQueueBuilder(options, calendar).build(cards, done, at, subDecks)
 
     private fun List<StudyCard>.ids() = map { it.id }
 
@@ -163,5 +168,75 @@ class StudyQueueTest {
     fun `a skipped sibling does not use up the daily limit`() {
         val cards = listOf(newCard(1, note = 100), newCard(2, note = 100), newCard(3, note = 200))
         assertEquals(listOf(1L, 3L), build(cards, StudyOptions(newPerDay = 2)).newCards.ids())
+    }
+
+    // ---------- mixing new cards from sub-decks
+
+    /** Cards 1–4 are in sub-deck 1 (added first), cards 5–8 in sub-deck 2. */
+    private val twoSubDecks = (1L..8L).map { newCard(it) }
+    private val inGroups = SubDecks(groupOf = (1L..8L).associateWith { if (it <= 4) 1 else 2 })
+
+    @Test
+    fun `new cards from sub-decks take turns, each sub-deck in its own order`() {
+        assertEquals(listOf(1L, 5L, 2L, 6L, 3L, 7L, 4L, 8L), build(twoSubDecks, subDecks = inGroups).newCards.ids())
+        // The daily limit counts all of them together.
+        assertEquals(listOf(1L, 5L, 2L), build(twoSubDecks, StudyOptions(newPerDay = 5), DoneToday(newCards = 2), subDecks = inGroups).newCards.ids())
+    }
+
+    @Test
+    fun `without mixing new cards come in the order they were added, and reviews never take turns`() {
+        assertEquals((1L..8L).toList(), build(twoSubDecks, StudyOptions(mixSubDecks = false), subDecks = inGroups).newCards.ids())
+
+        val reviews = listOf(card(1, CardState.Review, now.minus(hours(3))), card(2, CardState.Review, now.minus(hours(2))), card(5, CardState.Review, now.minus(hours(1))))
+        assertEquals(listOf(1L, 2L, 5L), build(reviews, subDecks = inGroups).reviews.ids())
+    }
+
+    @Test
+    fun `the sub-deck that introduced fewer new cards today comes first, so the turns go on after every answer`() {
+        // Sub-deck 1 introduced 3 cards today and sub-deck 2 one: sub-deck 2 catches up first.
+        val counted = SubDecks(inGroups.groupOf, newToday = mapOf(1 to 3, 2 to 1))
+        assertEquals(listOf(5L, 6L, 1L, 7L), build(twoSubDecks, StudyOptions(newPerDay = 8), DoneToday(newCards = 4), subDecks = counted).newCards.ids())
+
+        // Answering one card at a time, with the queue built again after each answer, gives the same turns.
+        var cards = twoSubDecks
+        val newToday = mutableMapOf(1 to 0, 2 to 0)
+        val order = mutableListOf<Long>()
+        repeat(6) {
+            val next = build(cards, done = DoneToday(newCards = order.size), subDecks = SubDecks(inGroups.groupOf, newToday.toMap())).next(now)!!
+            order += next.id
+            newToday.merge(inGroups.groupOf.getValue(next.id), 1, Int::plus)
+            cards = cards.filter { it.id != next.id }
+        }
+        assertEquals(listOf(1L, 5L, 2L, 6L, 3L, 7L), order)
+    }
+
+    @Test
+    fun `when a sub-deck has no new cards left, the others fill the day`() {
+        val cards = listOf(newCard(1)) + (5L..8L).map { newCard(it) }
+        assertEquals(listOf(1L, 5L, 6L, 7L), build(cards, StudyOptions(newPerDay = 4), subDecks = inGroups).newCards.ids())
+    }
+
+    @Test
+    fun `the cards in the deck itself are a group of their own, listed before the sub-decks`() {
+        val cards = (1L..6L).map { newCard(it) }
+        val groups = SubDecks(groupOf = mapOf(3L to 1, 4L to 1, 5L to 2, 6L to 2)) // 1 and 2 are in the deck itself
+        assertEquals(listOf(1L, 3L, 5L, 2L, 4L, 6L), build(cards, subDecks = groups).newCards.ids())
+    }
+
+    @Test
+    fun `a sibling that is skipped does not cost its sub-deck a turn`() {
+        // In sub-deck 1, cards 1 and 2 belong to the same note.
+        val cards = listOf(newCard(1, note = 100), newCard(2, note = 100), newCard(3), newCard(5), newCard(6))
+        assertEquals(listOf(1L, 5L, 3L, 6L), build(cards, subDecks = inGroups).newCards.ids())
+    }
+
+    @Test
+    fun `in random order each sub-deck is shuffled, and the sub-decks still take turns`() {
+        val cards = (1L..40L).map { newCard(it) }
+        val groups = SubDecks(groupOf = (1L..40L).associateWith { if (it <= 20) 1 else 2 })
+        val order = build(cards, StudyOptions(newPerDay = 40, newCardOrder = NewCardOrder.Random), subDecks = groups).newCards.ids()
+        assertEquals((1L..40L).toSet(), order.toSet())
+        assertEquals((1..20).flatMap { listOf(1, 2) }, order.map { groups.groupOf.getValue(it) })
+        assertNotEquals((1L..20L).toList(), order.filter { it <= 20 })
     }
 }

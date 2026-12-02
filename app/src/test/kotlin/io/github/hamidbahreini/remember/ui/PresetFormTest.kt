@@ -31,15 +31,16 @@ class PresetFormTest {
     fun `changed values reach the preset, also when typed with Persian digits`() {
         val changed = valid(
             form.copy(
-                name = "  Rapide ", newPerDay = "۲۰", reviewsPerDay = " 150 ", newCardOrder = NewCardOrder.Random, retentionPercent = "۸۵٫۵",
-                learningSteps = "30s, 5m 1h", relearningSteps = "", maxIntervalDays = "365", burySiblings = false, leechThreshold = "4",
-                leechSuspend = true, fuzz = false,
+                name = "  Rapide ", newPerDay = "۲۰", reviewsPerDay = " 150 ", newCardOrder = NewCardOrder.Random, mixSubDecks = false,
+                retentionPercent = "۸۵٫۵", learningSteps = "30s, 5m 1h", relearningSteps = "", maxIntervalDays = "365", burySiblings = false,
+                leechThreshold = "4", leechSuspend = true, fuzz = false,
             ),
         )
         assertEquals("Rapide", changed.name)
         assertEquals(20, changed.newPerDay)
         assertEquals(150, changed.reviewsPerDay)
         assertEquals(NewCardOrder.Random, changed.newCardOrder)
+        assertEquals(false, changed.mixSubDecks)
         assertEquals(0.855, changed.desiredRetention, 1e-12)
         assertEquals(listOf(Duration.ofSeconds(30), Duration.ofMinutes(5), Duration.ofHours(1)), changed.learningSteps)
         assertEquals(emptyList<Duration>(), changed.relearningSteps)

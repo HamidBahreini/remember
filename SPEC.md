@@ -125,8 +125,8 @@ Each user sets their own profile in the app (Settings → Profile); it is inject
 Phase 1 creates only the study-core tables: Deck, DeckConfig, NoteType, Note, NoteVersion, Card, ReviewLog and Media.
 The other tables are added in their own phases, each through a Migration with a migration test (decision P2).
 - `Deck(id, name /* hierarchy with "::", e.g. "Français::Vocab" */, language fr|en|other, configId, description, createdAt)`. `language` is used for per-language stats, the default TTS/STT language and AI prompts.
-- `DeckConfig(id, name, newPerDay=15, reviewsPerDay=200, desiredRetention=0.90, learningSteps=[1m,10m], relearningSteps=[10m], maxIntervalDays=36500, fuzz=true, burySiblings=true, leechThreshold=8, leechSuspend=false, newCardOrder added|random = added, fsrsParams?)`.
-  - A deck config is a named **preset** that one or more decks use. `leechSuspend` and `newCardOrder` hold the per-preset options from §5.2.
+- `DeckConfig(id, name, newPerDay=15, reviewsPerDay=200, desiredRetention=0.90, learningSteps=[1m,10m], relearningSteps=[10m], maxIntervalDays=36500, fuzz=true, burySiblings=true, leechThreshold=8, leechSuspend=false, newCardOrder added|random = added, mixSubDecks=true, fsrsParams?)`.
+  - A deck config is a named **preset** that one or more decks use. `leechSuspend`, `newCardOrder` and `mixSubDecks` hold the per-preset options from §5.2. `mixSubDecks` came with database version 3 (2026-12-01), on for every existing preset.
   - **Two presets come with the app,** each with a starter deck of the same name:
     - "Français": 15 new cards per day, in the order they were added, so that frequent words come first.
     - "English": 5 new cards per day.
@@ -192,6 +192,8 @@ The other tables are added in their own phases, each through a Migration with a 
   - A review card is due on a day, not at a minute: every review card due before the study day ends can be studied from the start of that day.
   - When only learning cards are left and the next one is due within 20 minutes, it is shown early. Otherwise the app says when to come back.
   - The new-card limit and the review limit are counted separately. Learning cards are never limited.
+  - Studying a deck with sub-decks uses the options of that deck: its daily limits count the whole deck with its sub-decks.
+  - **Mix new cards from sub-decks** (`mixSubDecks`, on by default; added 2026-12-01): when a deck with sub-decks is studied, its new cards take turns between its direct sub-decks (each with everything below it; cards in the deck itself are one more group, listed first). The next new card always comes from the group that has introduced the fewest new cards today, wherever they were studied; on a tie, from the one listed first in the deck list. So "Français" with "Grammaire" and "Vocabulaire" gives grammar, vocabulary, grammar, … within its 15 new cards a day, also when I study in several sessions or study a sub-deck alone first. Inside a group the new-card order (added or random) applies, so later lessons inside "Grammaire" still come one after the other. Studying a sub-deck alone follows that sub-deck's own options. Reviews and learning cards don't take turns. Off: new cards come in the new-card order across the whole deck.
   - Bury siblings: a note shows at most one of its new or review cards per day. Answering a card hides those siblings until the next study day. Cards in learning steps are not hidden.
   - Leech: a card becomes a leech at its 8th lapse (`leechThreshold`), and is reported again after every 4 more.
   - The interval on a rating button is exactly the one that is applied, including fuzz.

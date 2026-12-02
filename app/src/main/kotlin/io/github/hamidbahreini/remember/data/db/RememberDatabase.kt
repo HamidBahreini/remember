@@ -56,7 +56,7 @@ abstract class RememberDatabase : RoomDatabase() {
     abstract fun mediaDao(): MediaDao
 
     companion object {
-        const val Version = 2
+        const val Version = 3
         const val FileName = "remember.db"
 
         /**
@@ -74,5 +74,5 @@ abstract class RememberDatabase : RoomDatabase() {
 
 /** All migrations, oldest first. */
 object Migrations {
-    val All: Array<Migration> = arrayOf(Migration1To2)
+    val All: Array<Migration> = arrayOf(Migration1To2, Migration2To3)
 }

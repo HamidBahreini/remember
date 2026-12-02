@@ -230,6 +230,52 @@ class NotesAndStudyTest {
         assertEquals(listOf(second), study.queue(verbs).newCards.map { it.noteId })
     }
 
+    /** "Français::Grammaire::01" with ten notes, then "Français::Vocabulaire::01" with ten, one card each. */
+    private suspend fun grammarAndVocabulary(): Pair<Long, Long> {
+        val decks = DeckRepository(db, TestClock)
+        val preset = db.deckConfigDao().byName("Français")!!.id
+        val language = io.github.hamidbahreini.remember.data.entities.DeckLanguage.French
+        val ids = listOf("Français::Grammaire", "Français::Grammaire::01", "Français::Vocabulaire", "Français::Vocabulaire::01")
+            .map { decks.createDeck(it, language, preset) }
+        repeat(10) { notes.addNote(types.getValue("basic").id, ids[1], mapOf("Front" to "g$it", "Back" to "x")) }
+        repeat(10) { notes.addNote(types.getValue("basic").id, ids[3], mapOf("Front" to "v$it", "Back" to "x")) }
+        return ids[1] to ids[3]
+    }
+
+    /** Answers the first new card of [deck]'s queue [times] times; returns "g" or "v" for each, by the card's deck. */
+    private suspend fun studyNew(deck: Long, times: Int, grammar: Long): String = buildString {
+        repeat(times) {
+            val card = study.queue(deck).newCards.firstOrNull() ?: return@buildString
+            append(if (db.cardDao().byId(card.id)!!.deckId == grammar) "g" else "v")
+            study.answer(card.id, Rating.Good, durationMs = 1000)
+        }
+    }
+
+    @Test
+    fun `new cards of sub-decks take turns, within the daily limit of the deck I study`() = runTest {
+        val (grammar, _) = grammarAndVocabulary()
+        assertTrue(db.deckConfigDao().byName("Français")!!.mixSubDecks) // on by default
+
+        // 15 new cards a day for "Français" as a whole: grammar and vocabulary take turns, with the queue built again
+        // after every answer, as on the study screen. Then the day's new cards are used up.
+        assertEquals("gvgvgvgvgvgvgvg", studyNew(french, 20, grammar))
+        assertEquals(0, study.queue(french).newCards.size)
+    }
+
+    @Test
+    fun `cards I studied in a sub-deck alone count for its turns`() = runTest {
+        val (grammar, _) = grammarAndVocabulary()
+        assertEquals("ggg", studyNew(grammar, 3, grammar)) // in the morning, only the grammar lesson
+        assertEquals("vvvgvg", studyNew(french, 6, grammar)) // in the evening, all of French: vocabulary catches up first
+    }
+
+    @Test
+    fun `without mixing a deck gives its new cards in the order they were added`() = runTest {
+        val (grammar, _) = grammarAndVocabulary()
+        DeckRepository(db, TestClock).updatePreset(db.deckConfigDao().byName("Français")!!.copy(mixSubDecks = false))
+        assertEquals("g".repeat(10) + "v".repeat(5), studyNew(french, 20, grammar))
+    }
+
     @Test
     fun `the deck list counts today's cards like the queue, with sub-decks and daily limits`() = runTest {
         val verbs = DeckRepository(db, TestClock).createDeck("Français::Verbes", io.github.hamidbahreini.remember.data.entities.DeckLanguage.French, db.deckConfigDao().byName("Français")!!.id)

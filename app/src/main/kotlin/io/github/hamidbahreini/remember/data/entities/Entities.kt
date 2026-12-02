@@ -32,6 +32,8 @@ data class DeckConfigEntity(
     val leechThreshold: Int = 8,
     val leechSuspend: Boolean = false,
     val newCardOrder: NewCardOrder = NewCardOrder.Added,
+    /** When a deck with sub-decks is studied, its new cards take turns between them (SPEC §5.2). Added in version 3. */
+    @ColumnInfo(defaultValue = "1") val mixSubDecks: Boolean = true,
     /** FSRS model weights from the optimizer; null means the defaults. */
     val fsrsParams: List<Double>? = null,
 )

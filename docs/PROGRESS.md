@@ -10,7 +10,7 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
   - Done: scheduler engine, database, card rendering, Home with the deck list, the core of the review screen and of text-to-speech, two built-in lessons, speech speed with slow replay, the note editor, browse, pictures and recordings, note types, statistics, settings.
   - Next: the owner's Phase 1 checklist, then the task list for Phase 2.
   - Before the real app is used: study data must move from the dev app into it. That is planned as the first use of backup and restore in Phase 2 (see "Later phases").
-- **Tests:** 49 in `:srs`, 394 in `:app` (180 of them compare screenshots in English/Persian × light/dark).
+- **Tests:** 56 in `:srs`, 399 in `:app` (180 of them compare screenshots in English/Persian × light/dark).
 
 ## Phase 0 — Setup
 - [x] 0.1 Toolchain (JDK 21, Android command-line tools, SDK packages).
@@ -56,6 +56,7 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
 
 - [x] 1.22 Second built-in lesson "Français › Vocabulaire › 01 La maison et la vie quotidienne": 30 everyday nouns as French Word notes (article, gender, English meaning, IPA, a short sentence with its translation, a note, audio by text-to-speech) with a picture each, and an introduction to the articles and the few reliable gender endings. Lessons can now bring pictures: they ship in the app and are copied into the media folder when the lesson is added. The pictures are from Microsoft's Fluent UI Emoji (MIT, credited in `THIRD_PARTY_NOTICES.md`). The French was checked twice; the content for a further reviewer is in `docs/lessons/vocabulaire-01-la-maison.md`.
 - [x] 1.23 "01 La maison" version 2, after a second reviewer found no errors and made four suggestions: *la clé* no longer stands among the words without a final -e, the introduction says that many speakers say *un* with /ɛ̃/, the two cards whose sentences use *de l'eau* and *du pain* explain *du / de la / de l'* in a short note, and *la fille* mentions *ville* and *mille*. An installed lesson is updated in place (notes the owner hasn't edited, and the introduction while it is still the app's).
+- [x] 1.24 Study option "Mix new cards from sub-decks" (on by default): when a deck with sub-decks is studied, its new cards take turns between the sub-decks, so "Français" gives grammar and vocabulary in turn within its 15 new cards a day. The next new card comes from the sub-deck that has introduced the fewest today, so the turns hold across answers, sessions and a sub-deck studied alone. Reviews are not affected. Database version 3 adds the option to the presets (a Migration with its test; every existing preset gets it turned on).
 
 ### 1E. Wrap-up
 - [x] 1.17 Phase check: all strings in English and Persian, RTL pass, screenshots reviewed, lint clean, tested on a phone.

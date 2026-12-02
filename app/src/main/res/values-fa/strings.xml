@@ -117,6 +117,8 @@
     <string name="options_order_label">ترتیب کارت‌های جدید</string>
     <string name="options_order_added">به ترتیبی که اضافه کرده‌ام</string>
     <string name="options_order_random">تصادفی</string>
+    <string name="options_mix_sub_decks">ترکیب کارت‌های جدیدِ زیردسته‌ها</string>
+    <string name="options_mix_sub_decks_help">وقتی دسته‌ای را با زیردسته‌هایش مطالعه می‌کنی، کارت‌های جدید به نوبت از هر زیردسته می‌آیند تا هر کدام سهم خودش را از آن روز بگیرد. داخل هر زیردسته، ترتیبِ بالا رعایت می‌شود. مرورها تغییری نمی‌کنند.</string>
     <string name="options_section_advanced">پیشرفته</string>
     <string name="options_advanced_hint">مقدارهای پایین همین‌طور که هستند خوب کار می‌کنند. فقط وقتی دلیلش را می‌دانی عوضشان کن.</string>
     <string name="options_retention">درصد به‌یادآوری دلخواه</string>

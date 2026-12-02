@@ -25,11 +25,17 @@ data class StudyCard(
 /** In which order new cards are introduced. */
 enum class NewCardOrder { Added, Random }
 
-/** The study settings of a deck (a subset of its options). */
+/**
+ * The study settings of a deck (a subset of its options).
+ *
+ * @property mixSubDecks when a deck with sub-decks is studied, its new cards take turns between the sub-decks
+ *   (see [SubDecks]); otherwise they come in [newCardOrder] across the whole deck
+ */
 data class StudyOptions(
     val newPerDay: Int = 15,
     val reviewsPerDay: Int = 200,
     val newCardOrder: NewCardOrder = NewCardOrder.Added,
+    val mixSubDecks: Boolean = true,
     val burySiblings: Boolean = true,
     val leechThreshold: Int = 8,
     val leechSuspend: Boolean = false,

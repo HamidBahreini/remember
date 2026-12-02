@@ -42,6 +42,7 @@ fun DeckConfigEntity.toStudyOptions(): StudyOptions = StudyOptions(
     newPerDay = newPerDay,
     reviewsPerDay = reviewsPerDay,
     newCardOrder = newCardOrder,
+    mixSubDecks = mixSubDecks,
     burySiblings = burySiblings,
     leechThreshold = leechThreshold,
     leechSuspend = leechSuspend,

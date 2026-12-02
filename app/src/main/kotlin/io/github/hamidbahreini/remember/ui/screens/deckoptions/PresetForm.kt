@@ -18,6 +18,7 @@ data class PresetForm(
     val newPerDay: String,
     val reviewsPerDay: String,
     val newCardOrder: NewCardOrder,
+    val mixSubDecks: Boolean,
     val retentionPercent: String,
     val learningSteps: String,
     val relearningSteps: String,
@@ -50,9 +51,9 @@ data class PresetForm(
         if (wrong.isNotEmpty()) return Result.Invalid(wrong)
         return Result.Valid(
             base.copy(
-                name = cleanName!!, newPerDay = new!!, reviewsPerDay = reviews!!, newCardOrder = newCardOrder, desiredRetention = retention!!,
-                learningSteps = learning!!, relearningSteps = relearning!!, maxIntervalDays = maxInterval!!, burySiblings = burySiblings,
-                leechThreshold = leech!!, leechSuspend = leechSuspend, fuzz = fuzz,
+                name = cleanName!!, newPerDay = new!!, reviewsPerDay = reviews!!, newCardOrder = newCardOrder, mixSubDecks = mixSubDecks,
+                desiredRetention = retention!!, learningSteps = learning!!, relearningSteps = relearning!!, maxIntervalDays = maxInterval!!,
+                burySiblings = burySiblings, leechThreshold = leech!!, leechSuspend = leechSuspend, fuzz = fuzz,
             ),
         )
     }
@@ -63,6 +64,7 @@ data class PresetForm(
             newPerDay = preset.newPerDay.toString(),
             reviewsPerDay = preset.reviewsPerDay.toString(),
             newCardOrder = preset.newCardOrder,
+            mixSubDecks = preset.mixSubDecks,
             // 0.9 → "90", 0.925 → "92.5"
             retentionPercent = BigDecimal.valueOf(preset.desiredRetention).movePointRight(2).stripTrailingZeros().toPlainString(),
             learningSteps = StepsFormat.format(preset.learningSteps),

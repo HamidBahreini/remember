@@ -17,6 +17,7 @@ import io.github.hamidbahreini.remember.srs.Reviewer
 import io.github.hamidbahreini.remember.srs.StudyCalendar
 import io.github.hamidbahreini.remember.srs.StudyQueue
 import io.github.hamidbahreini.remember.srs.StudyQueueBuilder
+import io.github.hamidbahreini.remember.srs.SubDecks
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import java.time.Clock
@@ -56,23 +57,46 @@ class StudyRepository @Inject constructor(
 
     /**
      * Today's cards for a deck and its sub-decks ("Français" includes "Français::Verbes").
-     * The daily limits are those of the deck that is being studied.
+     * The daily limits are those of the deck that is being studied, and so is "mix new cards from sub-decks".
      */
     suspend fun queue(deckId: Long): StudyQueue {
         val now = now()
         val calendar = calendars.calendar()
         return database.withTransaction {
             val deck = requireNotNull(decks.byId(deckId)) { "Deck $deckId does not exist" }
-            val deckIds = decks.all().filter { it.id == deck.id || it.name.startsWith(deck.name + "::") }.map { it.id }
-            val studied = logs.studiedSince(deckIds, calendar.dayStart(now))
-            StudyQueueBuilder(preset(deck).toStudyOptions(), calendar)
-                .build(cards.inDecks(deckIds).map { it.toStudyCard() }, DoneToday(studied.newCards, studied.reviews), now)
+            val family = decks.all().filter { it.id == deck.id || it.name.startsWith(deck.name + "::") }
+            val deckIds = family.map { it.id }
+            val dayStart = calendar.dayStart(now)
+            val studied = logs.studiedSince(deckIds, dayStart)
+            val preset = preset(deck)
+            val deckCards = cards.inDecks(deckIds)
+            val subDecks = if (preset.mixSubDecks) subDecks(deck, family, deckCards, dayStart) else SubDecks.None
+            StudyQueueBuilder(preset.toStudyOptions(), calendar)
+                .build(deckCards.map { it.toStudyCard() }, DoneToday(studied.newCards, studied.reviews), now, subDecks)
         }
     }
 
     /**
+     * The groups whose new cards take turns when [deck] is studied: the cards in the deck itself, then each of its
+     * direct sub-decks with everything below it, in the order of the deck list. With the new cards each one
+     * introduced today, wherever they were studied.
+     */
+    private suspend fun subDecks(deck: DeckEntity, family: List<DeckEntity>, deckCards: List<CardEntity>, dayStart: Instant): SubDecks {
+        // When "Français" is studied, "Français::Grammaire::01 être & avoir" is in the group of "Grammaire".
+        fun branch(member: DeckEntity): String? =
+            if (member.id == deck.id) null else member.name.removePrefix(deck.name + "::").substringBefore("::")
+        val branches = family.mapNotNull(::branch).distinct().sortedWith(String.CASE_INSENSITIVE_ORDER)
+        if (branches.isEmpty()) return SubDecks.None
+        val groupOfDeck = family.associate { member -> member.id to (branch(member)?.let { branches.indexOf(it) + 1 } ?: 0) }
+        val newToday = family.groupBy({ groupOfDeck.getValue(it.id) }, { it.id })
+            .mapValues { (_, ids) -> logs.studiedSince(ids, dayStart).newCards }
+        return SubDecks(deckCards.associate { it.id to groupOfDeck.getValue(it.deckId) }, newToday)
+    }
+
+    /**
      * For every deck: how many cards wait today, counted the way [queue] would hand them out
-     * (with sub-decks and with the daily limits of that deck).
+     * (with sub-decks and with the daily limits of that deck). Mixing new cards from sub-decks changes which
+     * new cards come first, not how many, so the counts leave it out.
      */
     suspend fun deckCounts(): Map<Long, DeckCounts> {
         val now = now()

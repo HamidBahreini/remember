@@ -134,6 +134,7 @@ fun DeckOptionsScreen(
                     }
                 }
             }
+            SwitchLine(R.string.options_mix_sub_decks, R.string.options_mix_sub_decks_help, form.mixSubDecks) { value -> onEdit { it.copy(mixSubDecks = value) } }
 
             HorizontalDivider()
             SectionTitle(R.string.options_section_advanced)

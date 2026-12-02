@@ -33,10 +33,13 @@ class SchemaSafetyTest {
      *
      * Version 2 (2026-12-01) has the same tables as version 1: its migration only changes the content of
      * French Word notes ("MyPhoto" moves into "Picture"), so the hash is the same.
+     *
+     * Version 3 (2026-12-01) adds one column to the presets: "mix new cards from sub-decks".
      */
     private val SchemasOnMyPhone: Map<Int, String> = mapOf(
         1 to "3279ef34c5e919979e1d030c3d05d94a",
         2 to "3279ef34c5e919979e1d030c3d05d94a",
+        3 to "ef199b6b8d6e03481d57b8c22552c944",
     )
 
     @get:Rule

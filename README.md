@@ -18,7 +18,7 @@ Taken on the Android emulator with fresh app data.
 
 **Working now**
 - **Spaced repetition with FSRS-6**, a Kotlin port of [py-fsrs](https://github.com/open-spaced-repetition/py-fsrs) that matches it on 6,854 test reviews. Learning steps, daily limits, one card per note a day, difficult-card (leech) handling, and a study day that starts at 4:00.
-- **Decks and sub-decks** with editable study presets ("Français": 15 new cards a day; "English": 5).
+- **Decks and sub-decks** with editable study presets ("Français": 15 new cards a day; "English": 5). Studying a deck with sub-decks mixes their new cards, so lessons of different kinds take turns.
 - **Cards drawn from HTML templates** in a locked-down WebView: no JavaScript, no network, only the app's own media. Built-in note types: French word (with picture, gender colours and audio), minimal pair, phrase, gap sentence (cloze) and error fix.
 - **Text-to-speech** with the phone's own voices: a speed per language (French 0.85×, English 1.0× by default) and a 🐢 button next to every ▶ that reads slowly.
 - **A built-in French lesson**, "être & avoir (présent)": an introduction with both conjugation tables, IPA and notes on liaison and enchaînement, then listening, say-it and gap-sentence cards. The full content is in [`docs/lessons/01-etre-avoir.md`](docs/lessons/01-etre-avoir.md).
