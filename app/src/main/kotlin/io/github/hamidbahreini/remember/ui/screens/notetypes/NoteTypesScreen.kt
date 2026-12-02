@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.github.hamidbahreini.remember.ui.components.embedded
 import io.github.hamidbahreini.remember.R
 import io.github.hamidbahreini.remember.data.repositories.NoteTypeInfo
 import io.github.hamidbahreini.remember.ui.components.inOwnDirection
@@ -104,7 +105,7 @@ fun NoteTypesScreen(
             val used = open.info.notes
             AlertDialog(
                 onDismissRequest = { dialog = null },
-                title = { Text(stringResource(R.string.types_delete_title, open.info.type.name)) },
+                title = { Text(stringResource(R.string.types_delete_title, embedded(open.info.type.name))) },
                 text = {
                     Text(if (used == 0) stringResource(R.string.types_delete_body) else pluralStringResource(R.plurals.types_delete_used, used, localizedNumber(used)))
                 },

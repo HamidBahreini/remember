@@ -35,6 +35,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -273,6 +274,11 @@ private fun SpeedRow(
     // While I drag, the slider follows my finger; the saved value only changes when I let go.
     var dragging by remember { mutableStateOf<Float?>(null) }
     val shown = dragging?.let { SpeechSpeed.snap(it * 100f) } ?: percent
+    val slider = rememberSliderState(percent / 100f, 0, SpeechSpeed.Min / 100f..SpeechSpeed.Max / 100f)
+    // The saved value places the slider (also on its step after I let go), but never under my finger.
+    LaunchedEffect(percent, dragging == null) {
+        if (dragging == null) slider.value = percent / 100f
+    }
     val languageName = stringResource(language.labelRes)
     val sliderLabel = stringResource(R.string.settings_speed_of, languageName)
     val shownText = speedText(shown)
@@ -285,13 +291,15 @@ private fun SpeedRow(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             // No tick marks: the default 0.85× lies between two steps, and a slider with ticks would move it.
             Slider(
-                value = dragging ?: (percent / 100f),
-                onValueChange = { dragging = it },
+                state = slider,
+                onValueChange = {
+                    slider.value = it
+                    dragging = it
+                },
                 onValueChangeFinished = {
                     dragging?.let { onSpeedChange(SpeechSpeed.snap(it * 100f)) }
                     dragging = null
                 },
-                valueRange = SpeechSpeed.Min / 100f..SpeechSpeed.Max / 100f,
                 modifier = Modifier.weight(1f).semantics {
                     contentDescription = sliderLabel
                     stateDescription = shownText

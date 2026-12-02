@@ -27,7 +27,7 @@ import org.robolectric.annotation.GraphicsMode
 /** A tall screen, so that the whole editor is in one image. The card preview is a stand-in (CardView is a WebView). */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w411dp-h2300dp-420dpi")
+@Config(qualifiers = "w411dp-h3200dp-420dpi")
 class NoteTypesScreenshotTest(private val variant: ScreenshotVariant) {
     private val builtIn = BuiltInNoteTypes.All.mapIndexed { index, type -> NoteTypeInfo(type.copy(id = index + 1L), notes = if (type.builtInKey == "french-word") 36 else if (type.builtInKey == "cloze") 21 else 0) }
     private val word = BuiltInNoteTypes.All.first { it.builtInKey == "french-word" }

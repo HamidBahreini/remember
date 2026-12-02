@@ -27,7 +27,19 @@ sealed interface PlayItem {
  * @property playItems the audio on this side
  * @property problems mistakes in the template (unknown field, unclosed section), for the template editor
  */
-data class RenderedSide(val html: String, val playItems: List<PlayItem>, val problems: List<String>)
+data class RenderedSide(val html: String, val playItems: List<PlayItem>, val problems: List<TemplateProblem>)
+
+/** A mistake in a template. Each one carries the piece of the template it is about, as it is written there. */
+sealed interface TemplateProblem {
+    /** `{{Nope}}`, `{{#Nope}}` or `{{tts fr_FR:Nope}}`: the note type has no such field. */
+    data class UnknownField(val placeholder: String) : TemplateProblem
+
+    /** `{{#Word}}` (or `{{^Word}}`) without its `{{/Word}}`. */
+    data class SectionNotClosed(val opening: String, val closing: String) : TemplateProblem
+
+    /** `{{/Word}}` where no section of that name is open. */
+    data class NothingToClose(val closing: String) : TemplateProblem
+}
 
 /**
  * Turns a card template and the fields of a note into HTML.
@@ -70,7 +82,7 @@ class TemplateRenderer(fieldDefs: List<FieldDef>, private val defaultTtsLocale: 
     ) {
         private val out = StringBuilder()
         private val playItems = ArrayList<PlayItem>()
-        private val problems = ArrayList<String>()
+        private val problems = ArrayList<TemplateProblem>()
 
         /** True while the output is inside an HTML tag of the template, e.g. in `class="gender-{{Gender}}"`. */
         private var insideTag = false
@@ -87,7 +99,7 @@ class TemplateRenderer(fieldDefs: List<FieldDef>, private val defaultTtsLocale: 
                 position = match.range.last + 1
             }
             staticText(template.substring(position))
-            sections.forEach { problems += "Section {{#${it.first}}} is never closed" }
+            sections.forEach { problems += TemplateProblem.SectionNotClosed("{{#${it.first}}}", "{{/${it.first}}}") }
             return RenderedSide(out.toString(), playItems, problems)
         }
 
@@ -103,13 +115,13 @@ class TemplateRenderer(fieldDefs: List<FieldDef>, private val defaultTtsLocale: 
             when {
                 content.startsWith("#") || content.startsWith("^") -> {
                     val name = content.drop(1).trim()
-                    if (name !in defs) problems += "Unknown field in {{$content}}"
+                    if (name !in defs) problems += TemplateProblem.UnknownField("{{$content}}")
                     val show = hasContent(name, fields) == content.startsWith("#")
                     sections.addLast(name to show)
                 }
                 content.startsWith("/") -> {
                     val name = content.drop(1).trim()
-                    if (sections.lastOrNull()?.first == name) sections.removeLast() else problems += "{{/$name}} does not close a section"
+                    if (sections.lastOrNull()?.first == name) sections.removeLast() else problems += TemplateProblem.NothingToClose("{{/$name}}")
                 }
                 !visible -> Unit
                 content == "FrontSide" -> out.append(frontSide?.html.orEmpty())
@@ -131,7 +143,7 @@ class TemplateRenderer(fieldDefs: List<FieldDef>, private val defaultTtsLocale: 
         /** Looks up the field [name] and appends what [render] makes of its value. */
         private fun field(name: String, placeholder: String, render: (String) -> String) {
             if (name !in defs) {
-                problems += "Unknown field in {{$placeholder}}"
+                problems += TemplateProblem.UnknownField("{{$placeholder}}")
                 if (!insideTag) out.append("<span class=\"template-error\">{unknown field: ${escapeText(name)}}</span>")
                 return
             }

@@ -2,6 +2,7 @@ package io.github.hamidbahreini.remember.media.tts
 
 import android.content.Context
 import android.os.Bundle
+import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
@@ -35,7 +36,10 @@ import kotlinx.coroutines.withContext
 @Singleton
 class AndroidTtsEngine @Inject constructor(@ApplicationContext private val context: Context) : TtsEngine {
 
-    private class Engine(val name: String, val tts: TextToSpeech, val waiting: ConcurrentHashMap<String, (Boolean) -> Unit>)
+    private class Engine(val name: String, val tts: TextToSpeech, val waiting: ConcurrentHashMap<String, (Boolean) -> Unit>) {
+        var voices: List<Voice> = emptyList()
+        var voicesReadAt = 0L
+    }
 
     private val lock = Mutex()
     private val engines = LinkedHashMap<String, Engine?>() // engine package ("" = the default engine) → engine, null if it failed to start
@@ -43,20 +47,26 @@ class AndroidTtsEngine @Inject constructor(@ApplicationContext private val conte
     private val nextId = AtomicLong()
     @Volatile private var speaking: Engine? = null
 
-    override suspend fun status(locale: String): VoiceStatus = lock.withLock {
-        if (engineFor(locale) != null) return VoiceStatus.Ready
-        val wanted = parse(locale) ?: return VoiceStatus.NotSupported // no engine at all
+    override suspend fun status(locale: String): VoiceStatus = asking {
+        if (engineFor(locale) != null) return@asking VoiceStatus.Ready
+        val wanted = parse(locale) ?: return@asking VoiceStatus.NotSupported // no engine at all
         if (canBeInstalled(wanted, country = false)) VoiceStatus.MissingData else VoiceStatus.NotSupported
     }
 
-    override suspend fun exactStatus(locale: String): VoiceStatus = lock.withLock {
-        val wanted = parse(locale) ?: return if (engineFor(locale) != null) VoiceStatus.Ready else VoiceStatus.NotSupported
+    override suspend fun exactStatus(locale: String): VoiceStatus = asking {
+        val wanted = parse(locale) ?: return@asking if (engineFor(locale) != null) VoiceStatus.Ready else VoiceStatus.NotSupported
         when {
             allEngines().any { match(it, wanted) == Match.Exact } -> VoiceStatus.Ready
             canBeInstalled(wanted, country = true) -> VoiceStatus.MissingData
             else -> VoiceStatus.NotSupported
         }
     }
+
+    /**
+     * Questions to the engines (which languages, which voices) are calls into another app that can take a
+     * second when the engine has just started. So they are asked one at a time and never on the main thread.
+     */
+    private suspend fun <T> asking(question: suspend () -> T): T = withContext(Dispatchers.IO) { lock.withLock { question() } }
 
     /** An engine offers the language (and, with [country], this country's voice), but its data is not on the phone. */
     private suspend fun canBeInstalled(wanted: Locale, country: Boolean): Boolean = allEngines().any { engine ->
@@ -65,7 +75,7 @@ class AndroidTtsEngine @Inject constructor(@ApplicationContext private val conte
     }
 
     override suspend fun speak(text: String, locale: String, rate: Float): Boolean {
-        val (engine, voiceLocale) = lock.withLock { engineFor(locale) } ?: return false
+        val (engine, voiceLocale) = asking { engineFor(locale) } ?: return false
         val id = "remember-${nextId.incrementAndGet()}"
         val started = System.nanoTime()
         val spoken = request(engine, id) {
@@ -86,7 +96,7 @@ class AndroidTtsEngine @Inject constructor(@ApplicationContext private val conte
      * @param rate null leaves speed and pitch unset, so the phone's defaults apply (only on a fresh engine)
      */
     suspend fun synthesizeToFile(text: String, locale: String, rate: Float?, file: File): Boolean {
-        val (engine, voiceLocale) = lock.withLock { engineFor(locale) } ?: return false
+        val (engine, voiceLocale) = asking { engineFor(locale) } ?: return false
         return request(engine, "remember-file-${nextId.incrementAndGet()}") { id ->
             if (rate == null) {
                 if (voiceLocale != null) engine.tts.language = voiceLocale
@@ -104,7 +114,7 @@ class AndroidTtsEngine @Inject constructor(@ApplicationContext private val conte
     }
 
     /** Starts a request with [start] and waits until the engine reports it done (true) or stopped/failed (false). */
-    private suspend fun request(engine: Engine, id: String, start: (id: String) -> Int): Boolean =
+    private suspend fun request(engine: Engine, id: String, start: (id: String) -> Int): Boolean = withContext(Dispatchers.IO) {
         suspendCancellableCoroutine { continuation ->
             engine.waiting[id] = { spoken -> if (continuation.isActive) continuation.resume(spoken) }
             continuation.invokeOnCancellation {
@@ -115,6 +125,7 @@ class AndroidTtsEngine @Inject constructor(@ApplicationContext private val conte
                 engine.waiting.remove(id)?.invoke(false)
             }
         }
+    }
 
     override fun stop() {
         speaking?.tts?.stop()
@@ -150,10 +161,22 @@ class AndroidTtsEngine @Inject constructor(@ApplicationContext private val conte
     private val Voice.installed: Boolean
         get() = !isNetworkConnectionRequired && TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in features.orEmpty()
 
-    private fun voicesFor(engine: Engine, language: String): List<Voice> = try {
-        engine.tts.voices.orEmpty().filter { it.locale.language == language }
-    } catch (_: RuntimeException) {
-        emptyList() // some engines fail here instead of returning an empty list
+    /**
+     * The engine's voices of [language]. The whole list (hundreds of voices for Google's engine) is fetched
+     * once and kept for a few seconds: checking four voices in Settings asks for it a dozen times.
+     * A voice that was installed a moment ago is seen at the next check.
+     */
+    private fun voicesFor(engine: Engine, language: String): List<Voice> {
+        val now = SystemClock.elapsedRealtime()
+        if (engine.voicesReadAt == 0L || now - engine.voicesReadAt > VoicesKeptMs) {
+            engine.voices = try {
+                engine.tts.voices.orEmpty().toList()
+            } catch (_: RuntimeException) {
+                emptyList() // some engines fail here instead of returning an empty list
+            }
+            engine.voicesReadAt = now
+        }
+        return engine.voices.filter { it.locale.language == language }
     }
 
     /** The default engine first, then the others. */
@@ -205,5 +228,6 @@ class AndroidTtsEngine @Inject constructor(@ApplicationContext private val conte
 
     private companion object {
         const val Tag = "RememberTts"
+        const val VoicesKeptMs = 3_000L
     }
 }

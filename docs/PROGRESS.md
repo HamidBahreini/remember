@@ -8,9 +8,9 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
 - **Phase 0 (setup):** done.
 - **Phase 1 (offline study core):** in progress.
   - Done: scheduler engine, database, card rendering, Home with the deck list, the core of the review screen and of text-to-speech, the first built-in lesson, speech speed with slow replay, the note editor, browse, pictures and recordings, note types, statistics, settings.
-  - Next: 1.17 phase check.
+  - Next: 1.17 phase check: the part without a phone is done; the check on a phone is left.
   - Before the real app is used: study data must move from the dev app into it. That is planned as the first use of backup and restore in Phase 2 (see "Later phases").
-- **Tests:** 49 in `:srs`, 383 in `:app` (180 of them compare screenshots in English/Persian × light/dark).
+- **Tests:** 49 in `:srs`, 386 in `:app` (180 of them compare screenshots in English/Persian × light/dark).
 
 ## Phase 0 — Setup
 - [x] 0.1 Toolchain (JDK 21, Android command-line tools, SDK packages).
@@ -56,6 +56,12 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
 
 ### 1E. Wrap-up
 - [ ] 1.17 Phase check: all strings in English and Persian, RTL pass, screenshots reviewed, lint clean, tested on a phone.
+  - [x] Strings: every text of the app is in the resources, in English and Persian, with the same placeholders. A mistake in a card layout is now explained in the app's language (it was English only).
+  - [x] Right-to-left pass over all 45 screens (Persian) and a dark-mode pass (English), plus every built-in note type on the emulator in Persian and dark. Fixed: French or English text inside a Persian sentence keeps its own punctuation (the note history, names in dialogs and messages, template codes in help texts).
+  - [x] Lint clean and no compiler warnings (the speed slider moved to the current Material 3 API).
+  - [x] Found by starting the release build on the emulator: the app could freeze at startup, because the "study day starts at" setting was read by blocking the main thread. The setting is now read in the background and the first screen waits for it; a test keeps blocking calls out of the app's code. Questions to the speech engines no longer run on the main thread either.
+  - [x] Tests no longer disturb each other: screen tests stop their view models before the database closes.
+  - [ ] Tested on a phone.
 
 ## Later phases
 **Moving study data from the dev app into the real app (planned for the start of Phase 2, SPEC §9).** Study happens in the dev app until the real app is ready, so the first tasks of Phase 2 are:

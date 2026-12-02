@@ -14,6 +14,7 @@ import io.github.hamidbahreini.remember.data.repositories.NoteTypeRepository
 import io.github.hamidbahreini.remember.data.repositories.TemplateDraft
 import io.github.hamidbahreini.remember.data.repositories.TemplateFields
 import io.github.hamidbahreini.remember.review.CardAudioPlayer
+import io.github.hamidbahreini.remember.review.template.TemplateProblem
 import io.github.hamidbahreini.remember.review.template.CardFaces
 import io.github.hamidbahreini.remember.review.template.PlayTap
 import io.github.hamidbahreini.remember.review.template.TemplateRenderer
@@ -62,7 +63,7 @@ data class NoteTypeEditorUiState(
         return Preview(side.html, draft.css, ord, (faces.front.problems + faces.back.problems).distinct())
     }
 
-    data class Preview(val html: String, val css: String, val ord: Int, val problems: List<String>)
+    data class Preview(val html: String, val css: String, val ord: Int, val problems: List<TemplateProblem>)
 }
 
 /** Editing one of my own note types: its name, fields, card layouts and style, with a live preview (SPEC §5.1). */

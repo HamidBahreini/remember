@@ -463,6 +463,9 @@
     <string name="type_preview">Preview</string>
     <string name="type_preview_sample">With your newest note of this type, or sample text if there is none.</string>
     <string name="type_preview_problems">The layout has a problem: %1$s</string>
+    <string name="template_problem_unknown_field">%1$s names a field that this note type doesn’t have.</string>
+    <string name="template_problem_not_closed">%1$s is never closed. Add %2$s after it.</string>
+    <string name="template_problem_nothing_to_close">%1$s closes a section that isn’t open.</string>
     <string name="type_css">Style (CSS)</string>
     <string name="type_saved">Saved.</string>
     <string name="type_problem_name_empty">The type needs a name.</string>

@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.net.Uri
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
+import io.github.hamidbahreini.remember.ui.TestViewModels
 import io.github.hamidbahreini.remember.data.TestClock
 import io.github.hamidbahreini.remember.data.db.RememberDatabase
 import io.github.hamidbahreini.remember.data.entities.ChangedBy
@@ -88,13 +89,16 @@ class NoteEditorLogicTest {
         english = db.deckDao().byName("English")!!.id
     }
 
+    private val models = TestViewModels()
+
     @After fun close() {
+        models.finish()
         db.close()
         Dispatchers.resetMain()
     }
 
     private fun editor(noteId: Long = 0, deckId: Long = 0) =
-        NoteEditorViewModel(notes, decks, player, library, recorder, SavedStateHandle(mapOf("noteId" to noteId, "deckId" to deckId)))
+        models.track(NoteEditorViewModel(notes, decks, player, library, recorder, SavedStateHandle(mapOf("noteId" to noteId, "deckId" to deckId))))
 
     private suspend fun NoteEditorViewModel.loaded(): NoteEditorUiState = state.first { !it.loading }
 

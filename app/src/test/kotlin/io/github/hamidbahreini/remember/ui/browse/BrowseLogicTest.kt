@@ -2,6 +2,7 @@ package io.github.hamidbahreini.remember.ui.browse
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
+import io.github.hamidbahreini.remember.ui.TestViewModels
 import io.github.hamidbahreini.remember.data.TestClock
 import io.github.hamidbahreini.remember.data.TestNow
 import io.github.hamidbahreini.remember.data.db.RememberDatabase
@@ -67,7 +68,10 @@ class BrowseLogicTest {
         english = db.deckDao().byName("English")!!.id
     }
 
+    private val models = TestViewModels()
+
     @After fun close() {
+        models.finish()
         db.close()
         Dispatchers.resetMain()
     }
@@ -81,7 +85,7 @@ class BrowseLogicTest {
 
     /** A view model with someone watching its state, as the screen does. */
     private fun TestScope.browse(deckId: Long = 0): BrowseViewModel {
-        val model = BrowseViewModel(BrowseRepository(db, TestClock), settings, calendars, TestClock, SavedStateHandle(mapOf("deckId" to deckId)))
+        val model = models.track(BrowseViewModel(BrowseRepository(db, TestClock), settings, calendars, TestClock, SavedStateHandle(mapOf("deckId" to deckId))))
         backgroundScope.launch { model.state.collect {} }
         return model
     }

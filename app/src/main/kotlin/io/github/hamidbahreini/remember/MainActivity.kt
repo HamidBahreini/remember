@@ -5,6 +5,7 @@ import androidx.activity.SystemBarStyle
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hamidbahreini.remember.settings.AppSettings
+import io.github.hamidbahreini.remember.settings.SettingsStudyCalendar
 import io.github.hamidbahreini.remember.settings.ThemeChoice
 import android.content.Context
 import android.os.Bundle
@@ -53,6 +54,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var settings: AppSettings
 
+    @Inject
+    lateinit var studyCalendar: SettingsStudyCalendar
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(newBase)
         // Hilt has not injected languageManager yet at this point, so a manager is created directly.
@@ -78,7 +82,10 @@ class MainActivity : ComponentActivity() {
                 // The screens use the database, so they only appear once the gate allows opening it.
                 var attempt by remember { mutableIntStateOf(0) }
                 val startup by produceState<DatabaseStartup?>(initialValue = null, attempt) {
-                    value = withContext(Dispatchers.IO) { databaseGate.prepare() }
+                    val prepared = withContext(Dispatchers.IO) { databaseGate.prepare() }
+                    // Settings say when "today" starts, so they are read before any screen counts cards.
+                    studyCalendar.awaitLoaded()
+                    value = prepared
                 }
                 when (val state = startup) {
                     null -> Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}

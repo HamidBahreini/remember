@@ -2,6 +2,8 @@ package io.github.hamidbahreini.remember.ui.notetypes
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
+import io.github.hamidbahreini.remember.ui.TestViewModels
+import io.github.hamidbahreini.remember.review.template.TemplateProblem
 import io.github.hamidbahreini.remember.data.TestClock
 import io.github.hamidbahreini.remember.data.db.RememberDatabase
 import io.github.hamidbahreini.remember.data.entities.FieldKind
@@ -66,21 +68,24 @@ class NoteTypeEditorLogicTest {
         french = db.deckDao().byName("Français")!!.id
     }
 
+    private val models = TestViewModels()
+
     @After fun close() {
+        models.finish()
         db.close()
         Dispatchers.resetMain()
     }
 
     private suspend fun editorOfCopy(key: String): Pair<Long, NoteTypeEditorViewModel> {
         val id = types.duplicate(notes.noteTypes().first { it.builtInKey == key }.id)
-        val model = NoteTypeEditorViewModel(types, player, SavedStateHandle(mapOf("typeId" to id)))
+        val model = models.track(NoteTypeEditorViewModel(types, player, SavedStateHandle(mapOf("typeId" to id))))
         model.state.first { it.draft != null }
         return id to model
     }
 
     @Test
     fun `the list puts the built-in types first, and a new copy is opened in the editor`() = runTest {
-        val model = NoteTypesViewModel(types, notes)
+        val model = models.track(NoteTypesViewModel(types, notes))
         var state = model.state.first { !it.loading }
         assertTrue(state.types.all { it.type.builtInKey != null })
         model.duplicate(state.types.first { it.type.builtInKey == "basic" }.type.id)
@@ -102,10 +107,10 @@ class NoteTypeEditorLogicTest {
         // The preview: sample text while there was no note when the editor opened.
         val preview = model.state.value.preview()!!
         assertTrue(preview.html, "(Meaning)" in preview.html)
-        assertEquals(emptyList<String>(), preview.problems)
+        assertEquals(emptyList<TemplateProblem>(), preview.problems)
         // A mistake in a template shows up at once.
         model.setLayoutFront("{{Nope}}")
-        assertEquals(listOf("Unknown field in {{Nope}}"), model.state.value.preview()!!.problems)
+        assertEquals(listOf(TemplateProblem.UnknownField("{{Nope}}")), model.state.value.preview()!!.problems)
         model.setLayoutFront("{{Meaning}}")
 
         // Names that are taken or invalid are refused; a rename goes into the layouts.

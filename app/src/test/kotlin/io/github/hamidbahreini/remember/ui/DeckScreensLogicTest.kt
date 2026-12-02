@@ -60,10 +60,13 @@ class DeckScreensLogicTest {
         settings = AppSettings(PreferenceDataStoreFactory.create { settingsFile })
         val calendars = StudyCalendarProvider { StudyCalendar(ZoneOffset.UTC, dayStartHour = 4) }
         val study = StudyRepository(db, TestClock, calendars)
-        home = HomeViewModel(decks, study, settings, StatsRepository(db, study, settings, calendars, TestClock), TestClock)
+        home = models.track(HomeViewModel(decks, study, settings, StatsRepository(db, study, settings, calendars, TestClock), TestClock))
     }
 
+    private val models = TestViewModels()
+
     @After fun close() {
+        models.finish()
         db.close()
         Dispatchers.resetMain()
     }
@@ -72,7 +75,7 @@ class DeckScreensLogicTest {
     private suspend fun presetId(name: String) = db.deckConfigDao().byName(name)!!.id
     private suspend fun rows() = DeckTree.rows(db.deckDao().all(), emptyMap())
     private suspend fun options(deck: String): DeckOptionsViewModel =
-        DeckOptionsViewModel(decks, SavedStateHandle(mapOf("deckId" to deckId(deck)))).also { model -> model.state.first { it.form != null } }
+        models.track(DeckOptionsViewModel(decks, SavedStateHandle(mapOf("deckId" to deckId(deck))))).also { model -> model.state.first { it.form != null } }
 
     // ---------- the deck list
 

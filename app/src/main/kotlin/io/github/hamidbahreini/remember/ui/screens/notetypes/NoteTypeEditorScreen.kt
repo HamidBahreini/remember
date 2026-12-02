@@ -70,6 +70,8 @@ import io.github.hamidbahreini.remember.data.repositories.NoteTypeDraft
 import io.github.hamidbahreini.remember.data.repositories.NoteTypeProblem
 import io.github.hamidbahreini.remember.review.template.CardPage
 import io.github.hamidbahreini.remember.review.template.PlayTap
+import io.github.hamidbahreini.remember.review.template.TemplateProblem
+import io.github.hamidbahreini.remember.ui.components.embedded
 import io.github.hamidbahreini.remember.ui.components.CardView
 import io.github.hamidbahreini.remember.ui.components.cardColors
 import io.github.hamidbahreini.remember.ui.components.inOwnDirection
@@ -351,7 +353,7 @@ private fun Preview(state: NoteTypeEditorUiState, actions: NoteTypeEditorActions
     }
     OutlinedCard(Modifier.fillMaxWidth()) { previewArea(shown, Modifier.fillMaxWidth().height(260.dp)) }
     for (problem in preview.problems) {
-        Text(stringResource(R.string.type_preview_problems, problem), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.type_preview_problems, templateProblemText(problem)), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
     }
     Text(stringResource(R.string.type_preview_sample), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
@@ -414,11 +416,18 @@ private fun problemText(problem: NoteTypeProblem): String = when (problem) {
     NoteTypeProblem.NameTaken -> stringResource(R.string.type_problem_name_taken)
     NoteTypeProblem.NoFields -> stringResource(R.string.type_problem_no_fields)
     NoteTypeProblem.FieldNameEmpty -> stringResource(R.string.type_problem_field_empty)
-    is NoteTypeProblem.FieldNameTwice -> stringResource(R.string.type_problem_field_twice, problem.name)
-    is NoteTypeProblem.FieldNameInvalid -> stringResource(R.string.type_problem_field_invalid, problem.name)
-    is NoteTypeProblem.FieldHasContent -> pluralStringResource(R.plurals.type_problem_field_content, problem.notes, localizedNumber(problem.notes), problem.name)
+    is NoteTypeProblem.FieldNameTwice -> stringResource(R.string.type_problem_field_twice, embedded(problem.name))
+    is NoteTypeProblem.FieldNameInvalid -> stringResource(R.string.type_problem_field_invalid, embedded(problem.name))
+    is NoteTypeProblem.FieldHasContent -> pluralStringResource(R.plurals.type_problem_field_content, problem.notes, localizedNumber(problem.notes), embedded(problem.name))
     NoteTypeProblem.NoLayout -> stringResource(R.string.type_problem_no_layout)
     NoteTypeProblem.LayoutNameEmpty -> stringResource(R.string.type_problem_layout_name)
-    is NoteTypeProblem.LayoutHasCards -> pluralStringResource(R.plurals.type_problem_layout_cards, problem.cards, localizedNumber(problem.cards), problem.name)
+    is NoteTypeProblem.LayoutHasCards -> pluralStringResource(R.plurals.type_problem_layout_cards, problem.cards, localizedNumber(problem.cards), embedded(problem.name))
     NoteTypeProblem.NoGapField -> stringResource(R.string.type_problem_no_gap_field)
+}
+
+@Composable
+private fun templateProblemText(problem: TemplateProblem): String = when (problem) {
+    is TemplateProblem.UnknownField -> stringResource(R.string.template_problem_unknown_field, embedded(problem.placeholder))
+    is TemplateProblem.SectionNotClosed -> stringResource(R.string.template_problem_not_closed, embedded(problem.opening), embedded(problem.closing))
+    is TemplateProblem.NothingToClose -> stringResource(R.string.template_problem_nothing_to_close, embedded(problem.closing))
 }

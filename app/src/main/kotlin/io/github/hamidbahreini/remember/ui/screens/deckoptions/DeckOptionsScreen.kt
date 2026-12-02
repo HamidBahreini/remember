@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.hamidbahreini.remember.ui.components.embedded
 import io.github.hamidbahreini.remember.R
 import io.github.hamidbahreini.remember.ui.components.inOwnDirection
 import io.github.hamidbahreini.remember.ui.screens.home.presetSummary
@@ -105,7 +106,7 @@ fun DeckOptionsScreen(
                 text = if (state.sharedWith.isEmpty()) {
                     stringResource(R.string.options_not_shared)
                 } else {
-                    stringResource(R.string.options_shared, state.sharedWith.joinToString(stringResource(R.string.list_separator)) { "«$it»" })
+                    stringResource(R.string.options_shared, state.sharedWith.map { "«${embedded(it)}»" }.joinToString(stringResource(R.string.list_separator)))
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

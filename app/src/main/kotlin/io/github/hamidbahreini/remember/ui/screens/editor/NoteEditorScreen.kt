@@ -93,6 +93,7 @@ import io.github.hamidbahreini.remember.review.template.HtmlSanitizer
 import io.github.hamidbahreini.remember.review.template.PlayItem
 import io.github.hamidbahreini.remember.review.template.PlayTap
 import io.github.hamidbahreini.remember.review.template.TemplateRenderer
+import io.github.hamidbahreini.remember.ui.components.embedded
 import io.github.hamidbahreini.remember.ui.components.CardView
 import io.github.hamidbahreini.remember.ui.components.cardColors
 import io.github.hamidbahreini.remember.ui.components.currentLocale
@@ -564,7 +565,7 @@ private fun VersionCard(state: NoteEditorUiState, version: NoteVersionEntity, me
                 }
                 if (def.kind == FieldKind.Audio) value = stringResource(R.string.editor_history_recording)
                 Text(
-                    text = "${fieldLabel(type, def.name)}: $value",
+                    text = "${fieldLabel(type, def.name)}: ${embedded(value)}",
                     style = MaterialTheme.typography.bodySmall.inOwnDirection,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,

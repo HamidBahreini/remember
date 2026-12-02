@@ -101,12 +101,15 @@ class ReviewLogicTest {
         lessonDeck = db.deckDao().all().first { it.name.endsWith("(présent)") }.id
     }
 
+    private val models = TestViewModels()
+
     @After fun close() {
+        models.finish()
         db.close()
         Dispatchers.resetMain()
     }
 
-    private fun review(deckId: Long) = ReviewViewModel(study, decks, player, voice, recorder, attempts, stats, TestClock, SavedStateHandle(mapOf("deckId" to deckId)))
+    private fun review(deckId: Long) = models.track(ReviewViewModel(study, decks, player, voice, recorder, attempts, stats, TestClock, SavedStateHandle(mapOf("deckId" to deckId))))
     private fun ReviewUiState.cardId(): Long? = (stage as? ReviewStage.Studying)?.card?.cardId
 
     /** The voice is asked from another thread; this waits (in real time) until it has been. */
@@ -288,7 +291,7 @@ class ReviewLogicTest {
 
     @Test
     fun `the lesson introduction offers its text, its counts and its play buttons`() = runTest {
-        val model = DeckIntroViewModel(decks, study, player, voice, SavedStateHandle(mapOf("deckId" to lessonDeck)))
+        val model = models.track(DeckIntroViewModel(decks, study, player, voice, SavedStateHandle(mapOf("deckId" to lessonDeck))))
         val state = model.state.first { it.intro != null && it.voice != null && it.counts.total > 0 }
         assertEquals("01 être & avoir (présent)", state.deckTitle)
         assertEquals(15, state.counts.newCards)

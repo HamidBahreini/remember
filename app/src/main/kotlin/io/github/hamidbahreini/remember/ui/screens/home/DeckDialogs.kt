@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import io.github.hamidbahreini.remember.ui.components.embedded
 import io.github.hamidbahreini.remember.R
 import io.github.hamidbahreini.remember.data.db.StarterPreset
 import io.github.hamidbahreini.remember.data.entities.DeckConfigEntity
@@ -108,7 +109,7 @@ fun CreateDeckDialog(
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (parent != null) {
-                    Text(stringResource(R.string.deck_create_inside, parent.name.replace("::", " › ")))
+                    Text(stringResource(R.string.deck_create_inside, embedded(parent.name.replace("::", " › "))))
                 }
                 DeckNameField(name = name, onNameChange = { name = it; problem = null }, problem = problem)
                 Text(stringResource(R.string.deck_language_label), style = MaterialTheme.typography.labelLarge)
@@ -197,7 +198,7 @@ fun DeleteDeckDialog(deck: DeckRow, contents: DeckDeletion, onDelete: () -> Unit
     if (contents.cards > 0) {
         AlertDialog(
             onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.deck_delete_blocked_title, deck.title)) },
+            title = { Text(stringResource(R.string.deck_delete_blocked_title, embedded(deck.title))) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(pluralStringResource(R.plurals.deck_delete_blocked_cards, contents.cards, contents.cards))
@@ -210,7 +211,7 @@ fun DeleteDeckDialog(deck: DeckRow, contents: DeckDeletion, onDelete: () -> Unit
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.deck_delete_title, deck.title)) },
+        title = { Text(stringResource(R.string.deck_delete_title, embedded(deck.title))) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.deck_delete_empty))

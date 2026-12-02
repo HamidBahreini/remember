@@ -85,6 +85,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import io.github.hamidbahreini.remember.ui.components.embedded
 import io.github.hamidbahreini.remember.R
 import io.github.hamidbahreini.remember.data.entities.CardFlag
 import io.github.hamidbahreini.remember.data.entities.FieldDirection
@@ -244,7 +245,7 @@ fun BrowseScreen(
 private fun messageText(message: BrowseMessage): String {
     val count = localizedNumber(message.notes)
     return when (message) {
-        is BrowseMessage.Moved -> pluralStringResource(R.plurals.browse_moved, message.notes, count, message.deck)
+        is BrowseMessage.Moved -> pluralStringResource(R.plurals.browse_moved, message.notes, count, embedded(message.deck))
         is BrowseMessage.TagsChanged -> pluralStringResource(R.plurals.browse_tags_changed, message.notes, count)
         is BrowseMessage.Suspended -> pluralStringResource(if (message.suspended) R.plurals.browse_suspended else R.plurals.browse_unsuspended, message.notes, count)
         is BrowseMessage.FlagChanged -> pluralStringResource(R.plurals.browse_flag_changed, message.notes, count)

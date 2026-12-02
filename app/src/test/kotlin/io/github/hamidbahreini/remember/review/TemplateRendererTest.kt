@@ -1,5 +1,6 @@
 package io.github.hamidbahreini.remember.review
 
+import io.github.hamidbahreini.remember.review.template.TemplateProblem
 import io.github.hamidbahreini.remember.data.entities.FieldDef
 import io.github.hamidbahreini.remember.data.entities.FieldDirection
 import io.github.hamidbahreini.remember.data.entities.FieldKind
@@ -106,9 +107,9 @@ class TemplateRendererTest {
     fun `mistakes in a template are reported and do not break the card`() {
         val unknown = front("a {{Nope}} b")
         assertEquals("a <span class=\"template-error\">{unknown field: Nope}</span> b", unknown.html)
-        assertEquals(listOf("Unknown field in {{Nope}}"), unknown.problems)
-        assertEquals(listOf("Section {{#Word}} is never closed"), front("{{#Word}}x").problems)
-        assertEquals(listOf("{{/Word}} does not close a section"), front("x{{/Word}}").problems)
+        assertEquals(listOf(TemplateProblem.UnknownField("{{Nope}}")), unknown.problems)
+        assertEquals(listOf(TemplateProblem.SectionNotClosed("{{#Word}}", "{{/Word}}")), front("{{#Word}}x").problems)
+        assertEquals(listOf(TemplateProblem.NothingToClose("{{/Word}}")), front("x{{/Word}}").problems)
         assertTrue(front("{{Word}}{{#Notes}}n{{/Notes}}").problems.isEmpty())
     }
 

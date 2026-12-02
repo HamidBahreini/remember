@@ -98,7 +98,7 @@ Each user sets their own profile in the app (Settings → Profile); it is inject
   - `Importer` / `Exporter`: CSV and JSON first, APKG later.
   - `Scheduler` (in `:srs`): FSRS-6 now; a newer FSRS version can be added later.
 - Feature flags (Settings → Experimental) for new or unstable features.
-- UI in English (default) and Persian, with full RTL support for Persian. Text direction is set per card field (French/English LTR, Persian RTL, or automatic). Names I typed myself (decks, presets) keep their own direction in both interfaces.
+- UI in English (default) and Persian, with full RTL support for Persian. Text direction is set per card field (French/English LTR, Persian RTL, or automatic). Names I typed myself (decks, presets) keep their own direction in both interfaces. Text of another direction inside a sentence (a French sentence, a name or a template code in a Persian sentence) is isolated, so its punctuation stays with it (`embedded()`).
 - **`minSdk = 33`** (Android 13), the Android version of the development phone. The app uses Android 13 features directly (e.g. the built-in per-app language), with no code paths for older versions.
 - **Build variants** (decision P1):
   - `release`: the real app I use every day (`io.github.hamidbahreini.remember`, "Remember"), signed with my personal keystore (§9).
@@ -131,7 +131,7 @@ The other tables are added in their own phases, each through a Migration with a 
     - "Français": 15 new cards per day, in the order they were added, so that frequent words come first.
     - "English": 5 new cards per day.
   - Every value of a preset, including the 15 and the 5, can be changed in the app (deck options, §5.4).
-  - When "today" begins (`dayStartHour`, default 4:00) is **one app setting** (Settings → Studying, any full hour from 0:00 to 23:00), not part of a preset: daily limits, streaks and statistics are counted for the whole app.
+  - When "today" begins (`dayStartHour`, default 4:00) is **one app setting** (Settings → Studying, any full hour from 0:00 to 23:00), not part of a preset: daily limits, streaks and statistics are counted for the whole app. The app reads it in the background at startup, before the first screen counts cards; no code waits for a setting by blocking a thread.
 - `NoteType(id, name, fields: List<FieldDef(name, dir ltr|rtl, kind text|image|audio)>, templates: List<CardTemplate(ord, name, front, back, enabled)>, css, kind standard|cloze, builtInKey?, builtInVersion)`. A disabled template creates no cards; this is how "Word → Meaning" is off by default (§5.1).
   - `kind` says how cards are made: one per enabled template, or one per cloze number. `builtInKey` marks a built-in type; the app can update a built-in type when a newer `builtInVersion` ships. Built-in types are read-only: I duplicate one to change it (§5.1).
 - `Note(id, guid /* stable, random, unique */, noteTypeId, fieldsJson, tags, source manual|ai|import, createdAt, updatedAt)`

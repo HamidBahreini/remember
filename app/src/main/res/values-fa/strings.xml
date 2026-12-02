@@ -365,7 +365,7 @@
     <string name="editor_gender_masculine">مذکر</string>
     <string name="editor_gender_feminine">مؤنث</string>
     <string name="editor_gender_none">هیچ‌کدام</string>
-    <string name="editor_gender_help">از روی le، la، un یا une پر می‌شود. بعد از l’ یا les خودت انتخاب کن.</string>
+    <string name="editor_gender_help">از روی le، la، un یا une پر می‌شود. بعد از l’\u200E یا les خودت انتخاب کن.</string>
     <string name="field_front">رو</string>
     <string name="field_back">پشت</string>
     <string name="field_word_with_article">واژه (با حرف تعریف)</string>
@@ -450,10 +450,13 @@
     <string name="type_layout_front">سمت سؤال</string>
     <string name="type_layout_back">سمت جواب</string>
     <string name="type_layout_remove">حذف این طرح</string>
-    <string name="type_layout_help">فیلد را به شکل {{Name}} بنویس. {{FrontSide}} سمت سؤال را تکرار می‌کند؛ {{#Name}}…{{/Name}} محتوایش را فقط وقتی نشان می‌دهد که آن فیلد پر باشد.</string>
+    <string name="type_layout_help">فیلد را به شکل \u200E{{Name}}\u200E بنویس. \u200E{{FrontSide}}\u200E سمت سؤال را تکرار می‌کند؛ \u200E{{#Name}}…{{/Name}}\u200E محتوایش را فقط وقتی نشان می‌دهد که آن فیلد پر باشد.</string>
     <string name="type_preview">پیش‌نمایش</string>
     <string name="type_preview_sample">با تازه‌ترین یادداشتت از این نوع، یا اگر نباشد با متن نمونه.</string>
     <string name="type_preview_problems">طرح مشکل دارد: %1$s</string>
+    <string name="template_problem_unknown_field">%1$s به فیلدی اشاره می‌کند که این نوع یادداشت ندارد.</string>
+    <string name="template_problem_not_closed">%1$s هیچ‌جا بسته نشده. بعد از آن %2$s را اضافه کن.</string>
+    <string name="template_problem_nothing_to_close">%1$s بخشی را می‌بندد که باز نیست.</string>
     <string name="type_css">ظاهر (CSS)</string>
     <string name="type_saved">ذخیره شد.</string>
     <string name="type_problem_name_empty">نوع یادداشت نام می‌خواهد.</string>
@@ -472,7 +475,7 @@
         <item quantity="one">طرح «%2$s» %1$s کارت دارد. نمی‌شود حذف یا خاموشش کرد، وگرنه تاریخچهٔ کارت از بین می‌رود.</item>
         <item quantity="other">طرح «%2$s» %1$s کارت دارد. نمی‌شود حذف یا خاموشش کرد، وگرنه تاریخچهٔ کارت‌ها از بین می‌رود.</item>
     </plurals>
-    <string name="type_problem_no_gap_field">سمت سؤال به {{cloze:Field}} نیاز دارد تا جای خالی نشان داده شود.</string>
+    <string name="type_problem_no_gap_field">سمت سؤال به \u200E{{cloze:Field}}\u200E نیاز دارد تا جای خالی نشان داده شود.</string>
     <!-- Statistics, daily goal and streak (SPEC §5.6) -->
     <string name="menu_stats">آمار</string>
     <string name="stats_title">آمار</string>
