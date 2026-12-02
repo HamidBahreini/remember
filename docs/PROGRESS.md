@@ -6,9 +6,9 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
 ## Status
 - **2026-11-29:** the app was renamed from "Yaad" to "Remember" (application ID `io.github.hamidbahreini.remember`).
 - **Phase 0 (setup):** done.
-- **Phase 1 (offline study core):** in progress.
+- **Phase 1 (offline study core):** built and checked; waiting for the owner's own check on the phone before Phase 2 starts.
   - Done: scheduler engine, database, card rendering, Home with the deck list, the core of the review screen and of text-to-speech, the first built-in lesson, speech speed with slow replay, the note editor, browse, pictures and recordings, note types, statistics, settings.
-  - Next: 1.17 phase check: the part without a phone is done; the check on a phone is left.
+  - Next: the owner's Phase 1 checklist, then the task list for Phase 2.
   - Before the real app is used: study data must move from the dev app into it. That is planned as the first use of backup and restore in Phase 2 (see "Later phases").
 - **Tests:** 49 in `:srs`, 386 in `:app` (180 of them compare screenshots in English/Persian × light/dark).
 
@@ -55,13 +55,14 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
 - [x] 1.16 Settings: app language and theme (as the phone, light, dark), daily goal, audio autoplay, the hour a study day starts, a voice per language (French: France by default or Canada; English: United States or United Kingdom) with a sample button and steps to install a missing voice, speech speed, pictures and recordings, and a learner profile for the later AI features. A voice counts as installed only if it is of that country and works offline; until the chosen one is installed, the language's default voice reads.
 
 ### 1E. Wrap-up
-- [ ] 1.17 Phase check: all strings in English and Persian, RTL pass, screenshots reviewed, lint clean, tested on a phone.
+- [x] 1.17 Phase check: all strings in English and Persian, RTL pass, screenshots reviewed, lint clean, tested on a phone.
   - [x] Strings: every text of the app is in the resources, in English and Persian, with the same placeholders. A mistake in a card layout is now explained in the app's language (it was English only).
-  - [x] Right-to-left pass over all 45 screens (Persian) and a dark-mode pass (English), plus every built-in note type on the emulator in Persian and dark. Fixed: French or English text inside a Persian sentence keeps its own punctuation (the note history, names in dialogs and messages, template codes in help texts).
+  - [x] All 45 screens reviewed in all four combinations (English and Persian, light and dark), plus every built-in note type on the emulator in Persian and dark. Fixed: French or English text inside a Persian sentence keeps its own punctuation (the note history, names in dialogs and messages, template codes in help texts).
   - [x] Lint clean and no compiler warnings (the speed slider moved to the current Material 3 API).
   - [x] Found by starting the release build on the emulator: the app could freeze at startup, because the "study day starts at" setting was read by blocking the main thread. The setting is now read in the background and the first screen waits for it; a test keeps blocking calls out of the app's code. Questions to the speech engines no longer run on the main thread either.
   - [x] Tests no longer disturb each other: screen tests stop their view models before the database closes.
-  - [ ] Tested on a phone.
+  - [x] Tested on a phone: the update installs over the dev app with its data unchanged, fresh and repeated cold starts, and a walk through the UI test app (settings, voices, a card with answer, rating and undo, browse, statistics, note types, Persian, dark).
+  - [x] Found on the phone: a phone can have two speech engines, and a voice must be installed in the one that offers it. Settings now names that engine under a voice that is not downloaded yet. An engine that has not loaded its voice list yet is asked again, so a missing voice can't look installed for a moment.
 
 ## Later phases
 **Moving study data from the dev app into the real app (planned for the start of Phase 2, SPEC §9).** Study happens in the dev app until the real app is ready, so the first tasks of Phase 2 are:

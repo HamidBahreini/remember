@@ -43,6 +43,7 @@ class SettingsScreenshotTest(private val variant: ScreenshotVariant) {
             goal = DailyGoal(GoalKind.Minutes, minutes = 25, restDay = false), theme = ThemeChoice.Dark, autoplay = false, dayStartHour = 3,
             voices = mapOf(DeckLanguage.French to "fr_CA", DeckLanguage.English to "en_GB"),
             voiceStatus = allVoices + mapOf("fr_CA" to VoiceStatus.MissingData, "en_GB" to VoiceStatus.NotSupported),
+            voiceOfferedBy = mapOf("fr_CA" to "Speech Recognition and Synthesis from Google"),
             profile = LearnerProfile(nativeLanguage = "فارسی", alsoExplainInPersian = true, frenchLevel = "A1", englishLevel = "B2"),
             speeds = mapOf(DeckLanguage.French to 50, DeckLanguage.English to 120), noVoice = DeckLanguage.French,
         ),

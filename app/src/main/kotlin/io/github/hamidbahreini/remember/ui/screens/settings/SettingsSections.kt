@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import io.github.hamidbahreini.remember.ui.components.embedded
 import io.github.hamidbahreini.remember.R
 import io.github.hamidbahreini.remember.data.entities.DeckLanguage
 import io.github.hamidbahreini.remember.media.tts.VoiceStatus
@@ -142,6 +143,7 @@ internal val voiceLabels = mapOf(
 internal fun VoicesSection(
     voices: Map<DeckLanguage, String>,
     status: Map<String, VoiceStatus>,
+    offeredBy: Map<String, String>,
     onVoice: (DeckLanguage, String) -> Unit,
     onPlay: (DeckLanguage, String) -> Unit,
     onOpenVoiceSettings: () -> Unit,
@@ -153,14 +155,15 @@ internal fun VoicesSection(
         val chosen = voices[language] ?: Voices.defaultFor(language)
         for (locale in Voices.of(language)) {
             val name = stringResource(voiceLabels.getValue(locale))
-            val state = stringResource(
-                when (status[locale]) {
-                    VoiceStatus.Ready -> R.string.voice_status_ready
-                    VoiceStatus.MissingData -> R.string.voice_status_missing_data
-                    VoiceStatus.NotSupported -> R.string.voice_status_not_supported
-                    null -> R.string.voice_status_checking
-                },
-            )
+            val engine = offeredBy[locale]
+            val state = when (status[locale]) {
+                VoiceStatus.Ready -> stringResource(R.string.voice_status_ready)
+                // Which engine has the voice matters: it must be installed there, not in the phone's other engine.
+                VoiceStatus.MissingData ->
+                    if (engine != null) stringResource(R.string.voice_status_missing_data_in, embedded(engine)) else stringResource(R.string.voice_status_missing_data)
+                VoiceStatus.NotSupported -> stringResource(R.string.voice_status_not_supported)
+                null -> stringResource(R.string.voice_status_checking)
+            }
             val note = if (locale == "fr_FR") stringResource(R.string.voice_fr_FR_note) + " " + state else state
             Choice(selected = locale == chosen, title = name, note = note, onClick = { onVoice(language, locale) }) {
                 val description = stringResource(R.string.voice_play, name)

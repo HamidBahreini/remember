@@ -29,6 +29,13 @@ interface TtsEngine {
     suspend fun exactStatus(locale: String): VoiceStatus = status(locale)
 
     /**
+     * The name of the speech engine that offers this voice for download ("Speech Recognition and Synthesis
+     * from Google"), as the phone's settings show it; null if the voice is installed or no engine offers it.
+     * A phone can have several engines, and the voice must be installed in the one that has it.
+     */
+    suspend fun offeredBy(locale: String): String? = null
+
+    /**
      * Reads [text] aloud and returns when it has been spoken (or stopped).
      * @param rate the speed: 1.0 is the voice's normal speed, 0.5 half as fast. The phone's own
      *   speech-rate and pitch settings are never used (see `SpeechSpeed`).

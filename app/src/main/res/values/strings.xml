@@ -572,12 +572,13 @@
     <string name="voice_en_GB">English (United Kingdom)</string>
     <string name="voice_status_ready">Installed</string>
     <string name="voice_status_missing_data">Not downloaded yet</string>
+    <string name="voice_status_missing_data_in">Not downloaded yet. Offered by “%1$s”.</string>
     <string name="voice_status_not_supported">Not on this phone</string>
     <string name="voice_status_checking">Checking…</string>
     <string name="voice_play">Play a sample in this voice: %1$s</string>
     <string name="voice_fallback">Until it is installed, %1$s is read with %2$s.</string>
     <string name="voice_install_title">How to install a voice</string>
-    <string name="voice_install_steps">1. Tap “Open voice settings” below.\n2. Tap the gear ⚙ next to the speech engine (Google or Samsung).\n3. Choose “Install voice data”, then the language, for example “French (Canada)”, and download it.\n4. Come back here: the voice shows as “Installed”.</string>
+    <string name="voice_install_steps">1. Tap “Open voice settings” below.\n2. Tap the gear ⚙ next to the speech engine that offers the voice (its name is under the voice above).\n3. Choose “Install voice data”, then the language, for example “French (Canada)”, and download it.\n4. Come back here: the voice shows as “Installed”.</string>
     <string name="voice_open_settings">Open voice settings</string>
     <string name="settings_profile">Profile</string>
     <string name="settings_profile_help">Only on this phone. The AI features, which come later, will use it to explain things at your level; nothing uses it yet.</string>

@@ -45,6 +45,8 @@ data class SettingsUiState(
     val voices: Map<DeckLanguage, String> = Voices.Languages.associateWith(Voices::defaultFor),
     /** Whether the phone can read each voice; a voice is missing from the map until that is known. */
     val voiceStatus: Map<String, VoiceStatus> = emptyMap(),
+    /** For a voice that is not downloaded yet: the name of the speech engine that offers it. */
+    val voiceOfferedBy: Map<String, String> = emptyMap(),
     /** False until the stored settings have been read. */
     val loaded: Boolean = false,
 )
@@ -59,6 +61,7 @@ class SettingsViewModel @Inject constructor(
     private val tts: TtsEngine,
 ) : ViewModel(), SettingsActions {
     private val voiceStatus = MutableStateFlow<Map<String, VoiceStatus>>(emptyMap())
+    private val voiceOfferedBy = MutableStateFlow<Map<String, String>>(emptyMap())
 
     private val noVoice = MutableStateFlow<DeckLanguage?>(null)
     private val media = MutableStateFlow<MediaUsage?>(null)
@@ -79,6 +82,7 @@ class SettingsViewModel @Inject constructor(
             state.copy(goal = general.goal, theme = general.theme, autoplay = general.autoplay, dayStartHour = general.dayStartHour, profile = general.profile)
         }
         .combine(combine(Voices.Languages.map { settings.voice(it) }) { chosen -> Voices.Languages.zip(chosen.toList()).toMap() }) { state, voices -> state.copy(voices = voices) }
+        .combine(voiceOfferedBy) { state, engines -> state.copy(voiceOfferedBy = engines) }
         .combine(voiceStatus) { state, status -> state.copy(voiceStatus = status, loaded = true) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
@@ -122,7 +126,10 @@ class SettingsViewModel @Inject constructor(
     /** Asks the phone again which voices it has: I may just have installed one in the phone's settings. */
     fun recheckVoices() {
         viewModelScope.launch {
-            voiceStatus.value = Voices.Languages.flatMap(Voices::of).associateWith { tts.exactStatus(it) }
+            val status = Voices.Languages.flatMap(Voices::of).associateWith { tts.exactStatus(it) }
+            voiceOfferedBy.value = status.filterValues { it == VoiceStatus.MissingData }.keys
+                .mapNotNull { locale -> tts.offeredBy(locale)?.let { locale to it } }.toMap()
+            voiceStatus.value = status
         }
     }
 

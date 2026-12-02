@@ -128,7 +128,7 @@ fun SettingsScreen(
             HorizontalDivider(modifier = Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
             StudySection(state.autoplay, state.dayStartHour, actions::setAutoplay, actions::setDayStartHour)
             HorizontalDivider(modifier = Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
-            VoicesSection(state.voices, state.voiceStatus, actions::setVoice, actions::playVoiceSample, onOpenVoiceSettings)
+            VoicesSection(state.voices, state.voiceStatus, state.voiceOfferedBy, actions::setVoice, actions::playVoiceSample, onOpenVoiceSettings)
             HorizontalDivider(modifier = Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
             SectionTitle(stringResource(R.string.settings_speech_speed))
             Text(
