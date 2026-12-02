@@ -41,6 +41,44 @@ class PreMigrationBackupTest {
     }
 
     @Test
+    fun `a newer version still in the wal file counts, so an upgraded database is not copied again`() {
+        val file = context.getDatabasePath("wal.db").apply { parentFile!!.mkdirs() }
+        // An app that is stopped without closing its database leaves its last changes in "-wal".
+        val app = SQLiteDatabase.openOrCreateDatabase(file, null)
+        try {
+            app.enableWriteAheadLogging()
+            app.execSQL("CREATE TABLE card (id INTEGER PRIMARY KEY, word TEXT)")
+            app.version = 1
+            app.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() } // version 1 is in the main file
+            app.version = 2 // only in -wal, like an upgrade that SQLite has not written back yet
+            app.execSQL("INSERT INTO card (word) VALUES ('la pomme')")
+            assertEquals("the main file still says 1", 1, PreMigrationBackup.headerVersionOf(file))
+            assertTrue(File(file.path + "-wal").length() > 0)
+
+            assertEquals(2, PreMigrationBackup.schemaVersionOf(file))
+            assertNull(PreMigrationBackup.copyIfUpgradeNeeded(context, "wal.db", codeVersion = 2, now = now))
+            assertNull(File(context.filesDir, "safety").listFiles()?.firstOrNull())
+
+            // The next upgrade is copied, with its -wal file, so the copy holds the newest data.
+            val folder = PreMigrationBackup.copyIfUpgradeNeeded(context, "wal.db", codeVersion = 3, now = now)!!
+            assertEquals("remember-v2-before-v3-20260310-100000", folder.name)
+            assertTrue(File(folder, "wal.db-wal").isFile)
+            SQLiteDatabase.openDatabase(File(folder, "wal.db").path, null, SQLiteDatabase.OPEN_READONLY).use { copy ->
+                assertEquals(2, copy.version)
+                copy.rawQuery("SELECT word FROM card", null).use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals("la pomme", cursor.getString(0))
+                }
+            }
+            // Reading the version changed nothing: the app's own connection goes on as before.
+            app.execSQL("INSERT INTO card (word) VALUES ('le pain')")
+            assertEquals(2, app.version)
+        } finally {
+            app.close()
+        }
+    }
+
+    @Test
     fun `an older database is copied before it is upgraded, and the copy can be opened`() {
         val original = oldDatabase("old.db", version = 1)
 

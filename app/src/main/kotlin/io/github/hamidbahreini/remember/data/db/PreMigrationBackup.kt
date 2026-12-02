@@ -2,6 +2,8 @@ package io.github.hamidbahreini.remember.data.db
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
 import android.os.storage.StorageManager
 import java.io.File
 import java.io.IOException
@@ -65,10 +67,31 @@ object PreMigrationBackup {
     }
 
     /**
-     * Reads the schema version from the file itself, without opening it as a database.
-     * SQLite stores it as a 4-byte number at position 60 of the file. Returns null if there is no database file.
+     * The schema version SQLite sees in [database], or null if there is no database file.
+     *
+     * The header of the main file is not enough: SQLite keeps recent changes, a new version number among them, in
+     * the "-wal" file until it writes them back, and on a phone that can take long because the app is usually
+     * stopped without closing its database. A stale header made a database that was already upgraded look old, so
+     * every start made another copy and pushed the real one out (found on 2026-12-01). So the version is asked from
+     * SQLite itself, as Room asks it, over a read-only connection that changes nothing. Only if SQLite can't open
+     * the file is the header used.
      */
     fun schemaVersionOf(database: File): Int? {
+        val header = headerVersionOf(database) ?: return null
+        return try {
+            SQLiteDatabase.openDatabase(database.path, null, SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS)
+                .use { it.version }
+        } catch (e: SQLiteException) {
+            header
+        }
+    }
+
+    /**
+     * The schema version in the header of the main file, read without opening it as a database: SQLite stores it
+     * as a 4-byte number at position 60. Null if the file is not a database. It can be older than the real version
+     * (see [schemaVersionOf]).
+     */
+    internal fun headerVersionOf(database: File): Int? {
         if (!database.isFile || database.length() < 100) return null
         RandomAccessFile(database, "r").use { file ->
             val magic = ByteArray(16)
