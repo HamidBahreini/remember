@@ -240,6 +240,9 @@ object BuiltInLessons {
     private const val M = "m"
     private const val F = "f"
 
+    /** For the sentences that use the partitive before a lesson teaches it. */
+    private const val Partitive = "<i>du</i> / <i>de la</i> / <i>de l'</i> mean “some” with things you don't count; a later lesson covers this."
+
     // The sentences use être and avoir from lesson 01 wherever that is natural.
     private val HomeNouns = listOf(
         // At home
@@ -262,13 +265,14 @@ object BuiltInLessons {
         Noun("pomme", "la pomme", F, "la pɔm", "apple", "Elle a <b>une pomme</b>.", "She has an apple."),
         Noun(
             "eau", "l'eau", F, "lo", "water", "Tu as <b>de l'eau</b> ?", "Do you have any water?",
-            "Feminine: <i>de l'eau froide</i>, cold water. Three letters, one sound: /o/.",
+            "Feminine: <i>de l'eau froide</i>, cold water. Three letters, one sound: /o/. $Partitive",
         ),
         Noun("lait", "le lait", M, "lə lɛ", "milk", "<b>Le lait</b> est froid.", "The milk is cold.", "The final <b>t</b> is silent."),
         Noun("cafe", "le café", M, "lə ka.fe", "coffee", "<b>Le café</b> est prêt.", "The coffee is ready.", "Also the place: <i>un café</i>."),
         Noun(
             "oeuf", "l'œuf", M, "lœf", "egg", "J'ai <b>un œuf</b> et du pain.", "I have an egg and some bread.",
-            "Masculine: <i>un‿œuf</i> /œ̃.n‿œf/. In the plural the f and the s are silent and the vowel changes: <i>des‿œufs</i> /de.z‿ø/.",
+            "Masculine: <i>un‿œuf</i> /œ̃.n‿œf/. In the plural the f and the s are silent and the vowel changes: <i>des‿œufs</i> /de.z‿ø/. " +
+                Partitive,
         ),
         Noun(
             "poisson", "le poisson", M, "lə pwa.sɔ̃", "fish", "<b>Le poisson</b> est frais.", "The fish is fresh.",
@@ -294,7 +298,10 @@ object BuiltInLessons {
             "femme", "la femme", F, "la fam", "woman; wife", "<b>La femme</b> est médecin.", "The woman is a doctor.",
             "Pronounced /fam/, with the vowel of <i>la</i>. <i>ma femme</i> = my wife. After <i>être</i>, no article before a job (lesson 01).",
         ),
-        Noun("fille", "la fille", F, "la fij", "girl; daughter", "Ils ont <b>une fille</b>.", "They have a daughter.", "<b>-ille</b> is /ij/ here."),
+        Noun(
+            "fille", "la fille", F, "la fij", "girl; daughter", "Ils ont <b>une fille</b>.", "They have a daughter.",
+            "<b>-ille</b> is /ij/ here, but <i>ville</i> /vil/ and <i>mille</i> /mil/ keep the /l/.",
+        ),
         // Everyday objects
         Noun("livre", "le livre", M, "lə livʁ", "book", "J'ai <b>un nouveau livre</b>.", "I have a new book."),
         Noun("telephone", "le téléphone", M, "lə te.le.fɔn", "phone", "Tu as <b>mon téléphone</b> ?", "Do you have my phone?"),
@@ -365,9 +372,10 @@ object BuiltInLessons {
             So listen to the article: <i>le</i> /lə/, <i>les</i> /le/.</li>
         <li><b>Liaison.</b> Before a vowel sound the <b>s</b> of <i>les</i> and <i>des</i> is pronounced /z/, and the
             <b>n</b> of <i>un</i> is heard: ${say("les‿hommes")} /le.z‿ɔm/, ${say("des‿œufs")} /de.z‿ø/, ${say("un‿homme")} /œ̃.n‿ɔm/.
+            Today many speakers say <i>un</i> with /ɛ̃/, the vowel of <i>pain</i>, instead of /œ̃/.
             The ‿ is only a pronunciation mark; it is never written.</li>
         <li><b>A final -e is not a reliable sign of the feminine.</b> <i>le livre</i>, <i>le fromage</i>, <i>le téléphone</i> and
-            <i>l'homme</i> are masculine. <i>la maison</i>, <i>la clé</i> and <i>l'eau</i> are feminine without it.</li>
+            <i>l'homme</i> are masculine. <i>la maison</i> and <i>l'eau</i> are feminine without it.</li>
         </ol>
 
         <h3>Gender hints you can trust</h3>
@@ -399,7 +407,9 @@ object BuiltInLessons {
         key = VocabularyKey,
         // 1 (2026-12-01): checked twice before it shipped; the second reading sharpened the notes and the
         // wording about h, -ion and the endings.
-        version = 1,
+        // 2 (2026-12-01, after a second reviewer): la clé no longer stands among the words without a final -e,
+        // un may be /ɛ̃/, du / de la / de l' explained on the two cards that use them, ville and mille next to fille.
+        version = 2,
         deckName = "Français::Vocabulaire::01 La maison et la vie quotidienne",
         language = DeckLanguage.French,
         intro = HomeIntro,

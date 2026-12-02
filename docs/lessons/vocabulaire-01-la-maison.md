@@ -1,6 +1,6 @@
 # Lesson: 01 La maison et la vie quotidienne
 
-Built-in lesson `fr-v01`, version 1, deck “Français › Vocabulaire › 01 La maison et la vie quotidienne”.
+Built-in lesson `fr-v01`, version 2, deck “Français › Vocabulaire › 01 La maison et la vie quotidienne”.
 Generated from `BuiltInLessons.kt` by `LessonDocTest`. Don’t edit this file by hand.
 
 **For the reviewer.** Please check for every noun: the spelling and accents, the article and the gender,
@@ -39,8 +39,8 @@ Every French noun is masculine or feminine, things too: a book is masculine, **l
 
 1. **l' hides the gender.** So learn these nouns with *un* or *une* as well. In this lesson **un‿œuf** ▶ **un‿homme** ▶ **un‿ordinateur** ▶ are masculine, like *l'argent*. *l'eau* is feminine: **de l'eau froide** ▶ (cold water).
 2. **The plural -s is silent.** **le livre** ▶ and **les livres** ▶ differ only in the article. So listen to the article: *le* /lə/, *les* /le/.
-3. **Liaison.** Before a vowel sound the **s** of *les* and *des* is pronounced /z/, and the **n** of *un* is heard: **les‿hommes** ▶ /le.z‿ɔm/, **des‿œufs** ▶ /de.z‿ø/, **un‿homme** ▶ /œ̃.n‿ɔm/. The ‿ is only a pronunciation mark; it is never written.
-4. **A final -e is not a reliable sign of the feminine.** *le livre*, *le fromage*, *le téléphone* and *l'homme* are masculine. *la maison*, *la clé* and *l'eau* are feminine without it.
+3. **Liaison.** Before a vowel sound the **s** of *les* and *des* is pronounced /z/, and the **n** of *un* is heard: **les‿hommes** ▶ /le.z‿ɔm/, **des‿œufs** ▶ /de.z‿ø/, **un‿homme** ▶ /œ̃.n‿ɔm/. Today many speakers say *un* with /ɛ̃/, the vowel of *pain*, instead of /œ̃/. The ‿ is only a pronunciation mark; it is never written.
+4. **A final -e is not a reliable sign of the feminine.** *le livre*, *le fromage*, *le téléphone* and *l'homme* are masculine. *la maison* and *l'eau* are feminine without it.
 
 #### Gender hints you can trust
 
@@ -82,10 +82,10 @@ The pictures are from Microsoft’s Fluent UI Emoji (MIT licence; see `THIRD_PAR
 | 8 | <img src="../../app/src/main/assets/lessons/fr-v01/pain.png" width="48" alt=""> | le pain | masculine | /lə pɛ̃/ | bread | **Le pain** est chaud. | The bread is warm. | **ain** is the nasal vowel /ɛ̃/; the n itself is not pronounced. |
 | 9 | <img src="../../app/src/main/assets/lessons/fr-v01/fromage.png" width="48" alt=""> | le fromage | masculine | /lə fʁɔ.maʒ/ | cheese | J'aime **le fromage**. | I like cheese. | Nouns in **-age** are almost always masculine. After *aimer*, French keeps the article: *j'aime le fromage*. |
 | 10 | <img src="../../app/src/main/assets/lessons/fr-v01/pomme.png" width="48" alt=""> | la pomme | feminine | /la pɔm/ | apple | Elle a **une pomme**. | She has an apple. |  |
-| 11 | <img src="../../app/src/main/assets/lessons/fr-v01/eau.png" width="48" alt=""> | l'eau | feminine | /lo/ | water | Tu as **de l'eau** ? | Do you have any water? | Feminine: *de l'eau froide*, cold water. Three letters, one sound: /o/. |
+| 11 | <img src="../../app/src/main/assets/lessons/fr-v01/eau.png" width="48" alt=""> | l'eau | feminine | /lo/ | water | Tu as **de l'eau** ? | Do you have any water? | Feminine: *de l'eau froide*, cold water. Three letters, one sound: /o/. *du* / *de la* / *de l'* mean “some” with things you don't count; a later lesson covers this. |
 | 12 | <img src="../../app/src/main/assets/lessons/fr-v01/lait.png" width="48" alt=""> | le lait | masculine | /lə lɛ/ | milk | **Le lait** est froid. | The milk is cold. | The final **t** is silent. |
 | 13 | <img src="../../app/src/main/assets/lessons/fr-v01/cafe.png" width="48" alt=""> | le café | masculine | /lə ka.fe/ | coffee | **Le café** est prêt. | The coffee is ready. | Also the place: *un café*. |
-| 14 | <img src="../../app/src/main/assets/lessons/fr-v01/oeuf.png" width="48" alt=""> | l'œuf | masculine | /lœf/ | egg | J'ai **un œuf** et du pain. | I have an egg and some bread. | Masculine: *un‿œuf* /œ̃.n‿œf/. In the plural the f and the s are silent and the vowel changes: *des‿œufs* /de.z‿ø/. |
+| 14 | <img src="../../app/src/main/assets/lessons/fr-v01/oeuf.png" width="48" alt=""> | l'œuf | masculine | /lœf/ | egg | J'ai **un œuf** et du pain. | I have an egg and some bread. | Masculine: *un‿œuf* /œ̃.n‿œf/. In the plural the f and the s are silent and the vowel changes: *des‿œufs* /de.z‿ø/. *du* / *de la* / *de l'* mean “some” with things you don't count; a later lesson covers this. |
 | 15 | <img src="../../app/src/main/assets/lessons/fr-v01/poisson.png" width="48" alt=""> | le poisson | masculine | /lə pwa.sɔ̃/ | fish | **Le poisson** est frais. | The fish is fresh. | **ss** is /s/. With one s, *le poison* /pwa.zɔ̃/ is “poison”. |
 | 16 | <img src="../../app/src/main/assets/lessons/fr-v01/gateau.png" width="48" alt=""> | le gâteau | masculine | /lə ɡɑ.to/ | cake | **Le gâteau** est pour toi. | The cake is for you. | Nouns in **-eau** are masculine, except *l'eau* and *la peau*. Plural with x: *des gâteaux*. Today most speakers say /ɡa.to/, with the vowel of *la*. |
 | 17 | <img src="../../app/src/main/assets/lessons/fr-v01/grandmere.png" width="48" alt=""> | la grand-mère | feminine | /la ɡʁɑ̃.mɛʁ/ | grandmother | **Ma grand-mère** est très gentille. | My grandmother is very kind. | *grand* takes no -e here, although the word is feminine. |
@@ -93,7 +93,7 @@ The pictures are from Microsoft’s Fluent UI Emoji (MIT licence; see `THIRD_PAR
 | 19 | <img src="../../app/src/main/assets/lessons/fr-v01/bebe.png" width="48" alt=""> | le bébé | masculine | /lə be.be/ | baby | **Le bébé** a faim. | The baby is hungry. | Masculine for a boy or a girl. *avoir faim* = to be hungry (lesson 01). |
 | 20 | <img src="../../app/src/main/assets/lessons/fr-v01/homme.png" width="48" alt=""> | l'homme | masculine | /lɔm/ | man | **L'homme** est grand. | The man is tall. | Masculine: *un‿homme* /œ̃.n‿ɔm/. The h is not pronounced, and *le* becomes *l'* before this word. |
 | 21 | <img src="../../app/src/main/assets/lessons/fr-v01/femme.png" width="48" alt=""> | la femme | feminine | /la fam/ | woman; wife | **La femme** est médecin. | The woman is a doctor. | Pronounced /fam/, with the vowel of *la*. *ma femme* = my wife. After *être*, no article before a job (lesson 01). |
-| 22 | <img src="../../app/src/main/assets/lessons/fr-v01/fille.png" width="48" alt=""> | la fille | feminine | /la fij/ | girl; daughter | Ils ont **une fille**. | They have a daughter. | **-ille** is /ij/ here. |
+| 22 | <img src="../../app/src/main/assets/lessons/fr-v01/fille.png" width="48" alt=""> | la fille | feminine | /la fij/ | girl; daughter | Ils ont **une fille**. | They have a daughter. | **-ille** is /ij/ here, but *ville* /vil/ and *mille* /mil/ keep the /l/. |
 | 23 | <img src="../../app/src/main/assets/lessons/fr-v01/livre.png" width="48" alt=""> | le livre | masculine | /lə livʁ/ | book | J'ai **un nouveau livre**. | I have a new book. |  |
 | 24 | <img src="../../app/src/main/assets/lessons/fr-v01/telephone.png" width="48" alt=""> | le téléphone | masculine | /lə te.le.fɔn/ | phone | Tu as **mon téléphone** ? | Do you have my phone? |  |
 | 25 | <img src="../../app/src/main/assets/lessons/fr-v01/ordinateur.png" width="48" alt=""> | l'ordinateur | masculine | /lɔʁ.di.na.tœʁ/ | computer | **L'ordinateur** est sur la table. | The computer is on the table. | Masculine: *un‿ordinateur* /œ̃.n‿ɔʁ.di.na.tœʁ/. |

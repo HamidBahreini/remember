@@ -147,7 +147,7 @@ class VocabularyLessonTest {
         assertTrue(deck.description.contains("Always learn a noun with its article"))
         assertEquals(30, db.noteDao().count())
         assertEquals(60, db.cardDao().countInDeck(deck.id))
-        assertEquals(setOf("fr-v01:1"), settings.installedLessons.first())
+        assertEquals(setOf("fr-v01:${lesson.version}"), settings.installedLessons.first())
 
         for (lessonNote in lesson.notes) {
             val note = db.noteDao().byGuid(lessonNote.guid)!!
@@ -212,7 +212,7 @@ class VocabularyLessonTest {
 
         // A later version of the lesson changes two meanings.
         val newer = lesson.copy(
-            version = 2,
+            version = lesson.version + 1,
             notes = lesson.notes.map { if (it.guid.endsWith("word-pomme") || it.guid.endsWith("word-porte")) it.copy(fields = it.fields + ("Meaning" to "changed")) else it },
         )
         installer.installMissing(listOf(newer))
@@ -236,6 +236,6 @@ class VocabularyLessonTest {
             db.deckDao().all().map { it.name },
         )
         assertEquals(BuiltInLessons.All.sumOf { it.notes.size }, db.noteDao().count())
-        assertEquals(setOf("fr-g01:3", "fr-v01:1"), settings.installedLessons.first())
+        assertEquals(BuiltInLessons.All.map { "${it.key}:${it.version}" }.toSet(), settings.installedLessons.first())
     }
 }
