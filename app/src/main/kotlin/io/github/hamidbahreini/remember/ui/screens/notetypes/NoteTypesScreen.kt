@@ -105,7 +105,7 @@ fun NoteTypesScreen(
             val used = open.info.notes
             AlertDialog(
                 onDismissRequest = { dialog = null },
-                title = { Text(stringResource(R.string.types_delete_title, embedded(open.info.type.name))) },
+                title = { Text(stringResource(if (used == 0) R.string.types_delete_title else R.string.types_delete_blocked_title, embedded(open.info.type.name))) },
                 text = {
                     Text(if (used == 0) stringResource(R.string.types_delete_body) else pluralStringResource(R.plurals.types_delete_used, used, localizedNumber(used)))
                 },

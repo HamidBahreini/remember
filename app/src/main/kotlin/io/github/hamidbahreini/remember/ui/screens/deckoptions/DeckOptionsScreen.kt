@@ -106,7 +106,7 @@ fun DeckOptionsScreen(
                 text = if (state.sharedWith.isEmpty()) {
                     stringResource(R.string.options_not_shared)
                 } else {
-                    stringResource(R.string.options_shared, state.sharedWith.map { "«${embedded(it)}»" }.joinToString(stringResource(R.string.list_separator)))
+                    stringResource(R.string.options_shared, state.sharedWith.map { stringResource(R.string.quoted_name, embedded(it)) }.joinToString(stringResource(R.string.list_separator)))
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

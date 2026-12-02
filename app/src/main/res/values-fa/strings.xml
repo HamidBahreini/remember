@@ -10,6 +10,7 @@
     <string name="action_delete">حذف</string>
     <string name="action_back">برگشت</string>
     <string name="list_separator">"، "</string>
+    <string name="quoted_name">«%1$s»</string>
     <string name="more_options">گزینه‌های بیشتر</string>
 
     <string name="home_decks_title">دسته‌ها</string>
@@ -416,6 +417,7 @@
     <string name="types_copy_title">این نوع همراه برنامه می‌آید</string>
     <string name="types_copy_body">به‌روزرسانی‌های برنامه آن را به‌روز نگه می‌دارند، برای همین اینجا قابل تغییر نیست. یک کپی بساز و کپی را تغییر بده: فیلدها، طرح کارت‌ها و ظاهرش.</string>
     <string name="types_delete_title">«%1$s» حذف شود؟</string>
+    <string name="types_delete_blocked_title">«%1$s» قابل حذف نیست</string>
     <string name="types_delete_body">هیچ یادداشتی از این نوع نیست.</string>
     <plurals name="types_delete_used">
         <item quantity="one">%1$s یادداشت از این نوع است، برای همین نمی‌شود حذفش کرد.</item>

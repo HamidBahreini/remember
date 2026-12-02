@@ -13,6 +13,7 @@
     <string name="action_delete">Delete</string>
     <string name="action_back">Back</string>
     <string name="list_separator">", "</string>
+    <string name="quoted_name">“%1$s”</string>
     <string name="more_options">More options</string>
 
     <!-- Home: the deck list -->
@@ -425,6 +426,7 @@
     <string name="types_copy_title">This type comes with the app</string>
     <string name="types_copy_body">App updates keep it up to date, so it can’t be changed here. Make a copy and change the copy: its fields, its card layouts and its style.</string>
     <string name="types_delete_title">Delete “%1$s”?</string>
+    <string name="types_delete_blocked_title">“%1$s” can’t be deleted</string>
     <string name="types_delete_body">No note uses this type.</string>
     <plurals name="types_delete_used">
         <item quantity="one">%1$s note uses this type, so it can’t be deleted.</item>

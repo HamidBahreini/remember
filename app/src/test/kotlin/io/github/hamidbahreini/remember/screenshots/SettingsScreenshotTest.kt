@@ -19,7 +19,7 @@ import org.robolectric.annotation.GraphicsMode
 /** A tall screen, so that the whole page is in one image. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w411dp-h2500dp-420dpi")
+@Config(qualifiers = "w411dp-h2800dp-420dpi")
 class SettingsScreenshotTest(private val variant: ScreenshotVariant) {
 
     private fun settings(name: String, state: SettingsUiState, asking: Boolean = false) = captureScreen(name, variant) {

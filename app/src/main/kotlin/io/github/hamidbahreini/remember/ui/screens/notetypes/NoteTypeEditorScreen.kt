@@ -386,7 +386,7 @@ private fun FieldNameDialog(
                     onValueChange = { field = it },
                     label = { Text(stringResource(R.string.type_field_name)) },
                     singleLine = true,
-                    modifier = Modifier.focusRequester(focus),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
                     isError = name.isNotEmpty() && !usable,
                     supportingText = {
                         Text(stringResource(if (name.isNotEmpty() && !usable) R.string.type_field_name_invalid else if (withKind) R.string.type_field_kind else R.string.type_field_rename_help))

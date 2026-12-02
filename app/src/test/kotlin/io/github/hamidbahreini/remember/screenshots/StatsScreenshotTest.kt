@@ -22,7 +22,7 @@ import org.robolectric.annotation.GraphicsMode
 /** A tall screen, so that the whole page is in one image. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w411dp-h1500dp-420dpi")
+@Config(qualifiers = "w411dp-h1700dp-420dpi")
 class StatsScreenshotTest(private val variant: ScreenshotVariant) {
     private val today = LocalDate.of(2026, 12, 1)
     private val minutes = listOf(12, 0, 18, 22, 9, 14, 0, 16, 21, 25, 11, 19, 23, 8)
