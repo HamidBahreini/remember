@@ -8,7 +8,12 @@ import io.github.hamidbahreini.remember.media.MediaLibrary
 import io.github.hamidbahreini.remember.media.MediaUsage
 import io.github.hamidbahreini.remember.review.CardAudioPlayer
 import io.github.hamidbahreini.remember.settings.AppSettings
+import io.github.hamidbahreini.remember.media.tts.TtsEngine
+import io.github.hamidbahreini.remember.media.tts.VoiceStatus
 import io.github.hamidbahreini.remember.settings.DailyGoal
+import io.github.hamidbahreini.remember.settings.LearnerProfile
+import io.github.hamidbahreini.remember.settings.ThemeChoice
+import io.github.hamidbahreini.remember.settings.Voices
 import io.github.hamidbahreini.remember.settings.SpeechSpeed
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -32,14 +37,29 @@ data class SettingsUiState(
     val imageMaxSide: Int = ImageImport.DefaultMaxSide,
     val removedFiles: Int? = null,
     val goal: DailyGoal = DailyGoal(),
+    val theme: ThemeChoice = ThemeChoice.System,
+    val autoplay: Boolean = true,
+    val dayStartHour: Int = AppSettings.DefaultDayStartHour,
+    val profile: LearnerProfile = LearnerProfile(),
+    /** The voice chosen for each language with a choice, for example French → "fr_CA". */
+    val voices: Map<DeckLanguage, String> = Voices.Languages.associateWith(Voices::defaultFor),
+    /** Whether the phone can read each voice; a voice is missing from the map until that is known. */
+    val voiceStatus: Map<String, VoiceStatus> = emptyMap(),
+    /** False until the stored settings have been read. */
+    val loaded: Boolean = false,
 )
+
+private data class General(val goal: DailyGoal, val theme: ThemeChoice, val autoplay: Boolean, val dayStartHour: Int, val profile: LearnerProfile)
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val settings: AppSettings,
     private val player: CardAudioPlayer,
     private val library: MediaLibrary,
-) : ViewModel() {
+    private val tts: TtsEngine,
+) : ViewModel(), SettingsActions {
+    private val voiceStatus = MutableStateFlow<Map<String, VoiceStatus>>(emptyMap())
+
     private val noVoice = MutableStateFlow<DeckLanguage?>(null)
     private val media = MutableStateFlow<MediaUsage?>(null)
     private val removedFiles = MutableStateFlow<Int?>(null)
@@ -53,38 +73,82 @@ class SettingsViewModel @Inject constructor(
         settings.imageMaxSide,
         removedFiles,
     ) { speeds, missing, usage, maxSide, removed -> SettingsUiState(speeds, missing, usage, maxSide, removed) }
-        .combine(settings.dailyGoal) { state, goal -> state.copy(goal = goal) }
+        .combine(
+            combine(settings.dailyGoal, settings.theme, settings.autoplay, settings.dayStartHour, settings.profile, ::General),
+        ) { state, general ->
+            state.copy(goal = general.goal, theme = general.theme, autoplay = general.autoplay, dayStartHour = general.dayStartHour, profile = general.profile)
+        }
+        .combine(combine(Voices.Languages.map { settings.voice(it) }) { chosen -> Voices.Languages.zip(chosen.toList()).toMap() }) { state, voices -> state.copy(voices = voices) }
+        .combine(voiceStatus) { state, status -> state.copy(voiceStatus = status, loaded = true) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     init {
         viewModelScope.launch { media.value = library.usage() }
+        recheckVoices()
     }
 
     /** Removes the pictures and recordings that nothing uses (the screen asks first). */
-    fun removeUnusedMedia() {
+    override fun removeUnusedMedia() {
         viewModelScope.launch {
             removedFiles.value = library.deleteUnused()
             media.value = library.usage()
         }
     }
 
-    fun removedShown() {
+    override fun removedShown() {
         removedFiles.value = null
     }
 
-    fun setGoal(goal: DailyGoal) {
+    override fun setTheme(theme: ThemeChoice) {
+        viewModelScope.launch { settings.setTheme(theme) }
+    }
+
+    override fun setAutoplay(on: Boolean) {
+        viewModelScope.launch { settings.setAutoplay(on) }
+    }
+
+    override fun setDayStartHour(hour: Int) {
+        viewModelScope.launch { settings.setDayStartHour(hour) }
+    }
+
+    override fun setProfile(profile: LearnerProfile) {
+        viewModelScope.launch { settings.setProfile(profile) }
+    }
+
+    override fun setVoice(language: DeckLanguage, locale: String) {
+        viewModelScope.launch { settings.setVoice(language, locale) }
+    }
+
+    /** Asks the phone again which voices it has: I may just have installed one in the phone's settings. */
+    fun recheckVoices() {
+        viewModelScope.launch {
+            voiceStatus.value = Voices.Languages.flatMap(Voices::of).associateWith { tts.exactStatus(it) }
+        }
+    }
+
+    /** Reads the sample sentence of [language] in exactly this voice, at the speed set for the language. */
+    override fun playVoiceSample(language: DeckLanguage, locale: String) {
+        noVoice.value = null
+        val percent = state.value.speeds[language] ?: SpeechSpeed.defaultFor(language)
+        player.playSample(Samples.getValue(language), locale, percent) { spoken -> if (!spoken) recheckVoices() }
+    }
+
+    override fun setGoal(goal: DailyGoal) {
         viewModelScope.launch { settings.setDailyGoal(goal) }
     }
 
-    fun setSpeed(language: DeckLanguage, percent: Int) {
+    override fun setSpeed(language: DeckLanguage, percent: Int) {
         viewModelScope.launch { settings.setSpeechSpeed(language, percent) }
     }
 
     /** Reads a sample sentence at [percent], the value the slider shows right now. */
-    fun playSample(language: DeckLanguage, percent: Int) {
+    override fun playSample(language: DeckLanguage, percent: Int) {
         noVoice.value = null
-        player.playSample(Samples.getValue(language), language.ttsLocale, percent) { spoken ->
-            if (!spoken) noVoice.value = language
+        viewModelScope.launch {
+            // In the voice chosen for the language (or its default voice, if that one is not installed).
+            player.playSample(Samples.getValue(language), player.voiceFor(language.ttsLocale), percent) { spoken ->
+                if (!spoken) noVoice.value = language
+            }
         }
     }
 

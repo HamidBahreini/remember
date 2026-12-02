@@ -121,7 +121,7 @@ class ReviewViewModel @Inject constructor(
             val deck = decks.deck(deckId) ?: return@launch
             mutableState.update { it.copy(deckTitle = deck.name.substringAfterLast("::"), language = deck.language) }
             showNext()
-            mutableState.update { it.copy(voice = tts.status(deck.language.ttsLocale)) }
+            mutableState.update { it.copy(voice = tts.status(player.voiceFor(deck.language.ttsLocale))) }
         }
     }
 
@@ -129,7 +129,7 @@ class ReviewViewModel @Inject constructor(
         val studying = mutableState.value.stage as? ReviewStage.Studying ?: return
         if (studying.card.showingBack) return
         mutableState.update { it.copy(stage = ReviewStage.Studying(studying.card.copy(showingBack = true))) }
-        player.play(studying.card.back.playItems)
+        player.autoplay(studying.card.back.playItems)
     }
 
     fun answer(rating: Rating) = act { card ->
@@ -177,7 +177,10 @@ class ReviewViewModel @Inject constructor(
 
     /** Checks again whether a voice is installed, after I come back from the phone's settings. */
     fun recheckVoice() {
-        viewModelScope.launch { mutableState.update { it.copy(voice = tts.status(it.language.ttsLocale)) } }
+        viewModelScope.launch {
+            val status = tts.status(player.voiceFor(mutableState.value.language.ttsLocale))
+            mutableState.update { it.copy(voice = status) }
+        }
     }
 
     /**
@@ -320,7 +323,7 @@ class ReviewViewModel @Inject constructor(
                 attempt = if (stage is ReviewStage.Studying && attempts.of(stage.card.cardId).isFile) Attempt.Ready else Attempt.None,
             )
         }
-        if (stage is ReviewStage.Studying) player.play(stage.card.front.playItems) else player.stop()
+        if (stage is ReviewStage.Studying) player.autoplay(stage.card.front.playItems) else player.stop()
         // After every answer: if today's goal is met now, the day counts for the streak, also when I leave
         // the app from here without going back to the deck list.
         viewModelScope.launch { stats.goalStatus() }

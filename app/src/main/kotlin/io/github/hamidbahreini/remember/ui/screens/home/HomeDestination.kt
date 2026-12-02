@@ -10,7 +10,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hamidbahreini.remember.data.repositories.DeckDeletion
-import io.github.hamidbahreini.remember.settings.AppLanguage
 import java.time.LocalDate
 import kotlinx.coroutines.launch
 
@@ -25,8 +24,6 @@ private sealed interface HomeDialog {
 /** The Home screen connected to its data. */
 @Composable
 fun HomeDestination(
-    language: AppLanguage,
-    onLanguageChange: (AppLanguage) -> Unit,
     versionName: String,
     onOpenDeckOptions: (deckId: Long) -> Unit,
     onOpenSettings: () -> Unit,
@@ -49,8 +46,6 @@ fun HomeDestination(
 
     HomeScreen(
         state = state,
-        language = language,
-        onLanguageChange = onLanguageChange,
         versionName = versionName,
         onOpenSettings = onOpenSettings,
         onOpenNoteTypes = onOpenNoteTypes,

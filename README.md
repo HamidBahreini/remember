@@ -27,10 +27,10 @@ Taken on the Android emulator with fresh app data.
 - **Your own note types:** copy a built-in type and change its fields, its card layouts (HTML templates) and its style, with a live preview. Renaming a field keeps the content of your notes.
 - **Daily goal, streak and statistics:** the goal is "finish today's cards" (or a number of minutes); the streak forgives one missed day a week. Minutes studied per day, seconds per card, a 14-day workload forecast, and true retention per deck.
 - **English and Persian interface** (Persian fully right-to-left), light and dark theme.
+- **Settings:** a voice per language (French from France or from Canada, American or British English) with steps to install a missing one, audio autoplay on or off, the hour a study day starts, and a learner profile for the later AI features.
 - **TEF Canada exam-date countdown** on the home screen.
 
 **Planned** (see SPEC §10)
-- The remaining settings (theme, voice, day start hour).
 - **Backups to your own Google Drive** (Phase 2): "Back up now", automatic daily backups, and restore on a new phone, with all cards, review history, media and settings (never API keys). Your data goes only to your own Drive. Plus backups to any folder you choose, CSV/JSON import and export, later Anki `.apkg`.
 - Ask AI about a card (Claude or Gemini), AI-suggested cards that wait in an inbox for your approval, AI pictures.
 - A voice tutor that writes down your mistakes and turns them into cards.

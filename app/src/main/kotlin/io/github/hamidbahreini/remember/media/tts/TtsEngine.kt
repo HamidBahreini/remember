@@ -19,7 +19,14 @@ enum class VoiceStatus {
  * A locale is written like in card templates: "fr_FR", "en_US"; "und" means the phone's default voice.
  */
 interface TtsEngine {
+    /** Whether [locale]'s language can be read at all: any installed voice of the language counts, whatever its country. */
     suspend fun status(locale: String): VoiceStatus
+
+    /**
+     * Whether a voice of exactly this language and country is on the phone ("fr_CA": Canadian French, not
+     * just any French) and works offline. This is what the choice of a voice in Settings goes by.
+     */
+    suspend fun exactStatus(locale: String): VoiceStatus = status(locale)
 
     /**
      * Reads [text] aloud and returns when it has been spoken (or stopped).

@@ -71,8 +71,6 @@ fun RememberNavHost(
     NavHost(navController = navController, startDestination = HomeRoute) {
         composable<HomeRoute> {
             HomeDestination(
-                language = language,
-                onLanguageChange = onLanguageChange,
                 versionName = versionName,
                 onOpenDeckOptions = { deckId -> navController.navigate(DeckOptionsRoute(deckId)) },
                 onOpenSettings = { navController.navigate(SettingsRoute) },
@@ -121,7 +119,7 @@ fun RememberNavHost(
             StatsDestination(onBack = { navController.popBackStack() })
         }
         composable<SettingsRoute> {
-            SettingsDestination(onBack = { navController.popBackStack() })
+            SettingsDestination(language = language, onLanguageChange = onLanguageChange, onBack = { navController.popBackStack() })
         }
     }
 }

@@ -23,9 +23,17 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.hamidbahreini.remember.data.repositories.StudyCalendarProvider
 import io.github.hamidbahreini.remember.srs.StudyCalendar
+import io.github.hamidbahreini.remember.settings.AppSettings
 import java.time.Clock
 import java.time.ZoneId
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -36,10 +44,17 @@ object DataModule {
     @Singleton
     fun clock(): Clock = Clock.systemUTC()
 
-    /** The study day starts at 4:00 in the phone's time zone. The hour becomes a setting in task 1.16. */
+    /**
+     * The study day starts at the hour set in Settings (4:00 by default), in the phone's time zone.
+     * The hour is read once here and then followed, so that a calendar can be made at any moment without waiting.
+     */
     @Provides
     @Singleton
-    fun studyCalendarProvider(): StudyCalendarProvider = StudyCalendarProvider { StudyCalendar(ZoneId.systemDefault(), dayStartHour = 4) }
+    fun studyCalendarProvider(settings: AppSettings): StudyCalendarProvider {
+        val hour = AtomicInteger(runBlocking { settings.dayStartHour.first() })
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch { settings.dayStartHour.collect(hour::set) }
+        return StudyCalendarProvider { StudyCalendar(ZoneId.systemDefault(), dayStartHour = hour.get()) }
+    }
 
     @Provides
     @Singleton

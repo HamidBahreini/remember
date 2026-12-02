@@ -1,5 +1,11 @@
 package io.github.hamidbahreini.remember
 
+import android.graphics.Color
+import androidx.activity.SystemBarStyle
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.hamidbahreini.remember.settings.AppSettings
+import io.github.hamidbahreini.remember.settings.ThemeChoice
 import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -44,6 +50,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var mediaFiles: MediaFiles
 
+    @Inject
+    lateinit var settings: AppSettings
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(newBase)
         // Hilt has not injected languageManager yet at this point, so a manager is created directly.
@@ -54,7 +63,18 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            RememberTheme {
+            // Light or dark: as the phone says, or as chosen in Settings. The system bars follow.
+            val choice by settings.theme.collectAsStateWithLifecycle(initialValue = ThemeChoice.System)
+            val dark = when (choice) {
+                ThemeChoice.System -> isSystemInDarkTheme()
+                ThemeChoice.Light -> false
+                ThemeChoice.Dark -> true
+            }
+            LaunchedEffect(dark) {
+                val bars = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+            }
+            RememberTheme(darkTheme = dark) {
                 // The screens use the database, so they only appear once the gate allows opening it.
                 var attempt by remember { mutableIntStateOf(0) }
                 val startup by produceState<DatabaseStartup?>(initialValue = null, attempt) {

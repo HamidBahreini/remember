@@ -27,6 +27,7 @@ import kotlinx.coroutines.withContext
  *
  * For each language the first engine that has an installed voice is used: the phone's default engine
  * if it can, otherwise another one. So French works as soon as any engine has a French voice.
+ * An engine with a voice of the wanted country (France or Canada) goes before one with another country's voice.
  *
  * Speed and pitch are always set here. Without that an engine uses the phone's defaults
  * (Settings › Text-to-speech), which on my phone were 3.05× speed and 2.12× pitch.
@@ -45,8 +46,22 @@ class AndroidTtsEngine @Inject constructor(@ApplicationContext private val conte
     override suspend fun status(locale: String): VoiceStatus = lock.withLock {
         if (engineFor(locale) != null) return VoiceStatus.Ready
         val wanted = parse(locale) ?: return VoiceStatus.NotSupported // no engine at all
-        val missing = allEngines().any { it.tts.isLanguageAvailable(wanted) == TextToSpeech.LANG_MISSING_DATA || hasUninstalledVoice(it, wanted) }
-        if (missing) VoiceStatus.MissingData else VoiceStatus.NotSupported
+        if (canBeInstalled(wanted, country = false)) VoiceStatus.MissingData else VoiceStatus.NotSupported
+    }
+
+    override suspend fun exactStatus(locale: String): VoiceStatus = lock.withLock {
+        val wanted = parse(locale) ?: return if (engineFor(locale) != null) VoiceStatus.Ready else VoiceStatus.NotSupported
+        when {
+            allEngines().any { match(it, wanted) == Match.Exact } -> VoiceStatus.Ready
+            canBeInstalled(wanted, country = true) -> VoiceStatus.MissingData
+            else -> VoiceStatus.NotSupported
+        }
+    }
+
+    /** An engine offers the language (and, with [country], this country's voice), but its data is not on the phone. */
+    private suspend fun canBeInstalled(wanted: Locale, country: Boolean): Boolean = allEngines().any { engine ->
+        engine.tts.isLanguageAvailable(wanted) == TextToSpeech.LANG_MISSING_DATA ||
+            voicesFor(engine, wanted.language).any { !it.installed && (!country || wanted.country.isEmpty() || it.locale.country == wanted.country) }
     }
 
     override suspend fun speak(text: String, locale: String, rate: Float): Boolean {
@@ -105,33 +120,38 @@ class AndroidTtsEngine @Inject constructor(@ApplicationContext private val conte
         speaking?.tts?.stop()
     }
 
-    /** The engine and voice locale for [locale] (null locale = keep the engine's default voice); null if nothing can read it. */
+    /**
+     * The engine and voice locale for [locale] (null locale = keep the engine's default voice); null if nothing can read it.
+     * An engine with a voice of the locale's own country comes first ("fr_CA": Canadian French); without one,
+     * any engine with a voice of the language reads it, so French is never silent while some French voice is installed.
+     */
     private suspend fun engineFor(locale: String): Pair<Engine, Locale?>? {
-        if (chosen.containsKey(locale)) return chosen[locale]
+        chosen[locale]?.let { return it }
         val wanted = parse(locale)
+        var exact = wanted == null
         val found = if (wanted == null) {
             engine("")?.let { it to null }
         } else {
-            allEngines().firstOrNull { canRead(it, wanted) }?.let { it to wanted }
+            val matches = allEngines().map { it to match(it, wanted) }
+            val best = matches.firstOrNull { it.second == Match.Exact } ?: matches.firstOrNull { it.second == Match.Language }
+            exact = best?.second == Match.Exact
+            best?.let { it.first to wanted }
         }
-        Log.i(Tag, "voice for $locale: ${found?.first?.name ?: "none"}")
-        // Only a success is remembered: a missing voice may be installed a minute later.
-        if (found != null) chosen[locale] = found
+        Log.i(Tag, "voice for $locale: ${found?.first?.name ?: "none"}${if (found != null && !exact) " (another country's voice)" else ""}")
+        // Only a voice of the right country is remembered: a missing voice may be installed a minute later.
+        if (found != null && exact) chosen[locale] = found
         return found
     }
 
-    private fun canRead(engine: Engine, locale: Locale): Boolean {
-        if (engine.tts.isLanguageAvailable(locale) < TextToSpeech.LANG_AVAILABLE) return false
-        val voices = voicesFor(engine, locale)
-        // Some engines list no voices at all; then isLanguageAvailable is all there is to go by.
-        return voices.isEmpty() || voices.any { TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features.orEmpty() }
-    }
+    /** How well [engine] can read [locale] with the voices that are on the phone. */
+    private fun match(engine: Engine, locale: Locale): Match =
+        Match.of(engine.tts.isLanguageAvailable(locale), locale.country, voicesFor(engine, locale.language).map { EngineVoice(it.locale.country, it.installed) })
 
-    private fun hasUninstalledVoice(engine: Engine, locale: Locale): Boolean =
-        voicesFor(engine, locale).any { TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED in it.features.orEmpty() }
+    private val Voice.installed: Boolean
+        get() = !isNetworkConnectionRequired && TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in features.orEmpty()
 
-    private fun voicesFor(engine: Engine, locale: Locale): List<Voice> = try {
-        engine.tts.voices.orEmpty().filter { it.locale.language == locale.language && (locale.country.isEmpty() || it.locale.country == locale.country) }
+    private fun voicesFor(engine: Engine, language: String): List<Voice> = try {
+        engine.tts.voices.orEmpty().filter { it.locale.language == language }
     } catch (_: RuntimeException) {
         emptyList() // some engines fail here instead of returning an empty list
     }

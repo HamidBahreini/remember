@@ -28,7 +28,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -53,26 +52,45 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import io.github.hamidbahreini.remember.R
 import io.github.hamidbahreini.remember.data.entities.DeckLanguage
+import io.github.hamidbahreini.remember.settings.AppLanguage
 import io.github.hamidbahreini.remember.settings.DailyGoal
+import io.github.hamidbahreini.remember.settings.LearnerProfile
+import io.github.hamidbahreini.remember.settings.ThemeChoice
 import io.github.hamidbahreini.remember.settings.GoalKind
 import io.github.hamidbahreini.remember.settings.SpeechSpeed
 import io.github.hamidbahreini.remember.ui.components.localizedNumber
 import io.github.hamidbahreini.remember.ui.components.speedText
 import io.github.hamidbahreini.remember.ui.screens.home.labelRes
 
+/** What the Settings screen can do; its view model does it. Nothing by default (for screenshot tests). */
+interface SettingsActions {
+    fun setSpeed(language: DeckLanguage, percent: Int) {}
+    fun playSample(language: DeckLanguage, percent: Int) {}
+    fun setGoal(goal: DailyGoal) {}
+    fun setTheme(theme: ThemeChoice) {}
+    fun setAutoplay(on: Boolean) {}
+    fun setDayStartHour(hour: Int) {}
+    fun setVoice(language: DeckLanguage, locale: String) {}
+    fun playVoiceSample(language: DeckLanguage, locale: String) {}
+    fun setProfile(profile: LearnerProfile) {}
+    fun removeUnusedMedia() {}
+    fun removedShown() {}
+}
+
 /**
- * The app's settings (SPEC §3). For now the speech speed and the pictures and recordings (SPEC §5.5);
- * task 1.16 adds the rest.
+ * The app's settings (SPEC §3): language and theme, the daily goal, studying (autoplay, the start of the
+ * study day), voices and speech speed, pictures and recordings, and my profile.
+ *
+ * @param language the language of the app's screens; Android keeps it, not the app's settings file
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
-    onSpeedChange: (DeckLanguage, Int) -> Unit,
-    onPlaySample: (DeckLanguage, Int) -> Unit,
-    onGoalChange: (DailyGoal) -> Unit,
-    onRemoveUnusedMedia: () -> Unit,
-    onRemovedShown: () -> Unit,
+    language: AppLanguage,
+    actions: SettingsActions,
+    onLanguageChange: (AppLanguage) -> Unit,
+    onOpenVoiceSettings: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     initiallyAskingToRemove: Boolean = false,
@@ -83,7 +101,7 @@ fun SettingsScreen(
     LaunchedEffect(removed) {
         if (removed != null) {
             snackbar.showSnackbar(removed)
-            onRemovedShown()
+            actions.removedShown()
         }
     }
     Scaffold(
@@ -103,27 +121,28 @@ fun SettingsScreen(
         Column(
             modifier = Modifier.fillMaxSize().padding(innerPadding).verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
         ) {
-            GoalSection(state.goal, onGoalChange)
+            AppearanceSection(language, state.theme, onLanguageChange, actions::setTheme)
             HorizontalDivider(modifier = Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
-            Text(
-                text = stringResource(R.string.settings_speech_speed),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            )
+            GoalSection(state.goal, actions::setGoal)
+            HorizontalDivider(modifier = Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            StudySection(state.autoplay, state.dayStartHour, actions::setAutoplay, actions::setDayStartHour)
+            HorizontalDivider(modifier = Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            VoicesSection(state.voices, state.voiceStatus, actions::setVoice, actions::playVoiceSample, onOpenVoiceSettings)
+            HorizontalDivider(modifier = Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            SectionTitle(stringResource(R.string.settings_speech_speed))
             Text(
                 text = stringResource(R.string.settings_speech_speed_help),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
-            for (language in SpeechSpeed.Adjustable) {
+            for (spoken in SpeechSpeed.Adjustable) {
                 SpeedRow(
-                    language = language,
-                    percent = state.speeds[language] ?: SpeechSpeed.defaultFor(language),
-                    noVoice = state.noVoice == language,
-                    onSpeedChange = { onSpeedChange(language, it) },
-                    onPlaySample = { onPlaySample(language, it) },
+                    language = spoken,
+                    percent = state.speeds[spoken] ?: SpeechSpeed.defaultFor(spoken),
+                    noVoice = state.noVoice == spoken,
+                    onSpeedChange = { actions.setSpeed(spoken, it) },
+                    onPlaySample = { actions.playSample(spoken, it) },
                 )
             }
             HorizontalDivider(modifier = Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
@@ -135,6 +154,8 @@ fun SettingsScreen(
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             MediaSection(state, onRemove = { askToRemove = true })
+            HorizontalDivider(modifier = Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            if (state.loaded) ProfileSection(state.profile, actions::setProfile)
         }
     }
 
@@ -145,7 +166,7 @@ fun SettingsScreen(
             title = { Text(pluralStringResource(R.plurals.settings_media_remove_title, usage.unusedFiles, localizedNumber(usage.unusedFiles))) },
             text = { Text(pluralStringResource(R.plurals.settings_media_remove_body, usage.unusedFiles, localizedNumber(usage.unusedFiles))) },
             confirmButton = {
-                TextButton(onClick = { askToRemove = false; onRemoveUnusedMedia() }) {
+                TextButton(onClick = { askToRemove = false; actions.removeUnusedMedia() }) {
                     Text(stringResource(R.string.settings_media_remove_confirm), color = MaterialTheme.colorScheme.error)
                 }
             },
@@ -160,12 +181,7 @@ fun SettingsScreen(
  */
 @Composable
 private fun GoalSection(goal: DailyGoal, onChange: (DailyGoal) -> Unit) {
-    Text(
-        text = stringResource(R.string.settings_goal),
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-    )
+    SectionTitle(stringResource(R.string.settings_goal))
     @Composable
     fun choice(kind: GoalKind, title: Int, help: String) {
         Row(
@@ -197,13 +213,7 @@ private fun GoalSection(goal: DailyGoal, onChange: (DailyGoal) -> Unit) {
             ) { Text("+") }
         }
     }
-    Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.settings_goal_rest), style = MaterialTheme.typography.bodyLarge)
-            Text(stringResource(R.string.settings_goal_rest_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Switch(checked = goal.restDay, onCheckedChange = { onChange(goal.copy(restDay = it)) })
-    }
+    SwitchLine(stringResource(R.string.settings_goal_rest), stringResource(R.string.settings_goal_rest_help), goal.restDay) { onChange(goal.copy(restDay = it)) }
 }
 
 /** Pictures and recordings: how they are stored, how much space they take, and removing unused files. */

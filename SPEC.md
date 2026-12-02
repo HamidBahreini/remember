@@ -27,7 +27,7 @@ Later the same day: a speech speed setting per language and a 🐢 slow-replay b
 Before Phase 0, ask me these in one message, with the defaults shown (answered; the answers are kept in the private notes, not in this repository):
 1. My computer's OS (Windows / macOS / Linux).
 2. My phone model and Android version (Settings → About phone). Sets `minSdk` (default 26).
-3. UI language: Persian, English or both (decided 2026-11-29: both, **English first**; Persian from the menu, with full RTL).
+3. UI language: Persian, English or both (decided 2026-11-29: both, **English first**; Persian from Settings, with full RTL).
 4. Which AI keys I will have: Claude API key (Claude Console) and/or Gemini API key (Google AI Studio). I'll type keys into the app later, never into chat or code.
 5. Monthly AI budget per provider (default: Claude $50, Gemini $10; editable later).
 6. Do I have existing Anki decks to import? (affects the priority of Phase 8)
@@ -131,7 +131,7 @@ The other tables are added in their own phases, each through a Migration with a 
     - "Français": 15 new cards per day, in the order they were added, so that frequent words come first.
     - "English": 5 new cards per day.
   - Every value of a preset, including the 15 and the 5, can be changed in the app (deck options, §5.4).
-  - When "today" begins (`dayStartHour`, default 4:00) is **one app setting**, not part of a preset: daily limits, streaks and statistics are counted for the whole app.
+  - When "today" begins (`dayStartHour`, default 4:00) is **one app setting** (Settings → Studying, any full hour from 0:00 to 23:00), not part of a preset: daily limits, streaks and statistics are counted for the whole app.
 - `NoteType(id, name, fields: List<FieldDef(name, dir ltr|rtl, kind text|image|audio)>, templates: List<CardTemplate(ord, name, front, back, enabled)>, css, kind standard|cloze, builtInKey?, builtInVersion)`. A disabled template creates no cards; this is how "Word → Meaning" is off by default (§5.1).
   - `kind` says how cards are made: one per enabled template, or one per cloze number. `builtInKey` marks a built-in type; the app can update a built-in type when a newer `builtInVersion` ships. Built-in types are read-only: I duplicate one to change it (§5.1).
 - `Note(id, guid /* stable, random, unique */, noteTypeId, fieldsJson, tags, source manual|ai|import, createdAt, updatedAt)`
@@ -204,7 +204,7 @@ The other tables are added in their own phases, each through a Migration with a 
 - **Record and compare** (on the answer side of a card with audio, above the rating buttons): "Record & compare" records me saying the answer; when I tap "Stop", the model audio plays and then my recording. "Replay both" plays the two again, "Record again" replaces my attempt. Offline, no speech recognition, no score: I compare by ear.
   - Only my latest attempt per card is kept, as a temporary file in the app's cache. It is deleted when the study session ends, and it is never part of a note, of the media folder or of a backup. An attempt stops by itself after one minute.
   - The microphone permission is asked the first time (§5.5).
-- Audio autoplay (setting). Session progress (due/new left). Daily goal and streak.
+- Audio autoplay (Settings → Studying, on by default): a card's audio starts by itself when the card or its answer appears. When it is off, cards stay silent until I tap ▶ or 🐢. Session progress (due/new left). Daily goal and streak.
 - **Deck introduction:** a deck's description is shown like a card (same renderer, sanitized HTML) on its own screen before studying, with a "Start studying" button. Two marks make play buttons: `[tts fr_FR:nous avons]` (read aloud) and `[sound:file.mp3]`. Lesson decks (§5.7) explain their topic there. A deck without a description starts studying at once.
 - If the phone has no voice for the deck's language, the introduction and the review screen say so and offer a button to the phone's voice settings (§5.5).
 
@@ -234,7 +234,11 @@ The other tables are added in their own phases, each through a Migration with a 
 - Every file remembers where it came from: camera, gallery, clipboard, recording, AI, import, TTS. If I add a picture that the AI had made before, it counts as mine from then on.
 - Unused-media cleanup tool (with confirmation): Settings → Pictures and recordings shows how many files there are and how many nothing uses, and removes those. A file counts as used if a note, an older version of a note, a deck introduction or a note type refers to it; files starting with "_" (note-type files, Anki's convention) are always kept.
 - TTS uses the engines installed on the phone. For each language the app takes the first engine that has an installed voice (the phone's default engine first), so French works as soon as any engine has a French voice.
-- TTS: check that voice data exists for fr-FR / en-US / en-GB. If it's missing, guide me to install it (`TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA`). The voice is configurable (task 1.16).
+- **Voices** (Settings → Voices): one voice per language. French: **French (France), the default**, or French (Canada). English: English (United States), the default, or English (United Kingdom). Each has a ▶ button that reads a sample in that voice.
+  - A voice counts as installed only if an engine has a voice of that very country that is on the phone and works without the internet. French from France is not shown as Canadian French.
+  - Until the chosen voice is installed, the language's default voice reads, and Settings says so. If any voice is missing, Settings shows the steps to install one, with a button that opens the phone's text-to-speech settings (`com.android.settings.TTS_SETTINGS`, else `TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA`).
+  - The choice applies wherever a card, a lesson introduction or a sample asks for the language's default voice (`fr_FR`, `en_US`). A template that names another voice itself (for example `fr_CA`) keeps it.
+  - An engine with a voice of the wanted country is preferred over one that only has another country's voice.
 - **Speech speed** (Settings → Speech speed): one value for French and one for English, a slider from 0.5× to 1.5× in steps of 0.1×, defaults **0.85× for French** and **1.0× for English**, each with a "Play sample" button. Any other language is read at 1.0×. It applies to everything the app reads aloud: cards, lesson introductions, and later the tutor.
   - The app always sets the speed and a normal pitch itself. The phone's own text-to-speech speed and pitch are never used (on my phone they were 3.05× and 2.12×, which made the first lesson far too fast).
 - **Slow replay:** next to every ▶ there is a 🐢 button that reads at 0.6× (or at the normal speed, if that is even slower). The review screen also has one in its top bar, next to "Play the audio again". Recorded audio files get the same button with task 1.11.

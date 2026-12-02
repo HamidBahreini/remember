@@ -100,6 +100,51 @@ class AppSettings(private val store: DataStore<Preferences>) {
         store.edit { it[GoalMetDaysKey] = it[GoalMetDaysKey].orEmpty() + day.toString() }
     }
 
+    val theme: Flow<ThemeChoice> = store.data.map { ThemeChoice.of(it[ThemeKey]) }
+
+    suspend fun setTheme(theme: ThemeChoice) {
+        store.edit { it[ThemeKey] = theme.code }
+    }
+
+    /** Whether a card's audio starts by itself when the card or its answer is shown (SPEC §5.3). On by default. */
+    val autoplay: Flow<Boolean> = store.data.map { it[AutoplayKey] ?: true }
+
+    suspend fun setAutoplay(on: Boolean) {
+        store.edit { it[AutoplayKey] = on }
+    }
+
+    /** The hour at which a study day starts (0–23; 4 by default), so that studying after midnight counts for the evening. */
+    val dayStartHour: Flow<Int> = store.data.map { (it[DayStartKey] ?: DefaultDayStartHour).coerceIn(0, 23) }
+
+    suspend fun setDayStartHour(hour: Int) {
+        store.edit { it[DayStartKey] = hour.coerceIn(0, 23) }
+    }
+
+    /** The voice [language] is read in, for example "fr_FR" or "fr_CA" (see [Voices]). */
+    fun voice(language: DeckLanguage): Flow<String> = store.data.map { Voices.valid(language, it[voiceKey(language)]) }
+
+    suspend fun setVoice(language: DeckLanguage, locale: String) {
+        store.edit { it[voiceKey(language)] = Voices.valid(language, locale) }
+    }
+
+    val profile: Flow<LearnerProfile> = store.data.map { preferences ->
+        LearnerProfile(
+            nativeLanguage = preferences[NativeLanguageKey].orEmpty(),
+            alsoExplainInPersian = preferences[AlsoPersianKey] ?: false,
+            frenchLevel = preferences[FrenchLevelKey].orEmpty(),
+            englishLevel = preferences[EnglishLevelKey].orEmpty(),
+        )
+    }
+
+    suspend fun setProfile(profile: LearnerProfile) {
+        store.edit {
+            it[NativeLanguageKey] = profile.nativeLanguage
+            it[AlsoPersianKey] = profile.alsoExplainInPersian
+            it[FrenchLevelKey] = profile.frenchLevel
+            it[EnglishLevelKey] = profile.englishLevel
+        }
+    }
+
     /** The order of the list in Browse, as a key of `BrowseSort` (null: the default, newest first). */
     val browseSort: Flow<String?> = store.data.map { it[BrowseSortKey] }
 
@@ -108,6 +153,15 @@ class AppSettings(private val store: DataStore<Preferences>) {
     }
 
     companion object {
+        const val DefaultDayStartHour = 4
+        private val ThemeKey = stringPreferencesKey("theme")
+        private val AutoplayKey = booleanPreferencesKey("autoplay")
+        private val DayStartKey = intPreferencesKey("day_start_hour")
+        private fun voiceKey(language: DeckLanguage) = stringPreferencesKey("voice_${language.code}") // e.g. voice_fr = "fr_CA"
+        private val NativeLanguageKey = stringPreferencesKey("profile_native_language")
+        private val AlsoPersianKey = booleanPreferencesKey("profile_also_persian")
+        private val FrenchLevelKey = stringPreferencesKey("profile_french_level")
+        private val EnglishLevelKey = stringPreferencesKey("profile_english_level")
         private val BrowseSortKey = stringPreferencesKey("browse_sort")
         private val GoalKindKey = stringPreferencesKey("goal_kind") // "cards" or "minutes"
         private val GoalMinutesKey = intPreferencesKey("goal_minutes")

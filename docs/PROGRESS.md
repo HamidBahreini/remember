@@ -7,10 +7,10 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
 - **2026-11-29:** the app was renamed from "Yaad" to "Remember" (application ID `io.github.hamidbahreini.remember`).
 - **Phase 0 (setup):** done.
 - **Phase 1 (offline study core):** in progress.
-  - Done: scheduler engine, database, card rendering, Home with the deck list, the core of the review screen and of text-to-speech, the first built-in lesson, speech speed with slow replay, the note editor, browse, pictures and recordings.
-  - Next: 1.16 settings.
+  - Done: scheduler engine, database, card rendering, Home with the deck list, the core of the review screen and of text-to-speech, the first built-in lesson, speech speed with slow replay, the note editor, browse, pictures and recordings, note types, statistics, settings.
+  - Next: 1.17 phase check.
   - Before the real app is used: study data must move from the dev app into it. That is planned as the first use of backup and restore in Phase 2 (see "Later phases").
-- **Tests:** 49 in `:srs`, 380 in `:app` (184 of them compare screenshots in English/Persian × light/dark).
+- **Tests:** 49 in `:srs`, 383 in `:app` (180 of them compare screenshots in English/Persian × light/dark).
 
 ## Phase 0 — Setup
 - [x] 0.1 Toolchain (JDK 21, Android command-line tools, SDK packages).
@@ -52,7 +52,7 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
 - [x] 1.21 Record and compare: on the answer side of a card with audio, record yourself saying the answer; the model audio plays, then your recording; "Replay both" and "Record again". Only the latest attempt per card is kept, as a temporary file that is deleted when the session ends.
 - [x] 1.14 Note type manager (Home ⋮ → Note types): copy a built-in type; in the copy, edit the name, the fields (add, rename, move, direction, remove), the card layouts (question and answer templates, on/off, add, remove) and the CSS, with a preview that follows the typing. Changes never lose content: renamed fields are renamed in the notes and their history, and fields with content or layouts with cards can't be removed.
 - [x] 1.15 Statistics, daily goal and streak: the goal is "finish today's cards" by default, or a number of minutes; the streak counts goal days and forgives one missed day in seven (a setting); Home shows both. The statistics screen has today's numbers, minutes per day for 14 days, the average seconds per card, a 14-day workload forecast with a hint when a day goes over 30 minutes, true retention over 30 days per deck, and cards by state, for all decks or one language.
-- [ ] 1.16 Settings: language, theme, autoplay, voice, daily goal, day start hour, profile.
+- [x] 1.16 Settings: app language and theme (as the phone, light, dark), daily goal, audio autoplay, the hour a study day starts, a voice per language (French: France by default or Canada; English: United States or United Kingdom) with a sample button and steps to install a missing voice, speech speed, pictures and recordings, and a learner profile for the later AI features. A voice counts as installed only if it is of that country and works offline; until the chosen one is installed, the language's default voice reads.
 
 ### 1E. Wrap-up
 - [ ] 1.17 Phase check: all strings in English and Persian, RTL pass, screenshots reviewed, lint clean, tested on a phone.

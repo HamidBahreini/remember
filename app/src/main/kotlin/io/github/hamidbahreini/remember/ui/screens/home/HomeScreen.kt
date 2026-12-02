@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
@@ -54,7 +53,6 @@ import io.github.hamidbahreini.remember.R
 import io.github.hamidbahreini.remember.data.repositories.GoalStatus
 import io.github.hamidbahreini.remember.ui.screens.stats.goalText
 import io.github.hamidbahreini.remember.ui.screens.stats.streakText
-import io.github.hamidbahreini.remember.settings.AppLanguage
 import io.github.hamidbahreini.remember.ui.components.Dates
 import io.github.hamidbahreini.remember.ui.components.currentLocale
 import io.github.hamidbahreini.remember.ui.components.inOwnDirection
@@ -72,8 +70,6 @@ private val CountColumnWidth = 52.dp
 @Composable
 fun HomeScreen(
     state: HomeUiState,
-    language: AppLanguage,
-    onLanguageChange: (AppLanguage) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenNoteTypes: () -> Unit,
     onOpenStats: () -> Unit,
@@ -99,7 +95,7 @@ fun HomeScreen(
                     IconButton(onClick = { onBrowse(null) }) {
                         Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.home_browse))
                     }
-                    AppMenu(language, onLanguageChange, onOpenSettings, onOpenNoteTypes, onOpenStats, versionName)
+                    AppMenu(onOpenSettings, onOpenNoteTypes, onOpenStats, versionName)
                 },
             )
         },
@@ -317,11 +313,9 @@ private fun CountNumber(count: Int, color: Color, label: String) {
     )
 }
 
-/** The menu in the top bar: Settings and the app language (which moves to Settings in task 1.16). */
+/** The menu in the top bar: Settings, statistics, note types, and the app's version. */
 @Composable
 private fun AppMenu(
-    language: AppLanguage,
-    onLanguageChange: (AppLanguage) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenNoteTypes: () -> Unit,
     onOpenStats: () -> Unit,
@@ -357,25 +351,6 @@ private fun AppMenu(
                     onOpenNoteTypes()
                 },
             )
-            HorizontalDivider()
-            Text(
-                text = stringResource(R.string.language_label),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            )
-            for (choice in AppLanguage.entries) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(choice.labelRes)) },
-                    leadingIcon = {
-                        if (choice == language) Icon(Icons.Filled.Check, contentDescription = null) else Box(Modifier.width(24.dp))
-                    },
-                    onClick = {
-                        open = false
-                        onLanguageChange(choice)
-                    },
-                )
-            }
             HorizontalDivider()
             Text(
                 text = stringResource(R.string.home_version, versionName),
