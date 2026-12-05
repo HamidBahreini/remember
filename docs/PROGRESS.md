@@ -7,7 +7,7 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
 - **2026-11-29:** the app was renamed from "Yaad" to "Remember" (application ID `io.github.hamidbahreini.remember`).
 - **Phase 0 (setup):** done.
 - **Phase 1 (offline study core):** done; approved by the owner on 2026-12-05 (the last checklist items are checked on the next phone).
-- **Phase 2 (data safety):** part 1 done: local backup and restore, and the study data moved into the real app on the owner's phone (2026-12-05). Part 2 (automatic backups to Google Drive) is planned below and waits for the owner's decisions. Part 2 (Google Drive, automatic backups, CSV/JSON) waits for the owner's decisions.
+- **Phase 2 (data safety):** part 1 done: local backup and restore, and the study data moved into the real app on the owner's phone (2026-12-05). Part 2 (automatic backups, also to Google Drive) approved on 2026-12-05 and in progress.
 - **Tests:** 58 in `:srs`, 433 in `:app` (200 of them compare screenshots in English/Persian × light/dark).
 
 ## Phase 0 — Setup
@@ -87,7 +87,7 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
 ### Maintenance
 - [x] 2.11 Compose BOM 2026.11.01 → 2026.12.00 (Compose UI 1.13.0 → 1.13.1; Material 3 stays 1.5.0). All tests pass, all 200 screenshots are unchanged, lint is clean again; checked in the dev app on a phone (study, settings, statistics, note types, backup, browse). The real app gets it with its next update.
 
-### Part 2: automatic backups to Google Drive — plan, waiting for the owner's OK
+### Part 2: automatic backups, also to Google Drive (approved 2026-12-05)
 **What was checked (2026-12-05, Google's official pages):**
 - Android gets a Drive token with `AuthorizationClient` from `play-services-auth` 22.0.0 (Google Sign-In is gone from it). Consent is asked once; afterwards the token comes without any screen. No refresh token is kept on the phone. Not stated officially: that this works from a background job. If consent is needed again, the job can't show it, so it waits until the app is opened.
 - The scope `drive.file` is **non-sensitive**: the app sees only the files it created. Hidden app storage (`appDataFolder`) would hide the backups from the owner, so it is not used.
@@ -95,27 +95,28 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
 - Writing to Drive through the system file picker in the background is not reliable (Drive can't be chosen as a folder; no official statement), so the REST API is proposed.
 - Uploads: one request for files up to 5 MB, resumable above. Backups go into a folder the app creates. Deleted old backups go to the Drive trash for 30 days.
 
-**Tasks (proposed):**
-- [ ] 2.12 Automatic daily backup in the app's storage (WorkManager), also when the app is not open; kept 7 daily + 4 weekly + 6 monthly; listed on the backup screen and restorable. No internet, no Google account needed.
+**Tasks:**
+- [ ] 2.12 Automatic daily backup in the app's storage (WorkManager), also when the app is not open; kept 7 daily + 4 weekly + 6 monthly; listed on the backup screen and restorable. No internet, no Google account needed. A daily backup holds only the database, the settings and the manifest; the manifest lists the pictures and recordings it needs by SHA-256, and the app keeps one copy of each of those in a store of its own (SPEC §9), so every kept backup stays restorable, whatever happens to the media folder later.
 - [ ] 2.13 Google Cloud setup, done by the owner with step-by-step instructions (about 15 minutes): user type Personal, Drive API on, Android clients for the real app (release key) and the dev app (debug key). A README section for people who build the app from source.
 - [ ] 2.14 Connecting Drive on the backup screen: Google's consent screen once, the account shown, "Disconnect". Internet permission added; the app uses the network only for Drive, and only once connected. If a build has no client registered, the app says so with the setup steps.
-- [ ] 2.15 Upload after each automatic backup to the folder "Remember backups" (the dev app: "Remember Dev backups"); Wi-Fi only by default; the same retention; each upload checked against the checksum Drive reports. The backup screen and Home say when the last upload failed or Drive needs to be connected again.
+- [ ] 2.15 Upload after each automatic backup to the folder "Remember backups" (the dev app: "Remember Dev backups"); Wi-Fi only by default; the same retention; each upload checked against the checksum Drive reports. Each picture and recording is uploaded only once, by its SHA-256; a daily backup on Drive is only the database, the settings and the manifest (SPEC §9.1). The backup screen and Home say when the last automatic backup or upload failed, or when Drive needs to be connected again.
 - [ ] 2.16 Restore from Drive: the backups in the folder, newest first; the same check, confirmation and safety backup as a restore from a file. A fresh installation offers "Restore from a backup" on its first start.
 - [ ] 2.17 Rehearsal in the dev app on the phone: connect, automatic backup and upload, no network, consent taken back, a backup deleted on Drive, restore from Drive.
 - [ ] 2.18 The real app gets it when the owner asks (backup first); the owner connects Drive once.
-- Later, not in this plan: export and import (CSV per deck, full JSON; was 2.8), and encrypting backups with a passphrase.
+- Later, not in this plan: export and import (CSV per deck, full JSON; was 2.8). Encrypting backups with a passphrase: not now, kept as an idea for later.
 
-**Decisions needed from the owner (recommendation first):**
-1. **How to reach Drive:** the Drive REST API with `drive.file` (recommended). The other way, the system file picker, needs no setup, but it can only overwrite one file, and background writes are unreliable.
-2. **The Google Cloud project:** user type **Personal** (recommended). Please confirm that the Google account that created the project is the one whose Drive should hold the backups: only that account can ever connect. The choice can't be changed later; sharing the app with others would need a new project. The alternative, "External, In production", works without verification for `drive.file`, but shows a support email address and no app name unless a website is verified.
-3. **New dependency** (CLAUDE.md rule 7): `play-services-auth` 22.0.0 from Google Play services, and WorkManager (already in the planned tech stack). OK?
-4. **Internet:** the app gets its first network permission, used only for Drive and only once connected. OK?
-5. **Schedule:** once a day; uploads on Wi-Fi only; the local backup runs regardless. Should it also wait for charging (default: no)?
-6. **Retention:** 7 daily + 4 weekly + 6 monthly, both in the app and on Drive (about 17 files of about 1 MB each). OK?
-7. **The dev app on Drive:** its own client and its own folder ("Remember Dev backups"), so tests never touch the real backups (recommended). Its tests use the owner's account, the only one Personal mode allows; Google's account and consent screens are tapped by the owner once.
-8. **Failures:** shown on Home and on the backup screen, no Android notification for now, which would need the notification permission (recommended). Or notifications too?
-9. **First start of a fresh installation:** offer "Restore from a backup" (recommended).
-10. **The Phase 2 acceptance test** (SPEC §10: back up to Drive, clear the app's data, restore, everything identical) runs in the dev app with test data, never in the real app, whose data must not be cleared (recommended).
+**Decisions (the owner's answers, 2026-12-05: every recommendation taken):**
+1. **How to reach Drive:** the Drive REST API with `drive.file`. (The system file picker can only overwrite one file, and background writes through it are unreliable.)
+2. **The Google Cloud project:** user type **Personal**. The owner confirmed that the Google account that created the project is the one whose Drive holds the backups. Sharing the app with others would need a separate project of type External.
+3. **New dependencies:** `play-services-auth` 22.0.0 and WorkManager.
+4. **Internet:** the app's first network permission, used only for Drive and only once connected.
+5. **Schedule:** once a day; uploads on Wi-Fi only; no waiting for the charger; the local backup runs regardless.
+6. **Retention:** 7 daily + 4 weekly + 6 monthly, in the app and on Drive. Pictures and recordings are kept once each by their SHA-256 (uploaded to Drive once), so a daily backup is only the database, the settings and the manifest.
+7. **The dev app on Drive:** its own client and its own folder ("Remember Dev backups").
+8. **Failures:** shown on Home and on the backup screen; no Android notifications for now.
+9. **First start of a fresh installation:** offers "Restore from a backup".
+10. **The Phase 2 acceptance test** (back up to Drive, clear the app's data, restore, everything identical) runs in the dev app with test data, never in the real app.
+- **No encryption for now** (kept as an idea for later).
 
 ## Later phases
 See SPEC §10: AI foundation and Ask AI (3), AI Inbox and card generation (4), AI pictures and TEF listening/reading (5), voice tutor and TEF speaking (6), drills, TEF writing and a full mock exam (7), optional extras (8).
