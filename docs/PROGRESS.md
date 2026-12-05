@@ -7,7 +7,7 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
 - **2026-11-29:** the app was renamed from "Yaad" to "Remember" (application ID `io.github.hamidbahreini.remember`).
 - **Phase 0 (setup):** done.
 - **Phase 1 (offline study core):** done; approved by the owner on 2026-12-05 (the last checklist items are checked on the next phone).
-- **Phase 2 (data safety):** part 1, local backup and restore with the move of the study data into the real app, in progress. Part 2 (Google Drive, automatic backups, CSV/JSON) waits for the owner's decisions.
+- **Phase 2 (data safety):** part 1 done: local backup and restore, and the study data moved into the real app on the owner's phone (2026-12-05). Part 2 (Google Drive, automatic backups, CSV/JSON) waits for the owner's decisions.
 - **Tests:** 56 in `:srs`, 430 in `:app` (200 of them compare screenshots in English/Persian × light/dark).
 
 ## Phase 0 — Setup
@@ -76,9 +76,9 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
   - Done on 2026-12-05: the dev app with 10 answers, a camera photo, a recording and a changed setting → backup (checked in the app and by an independent script) → a fresh real app → restore → the app restarted by itself and reported every number as arrived. A backup made by the real app afterwards is identical to the dev app's, table by table, file by file (SHA-256) and setting by setting, and Home shows the same numbers in both.
 - [x] 2.4 Device tools: the scripts work with one configured phone (kept outside the repository) and never fall back to another one; a phone session's Do Not Disturb turns itself off after a time limit if the session is not ended; the scripts can finish a system file picker that one of the project's apps opened.
   - The Do Not Disturb timer was checked on the emulator: with the adb connection cut, it turned Do Not Disturb off after the time limit; after a normal end it did nothing. `run.sh --release` refuses a phone without `--owner-asked`.
-- [ ] 2.5 The move with real data: a backup of the dev app on the old phone, copied to the computer and checked; on the new phone, the real app with that backup restored, checked against the old phone (cards, review history, pictures, today's counts). The dev app on the old phone is left as it is.
+- [x] 2.5 The move with real data: a backup of the dev app on the old phone, copied to the computer and checked; on the new phone, the real app with that backup restored, checked against the old phone (cards, review history, pictures, today's counts). The dev app on the old phone is left as it is.
   - [x] Old phone (2026-12-05): the dev app updated with its data in place, a backup made with the app's own feature, copied to the computer, and checked: complete and intact, its database identical row by row to a copy taken before the update, its media identical by checksum. Nothing on the old phone was deleted.
-  - [ ] New phone: the real app with the backup restored, checked against the old phone.
+  - [x] New phone (2026-12-05): the real app installed and the backup restored (report: every number arrived, settings included); Home shows the same counts as the old phone, deck by deck; a backup made by the real app afterwards is identical to the old phone's, table by table (all answers), file by file (SHA-256) and setting by setting. The dev and UI test apps are installed with test data only.
 
 ### Part 2: later, after the owner's decisions
 - [ ] 2.6 Backup to the owner's own Google Drive (SPEC §9.1: decide between the file picker and the Drive API after a test on a device).
