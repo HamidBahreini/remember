@@ -557,6 +557,8 @@ Official format: two role-plays with an examiner. Section A, 5 min: obtain infor
   - Cons: a dependency on Google Play services (`play-services-auth`, to be approved, CLAUDE.md rule 7); the consent screen shows the developer contact address of the Cloud project; the app needs network access for this feature only.
 - **(c) Android's own backup** (Auto Backup to the Google account) is not used: limited to 25 MB per app (too small with media), restored only when the app is installed, with no "Back up now" or choice of backup, and it is turned off on purpose (§3).
 
+**Checked again on 2026-12-05 (official Google pages):** `play-services-auth` 22.0.0 removed Google Sign-In; `AuthorizationClient` is the way to a Drive token. The Google Auth Platform now has a **Personal** user type: only the Google account that created the project can authorize, no verification, no unverified-app screen, no 7-day expiry (a one-time choice per project). Background use of `authorize()` from a WorkManager job is not documented officially and is tested before relying on it. No official word on Drive's file-picker provider; the old reports (no folder picking) still stand. The plan and the decisions are in `docs/PROGRESS.md` (Phase 2, part 2).
+
 **Proposal: (b) with `drive.file`, next to the file-picker backups.**
 - Visible files in "Remember backups" on my Drive, which I can download or delete myself, survive removing the app's access, and can be checked outside the app. Dated backup files with the same retention as local backups (7 daily + 4 weekly + 6 monthly).
 - Restore on a new phone: sign in, the app lists the backups it made, I pick one.
