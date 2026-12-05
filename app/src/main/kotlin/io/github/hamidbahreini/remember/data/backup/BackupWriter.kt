@@ -32,8 +32,12 @@ class BackupWriter @Inject constructor(
     private val clock: Clock,
     private val folders: BackupFolders,
 ) {
-    /** Writes a complete backup to [target] (replacing it) and returns its manifest. */
-    suspend fun write(target: File): BackupManifest = withContext(Dispatchers.IO) {
+    /**
+     * Writes a backup to [target] (replacing it) and returns its manifest. Without [store] the backup is complete, the
+     * media inside. With it, the media stay out of the zip: each is put in [store] (once, by its SHA-256) and listed in
+     * [BackupManifest.separateMedia] (a daily backup, SPEC §9).
+     */
+    suspend fun write(target: File, store: BackupMediaStore? = null): BackupManifest = withContext(Dispatchers.IO) {
         val work = File(folders.work, "backup-${System.nanoTime()}").apply { mkdirs() }
         val partial = File(target.path + ".partial")
         try {
@@ -47,14 +51,21 @@ class BackupWriter @Inject constructor(
                 ?.filter { it.isFile && BackupFormat.isPlainFileName(it.name) && !it.name.endsWith(".tmp") }
                 .orEmpty()
                 .sortedBy { it.name }
-            val sources = listOf(BackupFormat.SettingsPath to settingsFile, BackupFormat.DatabasePath to snapshot) +
-                mediaFiles.map { BackupFormat.MediaFolder + it.name to it }
+            val fixed = listOf(BackupFormat.SettingsPath to settingsFile, BackupFormat.DatabasePath to snapshot)
+            val sources = if (store == null) fixed + mediaFiles.map { BackupFormat.MediaFolder + it.name to it } else fixed
+            val separate = if (store == null) emptyList() else mediaFiles.map { file ->
+                val described = BackupFile(BackupFormat.MediaFolder + file.name, file.length(), file.sha256())
+                store.put(file, described.sha256, described.size)
+                described
+            }
             val manifest = BackupManifest(
+                formatVersion = if (store == null) BackupFormat.FormatVersion else BackupFormat.SeparateMediaFormatVersion,
                 createdAt = clock.instant().truncatedTo(ChronoUnit.SECONDS).toString(),
                 appVersion = BuildConfig.VERSION_NAME,
                 schemaVersion = inspection.version,
                 counts = inspection.counts.copy(mediaFiles = mediaFiles.size),
                 files = sources.map { (path, file) -> BackupFile(path, file.length(), file.sha256()) },
+                separateMedia = separate,
             )
 
             target.parentFile?.mkdirs()
@@ -70,7 +81,7 @@ class BackupWriter @Inject constructor(
             }
 
             // A backup that can't be restored is no backup: the file is read back and checked completely.
-            when (val check = BackupVerifier.check(partial, File(work, "check"))) {
+            when (val check = BackupVerifier.check(partial, File(work, "check"), store)) {
                 is BackupCheck.Valid -> Unit
                 is BackupCheck.Invalid -> throw BackupFailedException("The new backup failed its check: ${check.problem}", check.problem)
             }

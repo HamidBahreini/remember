@@ -1,9 +1,13 @@
 package io.github.hamidbahreini.remember.data.backup
 
+import java.io.File
+import java.io.IOException
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.zip.ZipFile
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 /**
@@ -15,10 +19,22 @@ import kotlinx.serialization.json.Json
  * - `settings.json`: the settings, never API keys.
  *
  * A backup carries no application ID, so a backup of one variant (dev, real, UI test) restores into another.
+ *
+ * A daily backup ([SeparateMediaFormatVersion]) has no `media/` in it: its manifest lists the pictures and
+ * recordings in [BackupManifest.separateMedia], and they are kept once each, by their SHA-256, in a
+ * [BackupMediaStore] (SPEC §9).
  */
 object BackupFormat {
     const val Format = "remember-backup"
+
+    /** A complete backup: everything is in the zip. Apps that know only this version can restore it. */
     const val FormatVersion = 1
+
+    /** A backup whose media are kept apart ([BackupManifest.separateMedia]). Older apps refuse it as too new. */
+    const val SeparateMediaFormatVersion = 2
+
+    /** The newest format this app reads. */
+    const val NewestFormatVersion = SeparateMediaFormatVersion
 
     const val ManifestPath = "manifest.json"
     const val SettingsPath = "settings.json"
@@ -49,6 +65,21 @@ object BackupFormat {
         name.isNotEmpty() && name != "." && name != ".." && !name.startsWith(".") && PlainName.matches(name)
 
     private val PlainName = Regex("""[^/\\:*?"<>|\u0000-\u001f]{1,200}""")
+
+    /** The manifest of a backup file, read without checking anything else; null if it has none that can be read. */
+    fun manifestOf(file: File): BackupManifest? = try {
+        ZipFile(file).use { zip ->
+            zip.getEntry(ManifestPath)?.let { entry ->
+                zip.getInputStream(entry).use { json.decodeFromString(BackupManifest.serializer(), it.readBytes().decodeToString()) }
+            }
+        }
+    } catch (e: IOException) {
+        null
+    } catch (e: SerializationException) {
+        null
+    } catch (e: IllegalArgumentException) {
+        null
+    }
 }
 
 /** What a backup is, written as `manifest.json`. */
@@ -65,6 +96,11 @@ data class BackupManifest(
     val counts: BackupCounts,
     /** Every file in the backup except the manifest itself. */
     val files: List<BackupFile>,
+    /**
+     * The media files the database needs that are not in the zip ([BackupFormat.SeparateMediaFormatVersion] only),
+     * each as `media/<name>` with its size and SHA-256: a [BackupMediaStore] holds them by their SHA-256.
+     */
+    val separateMedia: List<BackupFile> = emptyList(),
 ) {
     val created: Instant get() = Instant.parse(createdAt)
 }

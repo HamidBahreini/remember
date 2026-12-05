@@ -13,6 +13,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import io.github.hamidbahreini.remember.data.backup.RestoreFinisher
+import io.github.hamidbahreini.remember.data.backup.AutomaticBackups
 import io.github.hamidbahreini.remember.data.db.DatabaseGate
 import io.github.hamidbahreini.remember.ui.screens.backup.RestoreReportDialog
 import io.github.hamidbahreini.remember.data.db.DatabaseStartup
@@ -55,6 +56,9 @@ class MainActivity : ComponentActivity() {
     lateinit var restoreFinisher: dagger.Lazy<RestoreFinisher>
 
     @Inject
+    lateinit var automaticBackups: dagger.Lazy<AutomaticBackups>
+
+    @Inject
     lateinit var mediaFiles: MediaFiles
 
     @Inject
@@ -90,7 +94,11 @@ class MainActivity : ComponentActivity() {
                 val startup by produceState<DatabaseStartup?>(initialValue = null, attempt) {
                     val prepared = withContext(Dispatchers.IO) { databaseGate.prepare() }
                     // After a restore: its settings come back and what arrived is counted, before the lessons are updated.
-                    if (prepared == DatabaseStartup.Ready) restoreFinisher.get().finishIfNeeded()
+                    if (prepared == DatabaseStartup.Ready) {
+                        restoreFinisher.get().finishIfNeeded()
+                        // The daily backup job, as the settings say (a restore may just have brought them).
+                        withContext(Dispatchers.IO) { automaticBackups.get().ensureScheduled() }
+                    }
                     // Settings say when "today" starts, so they are read before any screen counts cards.
                     studyCalendar.awaitLoaded()
                     value = prepared

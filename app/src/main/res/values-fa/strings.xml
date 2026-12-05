@@ -592,6 +592,14 @@
     <string name="backup_last_never">هنوز پشتیبانی ذخیره نشده است.</string>
     <string name="backup_back_up_now">همین حالا پشتیبان بگیر</string>
     <string name="backup_saved">پشتیبان ذخیره و بررسی شد: %1$s.</string>
+    <string name="backup_section_daily">پشتیبان‌های روزانه</string>
+    <string name="backup_daily_help">برنامه هر روز یک بار دسته‌ها، کارت‌ها، سابقهٔ مرور و تنظیم‌هایت را در حافظهٔ خودش ذخیره می‌کند، حتی وقتی بسته است. هر تصویر و صدای ضبط‌شده فقط یک بار نگه داشته می‌شود، نه در هر پشتیبان. برنامه ۷ پشتیبان روزانه، ۴ هفتگی و ۶ ماهانه نگه می‌دارد. این‌ها روی همین گوشی می‌مانند، پس یک فایل پشتیبان را جای دیگری هم نگه دار.</string>
+    <string name="backup_daily_switch">هر روز پشتیبان بگیر</string>
+    <string name="backup_daily_last">آخرین پشتیبان روزانه: %1$s</string>
+    <string name="backup_daily_none">هنوز پشتیبان روزانه‌ای نیست. اولی به‌زودی در پس‌زمینه ساخته می‌شود.</string>
+    <string name="backup_daily_off">پشتیبان‌های روزانه خاموش‌اند.</string>
+    <string name="backup_daily_failed">آخرین پشتیبان روزانه ناموفق بود (%1$s). برنامه بعداً دوباره امتحان می‌کند.</string>
+    <string name="backup_daily_space">فضایی که می‌گیرند، با تصویرها و صداهای ضبط‌شده: %1$s</string>
     <string name="backup_section_restore">بازگردانی</string>
     <string name="backup_restore_help">همه‌چیزِ این برنامه را با یک پشتیبان جایگزین می‌کند: دسته‌ها، کارت‌ها، سابقهٔ مرور، تصویرها، صداهای ضبط‌شده و تنظیم‌ها. فایل اول بررسی می‌شود، و پیش از هر جایگزینی داده‌های فعلی‌ات در خود برنامه ذخیره می‌شود.</string>
     <string name="backup_restore_from_file">بازگردانی از یک فایل…</string>
@@ -599,7 +607,7 @@
     <string name="backup_safety_help">برنامه پیش از هر بازگردانی، داده‌هایت را همان‌طور که بود ذخیره می‌کند. سه مورد آخر اینجا می‌مانند. با بازگرداندن یکی از آن‌ها، به پیش از همان بازگردانی برمی‌گردی.</string>
     <string name="backup_safety_details">%1$s · %2$s</string>
     <string name="backup_safety_restore">بازگردانی</string>
-    <string name="backup_uninstall_warning">حذف «یاد» همهٔ داده‌هایش را پاک می‌کند، از جمله پشتیبان‌هایی که خود برنامه نگه می‌دارد. پیش از حذف برنامه یا رفتن به گوشی دیگر، در یک فایل پشتیبان بگیر.</string>
+    <string name="backup_uninstall_warning">حذف «یاد» همهٔ داده‌هایش را پاک می‌کند، از جمله پشتیبان‌های روزانه و پشتیبان‌هایی که خود برنامه پیش از بازگردانی نگه می‌دارد. پیش از حذف برنامه یا رفتن به گوشی دیگر، در یک فایل پشتیبان بگیر.</string>
     <string name="backup_work_backing_up">در حال پشتیبان‌گیری…</string>
     <string name="backup_work_checking">در حال بررسی پشتیبان…</string>
     <string name="backup_work_restoring">ذخیرهٔ داده‌های فعلی، بعد باز کردن پشتیبان…</string>

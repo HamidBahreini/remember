@@ -16,13 +16,12 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import java.util.zip.ZipFile
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerializationException
 
 /** A backup the app keeps in its own storage: a safety backup made before a restore. */
 data class SavedBackup(val file: File, val madeAt: Instant, val bytes: Long, val counts: BackupCounts?)
@@ -42,6 +41,7 @@ class BackupRepository @Inject constructor(
     private val finisher: RestoreFinisher,
     private val media: MediaFiles,
     private val settings: AppSettings,
+    private val automatic: AutomaticBackups,
     private val clock: Clock,
 ) {
     val lastBackupAt: Flow<Instant?> = settings.lastBackupAt
@@ -105,9 +105,9 @@ class BackupRepository @Inject constructor(
         }
     }
 
-    /** Checks a backup the app keeps itself. */
+    /** Checks a backup the app keeps itself (a safety backup or a daily one, whose media are in the store). */
     suspend fun check(saved: SavedBackup): BackupCheck = withContext(Dispatchers.IO) {
-        BackupVerifier.check(saved.file, File(folders.work, "check-${System.nanoTime()}"))
+        BackupVerifier.check(saved.file, File(folders.work, "check-${System.nanoTime()}"), automatic.store)
     }
 
     /** Forgets a chosen file that is not going to be restored. */
@@ -132,7 +132,12 @@ class BackupRepository @Inject constructor(
      * @return the safety backup
      */
     suspend fun stageRestore(backup: BackupCheck.Valid): File = withContext(Dispatchers.IO) {
-        val needed = backup.manifest.files.sumOf { it.size } + currentBytes() + SpareBytes
+        // Not while a daily backup is written: it may thin out the backup being restored, or the media it needs.
+        automatic.lock.withLock { stageRestoreLocked(backup) }
+    }
+
+    private suspend fun stageRestoreLocked(backup: BackupCheck.Valid): File {
+        val needed = backup.manifest.files.sumOf { it.size } + backup.manifest.separateMedia.sumOf { it.size } + currentBytes() + SpareBytes
         val free = PreMigrationBackup.freeBytes(context)
         if (free < needed) throw NotEnoughSpaceException(needed, free)
 
@@ -140,14 +145,14 @@ class BackupRepository @Inject constructor(
         val stamp = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneOffset.UTC).format(clock.instant())
         val safety = File(folders.safety, "remember-before-restore-$stamp.zip")
         writer.write(safety)
-        RestoreStager.stage(backup, folders.filesDir)
+        RestoreStager.stage(backup, folders.filesDir, automatic.store)
         // Only now, so the backup being restored (it may be an old safety backup) is never removed before it is unpacked.
         folders.safety.listFiles { file -> file.isFile && file.name.endsWith(".zip") }.orEmpty()
             .sortedByDescending { it.name }
             .drop(BackupFolders.SafetyBackupsKept)
             .forEach { it.delete() }
         if (backup.file.parentFile == folders.picked) letGo()
-        safety
+        return safety
     }
 
     /** The size of my data now: the database files and the media folder. */
@@ -159,19 +164,7 @@ class BackupRepository @Inject constructor(
 
     private fun madeAt(file: File): Instant = manifestOf(file)?.let { runCatching { it.created }.getOrNull() } ?: Instant.ofEpochMilli(file.lastModified())
 
-    private fun manifestOf(file: File): BackupManifest? = try {
-        ZipFile(file).use { zip ->
-            zip.getEntry(BackupFormat.ManifestPath)?.let { entry ->
-                zip.getInputStream(entry).use { BackupFormat.json.decodeFromString(BackupManifest.serializer(), it.readBytes().decodeToString()) }
-            }
-        }
-    } catch (e: IOException) {
-        null
-    } catch (e: SerializationException) {
-        null
-    } catch (e: IllegalArgumentException) {
-        null
-    }
+    private fun manifestOf(file: File): BackupManifest? = BackupFormat.manifestOf(file)
 
     private fun java.io.InputStream.sha256(): String {
         val digest = MessageDigest.getInstance("SHA-256")

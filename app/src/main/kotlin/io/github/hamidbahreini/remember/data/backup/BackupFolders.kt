@@ -21,6 +21,12 @@ class BackupFolders(val filesDir: File, val cacheDir: File) {
     /** The backups the app makes of my data just before a restore replaces it ("Saved before a restore"). */
     val safety = File(filesDir, "backups/safety")
 
+    /** The daily backups (SPEC §9): database, settings and manifest; their media are in [dailyMedia]. */
+    val daily = File(filesDir, "backups/daily")
+
+    /** The pictures and recordings the daily backups need, once each, named by SHA-256 ([BackupMediaStore]). */
+    val dailyMedia = File(filesDir, "backups/media")
+
     companion object {
         /** How many safety backups are kept; the oldest go first. */
         const val SafetyBackupsKept = 3

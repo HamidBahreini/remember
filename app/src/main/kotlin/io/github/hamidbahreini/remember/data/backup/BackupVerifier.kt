@@ -48,15 +48,20 @@ sealed interface BackupProblem {
 /**
  * Checks a backup file completely before anything is restored (SPEC §9): the manifest, that every file is there with
  * its size and SHA-256 and nothing else is, that the database is sound and of a version this app can open, and that
- * its row counts are the ones in the manifest.
+ * its row counts are the ones in the manifest. The media a daily backup keeps apart must be in the store, each with
+ * its size and SHA-256.
  */
 object BackupVerifier {
     /** A manifest or settings file larger than this is not one the app wrote. */
     private const val MaxSmallFileBytes = 16L * 1024 * 1024
 
-    /** Checks [file]. [workFolder] is where its database is unpacked for the check; it is removed again. */
-    fun check(file: File, workFolder: File): BackupCheck = try {
-        ZipFile(file).use { zip -> check(file, zip, workFolder) }
+    /**
+     * Checks [file]. [workFolder] is where its database is unpacked for the check; it is removed again. [store] holds
+     * the media of a backup that keeps them apart ([BackupManifest.separateMedia]); without it, such media count as
+     * missing.
+     */
+    fun check(file: File, workFolder: File, store: BackupMediaStore? = null): BackupCheck = try {
+        ZipFile(file).use { zip -> check(file, zip, workFolder, store) }
     } catch (e: ZipException) {
         BackupCheck.Invalid(BackupProblem.NotABackup)
     } catch (e: IOException) {
@@ -65,7 +70,7 @@ object BackupVerifier {
         workFolder.deleteRecursively()
     }
 
-    private fun check(file: File, zip: ZipFile, workFolder: File): BackupCheck {
+    private fun check(file: File, zip: ZipFile, workFolder: File, store: BackupMediaStore?): BackupCheck {
         fun invalid(problem: BackupProblem) = BackupCheck.Invalid(problem)
 
         // The names in the zip: each at most once, and no folders other than the two the format has.
@@ -83,8 +88,8 @@ object BackupVerifier {
         } catch (e: IllegalArgumentException) {
             return invalid(BackupProblem.NotABackup)
         }
-        if (manifest.format != BackupFormat.Format || manifest.schemaVersion < 1) return invalid(BackupProblem.NotABackup)
-        if (manifest.formatVersion > BackupFormat.FormatVersion || manifest.schemaVersion > RememberDatabase.Version) {
+        if (manifest.format != BackupFormat.Format || manifest.schemaVersion < 1 || manifest.formatVersion < 1) return invalid(BackupProblem.NotABackup)
+        if (manifest.formatVersion > BackupFormat.NewestFormatVersion || manifest.schemaVersion > RememberDatabase.Version) {
             return invalid(BackupProblem.TooNew(manifest.schemaVersion))
         }
         if (runCatching { manifest.created }.isFailure) return invalid(BackupProblem.NotABackup)
@@ -107,6 +112,22 @@ object BackupVerifier {
             if (!matches) return invalid(BackupProblem.Damaged(expected.path))
         }
 
+        // Media kept apart: each named once, only by a backup of the format that has them, and each in the store.
+        val separate = manifest.separateMedia
+        if (separate.isNotEmpty() && manifest.formatVersion < BackupFormat.SeparateMediaFormatVersion) return invalid(BackupProblem.NotABackup)
+        if (separate.map { it.path }.toSet().size != separate.size || separate.any { it.path in listed }) return invalid(BackupProblem.NotABackup)
+        for (expected in separate) {
+            if (!expected.path.startsWith(BackupFormat.MediaFolder) || !BackupFormat.isAllowedPath(expected.path)) return invalid(BackupProblem.Unexpected(expected.path))
+            if (!BackupMediaStore.isSha256(expected.sha256)) return invalid(BackupProblem.NotABackup)
+            val stored = store?.file(expected.sha256)?.takeIf { it.isFile } ?: return invalid(BackupProblem.Missing(expected.path))
+            val matches = try {
+                stored.inputStream().use { it.hasSizeAndHash(expected.size, expected.sha256) }
+            } catch (e: IOException) {
+                false
+            }
+            if (!matches) return invalid(BackupProblem.Damaged(expected.path))
+        }
+
         val settings = zip.getInputStream(zip.getEntry(BackupFormat.SettingsPath)).use { it.readAtMost(MaxSmallFileBytes) }
         if (settings == null || SettingsBackup.parse(settings) == null) return invalid(BackupProblem.Damaged(BackupFormat.SettingsPath))
 
@@ -116,7 +137,7 @@ object BackupVerifier {
         zip.getInputStream(zip.getEntry(BackupFormat.DatabasePath)).use { input -> database.outputStream().use { input.copyTo(it) } }
         val inspection = BackupDatabase.inspect(database) ?: return invalid(BackupProblem.DatabaseDamaged)
         if (!inspection.intact || inspection.version != manifest.schemaVersion) return invalid(BackupProblem.DatabaseDamaged)
-        val found = inspection.counts.copy(mediaFiles = listed.keys.count { it.startsWith(BackupFormat.MediaFolder) })
+        val found = inspection.counts.copy(mediaFiles = listed.keys.count { it.startsWith(BackupFormat.MediaFolder) } + separate.size)
         if (found != manifest.counts) return invalid(BackupProblem.CountsDiffer(manifest.counts, found))
 
         return BackupCheck.Valid(file, manifest)

@@ -9,12 +9,13 @@ import java.util.zip.ZipFile
 /**
  * Unpacks a checked backup for [PendingRestore], which puts it in place at the next start of the app.
  *
- * Every file is checked again against the manifest while it is written. The unpacking happens in a folder of its
- * own that only gets its final name, with the ready marker inside, once everything is there.
+ * Every file is checked again against the manifest while it is written; the media a daily backup keeps apart come
+ * from [store]. The unpacking happens in a folder of its own that only gets its final name, with the ready marker
+ * inside, once everything is there.
  */
 object RestoreStager {
     @Throws(IOException::class)
-    fun stage(backup: BackupCheck.Valid, filesDir: File) {
+    fun stage(backup: BackupCheck.Valid, filesDir: File, store: BackupMediaStore? = null) {
         val pending = File(filesDir, PendingRestore.PendingFolder)
         val partial = File(filesDir, PendingRestore.PendingFolder + ".partial")
         partial.deleteRecursively()
@@ -47,6 +48,12 @@ object RestoreStager {
                     }
                     if (size != file.size || digest.digest().toHex() != file.sha256) throw IOException("${file.path} changed since it was checked")
                 }
+            }
+            for (file in backup.manifest.separateMedia) {
+                if (!file.path.startsWith(BackupFormat.MediaFolder) || !BackupFormat.isAllowedPath(file.path)) throw IOException("${file.path} may not be restored")
+                val stored = store?.file(file.sha256)?.takeIf { it.isFile } ?: throw IOException("${file.path} is missing")
+                val copied = stored.inputStream().use { input -> File(partial, file.path).outputStream().use { input.copyWithHash(it) } }
+                if (copied.first != file.size || copied.second != file.sha256) throw IOException("${file.path} changed since it was checked")
             }
             File(partial, PendingRestore.ReadyMarker).writeText(backup.manifest.createdAt)
             if (!partial.renameTo(pending)) throw IOException("Could not get the restore ready")

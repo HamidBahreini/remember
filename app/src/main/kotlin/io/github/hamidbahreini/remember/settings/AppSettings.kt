@@ -169,6 +169,30 @@ class AppSettings(private val store: DataStore<Preferences>) {
         store.edit { it[LastBackupAt] = at.toEpochMilli() }
     }
 
+    /** Whether the app makes a backup in its own storage every day (SPEC §9). On by default. */
+    val automaticBackups: Flow<Boolean> = store.data.map { it[AutomaticBackupsKey] ?: true }
+
+    suspend fun setAutomaticBackups(on: Boolean) {
+        store.edit { it[AutomaticBackupsKey] = on }
+    }
+
+    /** Why the last automatic backup failed, and when; null once one succeeds. It belongs to this installation. */
+    val automaticBackupFailure: Flow<AutomaticBackupFailure?> = store.data.map { preferences ->
+        preferences[AutomaticBackupFailedAt]?.let { AutomaticBackupFailure(Instant.ofEpochMilli(it), preferences[AutomaticBackupFailureDetail].orEmpty()) }
+    }
+
+    suspend fun setAutomaticBackupFailure(failure: AutomaticBackupFailure?) {
+        store.edit { preferences ->
+            if (failure == null) {
+                preferences.remove(AutomaticBackupFailedAt)
+                preferences.remove(AutomaticBackupFailureDetail)
+            } else {
+                preferences[AutomaticBackupFailedAt] = failure.at.toEpochMilli()
+                preferences[AutomaticBackupFailureDetail] = failure.detail
+            }
+        }
+    }
+
     /** Every setting by its name, for a backup (SPEC §9). Settings of this installation only are left out. */
     suspend fun backupValues(): Map<String, Any> =
         store.data.first().asMap().filterKeys { it.name !in InstallationOnly }.mapKeys { it.key.name }
@@ -227,9 +251,12 @@ class AppSettings(private val store: DataStore<Preferences>) {
         private val ExamDate = stringPreferencesKey("exam_date") // ISO date, e.g. "2027-06-15"
         private val InstalledLessons = stringSetPreferencesKey("installed_lessons")
         private val LastBackupAt = longPreferencesKey("last_backup_at") // epoch milliseconds
+        private val AutomaticBackupsKey = booleanPreferencesKey("automatic_backups")
+        private val AutomaticBackupFailedAt = longPreferencesKey("automatic_backup_failed_at") // epoch milliseconds
+        private val AutomaticBackupFailureDetail = stringPreferencesKey("automatic_backup_failure")
 
         /** Settings that describe this installation, not my study: a backup leaves them out, a restore keeps them. */
-        private val InstallationOnly = setOf(LastBackupAt.name)
+        private val InstallationOnly = setOf(LastBackupAt.name, AutomaticBackupFailedAt.name, AutomaticBackupFailureDetail.name)
 
         // One store per file: DataStore refuses to open the same file twice.
         @Volatile private var store: DataStore<Preferences>? = null
@@ -239,3 +266,6 @@ class AppSettings(private val store: DataStore<Preferences>) {
         }
     }
 }
+
+/** An automatic backup that failed: when, and the technical reason (shown small, for a bug report). */
+data class AutomaticBackupFailure(val at: Instant, val detail: String)

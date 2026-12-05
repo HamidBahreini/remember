@@ -12,6 +12,7 @@ import io.github.hamidbahreini.remember.ui.screens.backup.BackupScreenProblem
 import io.github.hamidbahreini.remember.ui.screens.backup.BackupUiState
 import io.github.hamidbahreini.remember.ui.screens.backup.RestoreCandidate
 import io.github.hamidbahreini.remember.ui.screens.backup.RestoreReportDialog
+import io.github.hamidbahreini.remember.settings.AutomaticBackupFailure
 import java.io.File
 import java.time.Instant
 import java.util.TimeZone
@@ -24,7 +25,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 /** A tall screen, so that the whole page is in one image. */
-@Config(qualifiers = "w411dp-h1100dp-420dpi")
+@Config(qualifiers = "w411dp-h1700dp-420dpi")
 class BackupScreenshotTest(private val variant: ScreenshotVariant) {
     init {
         TimeZone.setDefault(TimeZone.getTimeZone("UTC")) // times are shown in the phone's time zone
@@ -35,7 +36,14 @@ class BackupScreenshotTest(private val variant: ScreenshotVariant) {
         SavedBackup(File("a.zip"), Instant.parse("2026-12-05T14:25:00Z"), 1_240_000, counts.copy(notes = 2, cards = 4)),
         SavedBackup(File("b.zip"), Instant.parse("2026-12-02T09:10:00Z"), 1_180_000, null),
     )
-    private val idle = BackupUiState(lastBackupAt = Instant.parse("2026-12-05T14:20:00Z"), saved = counts, safetyBackups = safety)
+    private val daily = listOf(
+        SavedBackup(File("d1.zip"), Instant.parse("2026-12-05T03:12:00Z"), 410_000, counts),
+        SavedBackup(File("d2.zip"), Instant.parse("2026-12-04T03:05:00Z"), 405_000, counts.copy(reviewLogs = 21)),
+        SavedBackup(File("d3.zip"), Instant.parse("2026-11-29T02:58:00Z"), 380_000, counts.copy(notes = 60, cards = 102, reviewLogs = 9)),
+    )
+    private val idle = BackupUiState(
+        lastBackupAt = Instant.parse("2026-12-05T14:20:00Z"), saved = counts, safetyBackups = safety, dailyBackups = daily, dailyBytes = 2_650_000,
+    )
 
     private fun screen(name: String, state: BackupUiState) = captureScreen(name, variant) {
         BackupScreen(state = state, actions = object : BackupActions {}, onBackUp = {}, onChooseFile = {}, onBack = {})
@@ -43,6 +51,15 @@ class BackupScreenshotTest(private val variant: ScreenshotVariant) {
 
     @Test
     fun `the screen after a backup, with two safety backups`() = screen("backup", idle)
+
+    @Test
+    fun `a daily backup that failed`() = screen(
+        "backup_daily_failed",
+        idle.copy(saved = null, dailyFailure = AutomaticBackupFailure(Instant.parse("2026-12-06T03:10:00Z"), "No space left on device")),
+    )
+
+    @Test
+    fun `the first start, no daily backup yet`() = screen("backup_daily_none", BackupUiState())
 
     @Test
     fun `asking before a restore`() {

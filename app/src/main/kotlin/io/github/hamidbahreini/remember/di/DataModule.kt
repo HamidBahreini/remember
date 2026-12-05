@@ -1,6 +1,8 @@
 package io.github.hamidbahreini.remember.di
 
 import android.content.Context
+import io.github.hamidbahreini.remember.data.backup.BackupSchedule
+import io.github.hamidbahreini.remember.data.backup.WorkManagerBackupSchedule
 import io.github.hamidbahreini.remember.data.dao.CardDao
 import io.github.hamidbahreini.remember.data.dao.DeckConfigDao
 import io.github.hamidbahreini.remember.data.dao.DeckDao
@@ -55,6 +57,10 @@ object DataModule {
     @Provides
     @Singleton
     fun ttsEngine(engine: AndroidTtsEngine): TtsEngine = engine
+
+    @Provides
+    @Singleton
+    fun backupSchedule(schedule: WorkManagerBackupSchedule): BackupSchedule = schedule
 
     @Provides
     @Singleton

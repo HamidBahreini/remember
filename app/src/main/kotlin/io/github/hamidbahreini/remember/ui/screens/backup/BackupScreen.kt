@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -23,6 +24,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -32,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.hamidbahreini.remember.R
@@ -45,8 +48,8 @@ import io.github.hamidbahreini.remember.ui.components.momentText
 import java.time.Instant
 
 /**
- * Backup and restore (SPEC §9): "Back up now" to a file I choose, "Restore from a file", and the safety backups the
- * app made before earlier restores. Every restore is checked and confirmed first, and the app restarts to finish it.
+ * Backup and restore (SPEC §9): "Back up now" to a file I choose, the daily backups in the app, "Restore from a
+ * file", and the safety backups the app made before earlier restores. Every restore is checked and confirmed first, and the app restarts to finish it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -102,6 +105,8 @@ fun BackupScreen(
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            DailySection(state, enabled = idle, onSwitch = actions::setDailyBackups, onRestore = actions::checkSaved)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Section(R.string.backup_section_restore) {
                 Help(stringResource(R.string.backup_restore_help))
                 OutlinedButton(onClick = onChooseFile, enabled = idle, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.backup_restore_from_file)) }
@@ -110,7 +115,7 @@ fun BackupScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Section(R.string.backup_section_safety) {
                     Help(stringResource(R.string.backup_safety_help))
-                    for (saved in state.safetyBackups) SafetyBackupRow(saved, enabled = idle, onRestore = { actions.checkSaved(saved) })
+                    for (saved in state.safetyBackups) SavedBackupRow(saved, enabled = idle, onRestore = { actions.checkSaved(saved) })
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -151,8 +156,47 @@ private fun Notice(text: String) {
     }
 }
 
+/** The daily backups in the app (SPEC §9): the switch, how the last one went, and every kept one to restore. */
 @Composable
-private fun SafetyBackupRow(saved: SavedBackup, enabled: Boolean, onRestore: () -> Unit) {
+private fun DailySection(state: BackupUiState, enabled: Boolean, onSwitch: (Boolean) -> Unit, onRestore: (SavedBackup) -> Unit) {
+    val context = LocalContext.current
+    Section(R.string.backup_section_daily) {
+        Help(stringResource(R.string.backup_daily_help))
+        // The whole line is the switch: tapping the text works too, and a screen reader reads them as one.
+        Row(
+            modifier = Modifier.fillMaxWidth().toggleable(value = state.dailyEnabled, role = Role.Switch, onValueChange = onSwitch),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.backup_daily_switch), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(end = 12.dp))
+            Switch(checked = state.dailyEnabled, onCheckedChange = null)
+        }
+        val newest = state.dailyBackups.firstOrNull()
+        Text(
+            text = when {
+                newest != null -> stringResource(R.string.backup_daily_last, momentText(newest.madeAt))
+                state.dailyEnabled -> stringResource(R.string.backup_daily_none)
+                else -> stringResource(R.string.backup_daily_off)
+            },
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        state.dailyFailure?.let { failure ->
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer), modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.backup_daily_failed, momentText(failure.at)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer)
+                    if (failure.detail.isNotBlank()) {
+                        Text(stringResource(R.string.db_problem_detail, embedded(failure.detail)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer)
+                    }
+                }
+            }
+        }
+        for (saved in state.dailyBackups) SavedBackupRow(saved, enabled = enabled, onRestore = { onRestore(saved) })
+        if (state.dailyBackups.isNotEmpty()) Help(stringResource(R.string.backup_daily_space, Formatter.formatShortFileSize(context, state.dailyBytes)))
+    }
+}
+
+/** A backup the app keeps: when it was made, what it holds and its size, and "Restore". */
+@Composable
+private fun SavedBackupRow(saved: SavedBackup, enabled: Boolean, onRestore: () -> Unit) {
     val context = LocalContext.current
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.weight(1f)) {

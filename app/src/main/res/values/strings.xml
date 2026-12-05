@@ -601,6 +601,14 @@
     <string name="backup_last_never">No backup saved yet.</string>
     <string name="backup_back_up_now">Back up now</string>
     <string name="backup_saved">Backup saved and checked: %1$s.</string>
+    <string name="backup_section_daily">Daily backups</string>
+    <string name="backup_daily_help">Once a day the app saves your decks, cards, review history and settings in its own storage, also when it is closed. Each picture and recording is kept only once, not in every backup. The app keeps 7 daily, 4 weekly and 6 monthly backups. They stay on this phone, so keep a backup file somewhere else too.</string>
+    <string name="backup_daily_switch">Back up every day</string>
+    <string name="backup_daily_last">Last daily backup: %1$s</string>
+    <string name="backup_daily_none">No daily backup yet. The first one is made soon, in the background.</string>
+    <string name="backup_daily_off">Daily backups are off.</string>
+    <string name="backup_daily_failed">The last daily backup failed (%1$s). The app tries again later.</string>
+    <string name="backup_daily_space">Space they use, pictures and recordings included: %1$s</string>
     <string name="backup_section_restore">Restore</string>
     <string name="backup_restore_help">Replaces everything in this app with a backup: decks, cards, review history, pictures, recordings and settings. The file is checked first, and your current data is saved in the app before anything is replaced.</string>
     <string name="backup_restore_from_file">Restore from a file…</string>
@@ -608,7 +616,7 @@
     <string name="backup_safety_help">Before each restore, the app saves your data as it was. The last three are kept here. Restoring one of them takes you back to before that restore.</string>
     <string name="backup_safety_details">%1$s · %2$s</string>
     <string name="backup_safety_restore">Restore</string>
-    <string name="backup_uninstall_warning">Uninstalling Remember deletes all its data, including the safety backups the app keeps. Back up to a file before you uninstall it or move to another phone.</string>
+    <string name="backup_uninstall_warning">Uninstalling Remember deletes all its data, including the daily backups and the safety backups the app keeps. Back up to a file before you uninstall it or move to another phone.</string>
     <string name="backup_work_backing_up">Backing up…</string>
     <string name="backup_work_checking">Checking the backup…</string>
     <string name="backup_work_restoring">Saving your current data, then unpacking the backup…</string>

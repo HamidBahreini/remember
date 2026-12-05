@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.sqlite.db.SupportSQLiteDatabase
+import io.github.hamidbahreini.remember.data.backup.AutomaticBackups
 import io.github.hamidbahreini.remember.data.backup.BackupCheck
 import io.github.hamidbahreini.remember.data.backup.BackupCounts
 import io.github.hamidbahreini.remember.data.backup.BackupDatabase
@@ -13,10 +14,13 @@ import io.github.hamidbahreini.remember.data.backup.BackupFile
 import io.github.hamidbahreini.remember.data.backup.BackupFolders
 import io.github.hamidbahreini.remember.data.backup.BackupFormat
 import io.github.hamidbahreini.remember.data.backup.BackupManifest
+import io.github.hamidbahreini.remember.data.backup.BackupMediaStore
 import io.github.hamidbahreini.remember.data.backup.BackupProblem
 import io.github.hamidbahreini.remember.data.backup.BackupRepository
+import io.github.hamidbahreini.remember.data.backup.BackupRetention
 import io.github.hamidbahreini.remember.data.backup.BackupVerifier
 import io.github.hamidbahreini.remember.data.backup.BackupWriter
+import io.github.hamidbahreini.remember.data.backup.DailyBackupResult
 import io.github.hamidbahreini.remember.data.backup.RestoreFinisher
 import io.github.hamidbahreini.remember.data.backup.RestoreStager
 import io.github.hamidbahreini.remember.data.db.DatabaseGate
@@ -37,7 +41,11 @@ import io.github.hamidbahreini.remember.settings.ThemeChoice
 import io.github.hamidbahreini.remember.srs.CardState
 import io.github.hamidbahreini.remember.srs.Rating
 import java.io.File
+import java.time.Clock
+import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.LocalDate
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
@@ -109,6 +117,18 @@ class BackupTest {
     }
 
     private val mediaFiles = mapOf("img-photo.webp" to ByteArray(3000) { (it % 251).toByte() }, "rec-voice.m4a" to "voice".toByteArray(), "lesson-fr-v01-pain.png" to "png".toByteArray())
+
+    /** What the daily job was told: on or off. */
+    private val scheduled = mutableListOf<Boolean>()
+
+    private fun automatic(clock: Clock = TestClock, writer: BackupWriter = this.writer) = AutomaticBackups(
+        DatabaseGate(context, clock), { writer }, { RestoreFinisher(folders, db, media, settingsBackup) }, folders, settings, { scheduled += it }, clock,
+    )
+
+    private fun repository(automatic: AutomaticBackups = automatic()) =
+        BackupRepository(context, writer, folders, RestoreFinisher(folders, db, media, settingsBackup), media, settings, automatic, TestClock)
+
+    private fun sha256(bytes: ByteArray) = java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     private fun backup(): Pair<File, BackupManifest> = runBlocking {
         val file = File(context.cacheDir, "backup-${System.nanoTime()}.zip")
@@ -269,7 +289,7 @@ class BackupTest {
         assertEquals(BackupProblem.NotABackup, problem(changed(file) { name, bytes -> bytes.takeIf { name != BackupFormat.ManifestPath } }))
         assertEquals(BackupProblem.NotABackup, problem(manifestChanged(file) { it.copy(format = "something-else") }))
         assertEquals(BackupProblem.TooNew(RememberDatabase.Version + 1), problem(manifestChanged(file) { it.copy(schemaVersion = RememberDatabase.Version + 1) }))
-        assertEquals(BackupProblem.TooNew(manifest.schemaVersion), problem(manifestChanged(file) { it.copy(formatVersion = 2) }))
+        assertEquals(BackupProblem.TooNew(manifest.schemaVersion), problem(manifestChanged(file) { it.copy(formatVersion = BackupFormat.NewestFormatVersion + 1) }))
 
         // A picture changed after the backup was made, or is missing.
         assertEquals(BackupProblem.Damaged("media/img-photo.webp"), problem(changed(file) { name, bytes -> if (name == "media/img-photo.webp") bytes.copyOf().also { it[10] = 99 } else bytes }))
@@ -299,7 +319,7 @@ class BackupTest {
 
     @Test
     fun `a restore makes a safety backup first, three are kept, and an old one can itself be restored`() = runBlocking {
-        val repository = BackupRepository(context, writer, folders, RestoreFinisher(folders, db, media, settingsBackup), media, settings, TestClock)
+        val repository = repository()
         val (file, _) = backup()
         val check = BackupVerifier.check(file, work) as BackupCheck.Valid
 
@@ -326,7 +346,7 @@ class BackupTest {
 
     @Test
     fun `back up now writes the file I chose and reads it back`() = runBlocking {
-        val repository = BackupRepository(context, writer, folders, RestoreFinisher(folders, db, media, settingsBackup), media, settings, TestClock)
+        val repository = repository()
         val chosen = File(context.cacheDir, "chosen-place/remember-backup.zip").apply { parentFile!!.mkdirs(); writeText("an older file in that place") }
         val manifest = repository.backUpTo(Uri.fromFile(chosen))
         val check = BackupVerifier.check(chosen, work) as BackupCheck.Valid
@@ -395,5 +415,156 @@ class BackupTest {
         SettingsBackup(fresh, AppLanguageManager(context)).import(odd.toByteArray())
         assertEquals(mapOf<String, Any>("goal_minutes" to 20), fresh.backupValues())
         assertNull(SettingsBackup.parse("not json".toByteArray()))
+    }
+
+    // ---------- daily backups: media kept apart, once each
+
+    @Test
+    fun `a daily backup keeps its media apart, once each by SHA-256, and restores like a complete one`() {
+        val store = BackupMediaStore(File(context.filesDir, "store"))
+        val file = File(context.cacheDir, "daily-${System.nanoTime()}.zip")
+        val manifest = runBlocking { writer.write(file, store) }
+
+        assertEquals(BackupFormat.SeparateMediaFormatVersion, manifest.formatVersion)
+        assertEquals(listOf(BackupFormat.SettingsPath, BackupFormat.DatabasePath), manifest.files.map { it.path })
+        assertEquals(listOf("media/img-photo.webp", "media/lesson-fr-v01-pain.png", "media/rec-voice.m4a"), manifest.separateMedia.map { it.path })
+        assertEquals(3, manifest.counts.mediaFiles)
+        ZipFile(file).use { zip -> assertEquals(listOf(BackupFormat.ManifestPath, BackupFormat.SettingsPath, BackupFormat.DatabasePath), zip.entries().toList().map { it.name }) }
+        for ((name, bytes) in mediaFiles) assertTrue(name, bytes.contentEquals(store.file(sha256(bytes)).readBytes()))
+
+        // A second backup adds nothing to the store: the same pictures are there already.
+        val before = store.folder.listFiles()!!.associate { it.name to it.lastModified() }
+        runBlocking { writer.write(File(context.cacheDir, "daily-2.zip"), store) }
+        assertEquals(before, store.folder.listFiles()!!.associate { it.name to it.lastModified() })
+
+        // Checked with the store, it is valid; without it, its media are missing.
+        val check = BackupVerifier.check(file, work, store) as BackupCheck.Valid
+        assertEquals(BackupProblem.Missing("media/img-photo.webp"), problem(file))
+
+        // Restored: the media come from the store, whatever the media folder holds by then.
+        media.directory.listFiles()!!.forEach { it.delete() }
+        RestoreStager.stage(check, context.filesDir, store)
+        assertTrue(PendingRestore.applyIfReady(context, "restored.db"))
+        assertEquals(mediaFiles.keys, media.directory.list()!!.toSet())
+        for ((name, bytes) in mediaFiles) assertTrue(name, bytes.contentEquals(File(media.directory, name).readBytes()))
+        val restored = Room.databaseBuilder(context, RememberDatabase::class.java, "restored.db").allowMainThreadQueries().build()
+        try {
+            for (table in tables) assertEquals(table, db.openHelper.readableDatabase.rows(table), restored.openHelper.readableDatabase.rows(table))
+        } finally {
+            restored.close()
+        }
+    }
+
+    @Test
+    fun `a daily backup whose media changed or went missing in the store is refused`() {
+        val store = BackupMediaStore(File(context.filesDir, "store"))
+        val file = File(context.cacheDir, "daily-${System.nanoTime()}.zip")
+        runBlocking { writer.write(file, store) }
+        val photo = store.file(sha256(mediaFiles.getValue("img-photo.webp")))
+
+        photo.writeBytes(photo.readBytes().also { it[10] = 99 })
+        assertEquals(BackupProblem.Damaged("media/img-photo.webp"), (BackupVerifier.check(file, work, store) as BackupCheck.Invalid).problem)
+        photo.delete()
+        assertEquals(BackupProblem.Missing("media/img-photo.webp"), (BackupVerifier.check(file, work, store) as BackupCheck.Invalid).problem)
+
+        // Media kept apart in a backup of the first format, or named twice: not a backup this app made.
+        val (complete, _) = backup()
+        val apart = BackupFile("media/elsewhere.webp", 3, sha256("abc".toByteArray()))
+        assertEquals(BackupProblem.NotABackup, problem(manifestChanged(complete) { it.copy(separateMedia = listOf(apart)) }))
+        assertEquals(BackupProblem.NotABackup, problem(manifestChanged(complete) { it.copy(formatVersion = 2, separateMedia = listOf(apart, apart)) }))
+        assertEquals(BackupProblem.Unexpected("media/../evil"), problem(manifestChanged(complete) { it.copy(formatVersion = 2, separateMedia = listOf(apart.copy(path = "media/../evil"))) }))
+    }
+
+    // ---------- daily backups: the job
+
+    /** A clock the test moves by hand. */
+    private class MovingClock(var now: Instant) : Clock() {
+        override fun instant(): Instant = now
+        override fun getZone(): ZoneId = ZoneOffset.UTC
+        override fun withZone(zone: ZoneId?): Clock = this
+    }
+
+    @Test
+    fun `the daily job makes a backup when none is younger than 20 hours, and none while they are off`() = runBlocking {
+        val clock = MovingClock(Instant.parse("2026-12-05T18:00:00Z"))
+        val automatic = automatic(clock, BackupWriter(db, media, settingsBackup, clock, folders))
+
+        val first = automatic.runIfDue() as DailyBackupResult.Made
+        assertEquals("remember-daily-" + java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneId.systemDefault()).format(clock.now) + ".zip", first.file.name)
+        assertEquals(first.file.parentFile, folders.daily)
+        clock.now = clock.now.plus(Duration.ofHours(19))
+        assertEquals(DailyBackupResult.NotDue, automatic.runIfDue())
+        clock.now = clock.now.plus(Duration.ofHours(1))
+        assertTrue(automatic.runIfDue() is DailyBackupResult.Made)
+        assertEquals(2, automatic.list().size)
+        assertEquals(listOf(clock.now, clock.now.minus(Duration.ofHours(20))), automatic.list().map { it.madeAt })
+
+        automatic.setEnabled(false)
+        assertEquals(listOf(false), scheduled)
+        clock.now = clock.now.plus(Duration.ofDays(2))
+        assertEquals(DailyBackupResult.Off, automatic.runIfDue())
+        automatic.setEnabled(true)
+        automatic.ensureScheduled()
+        assertEquals(listOf(false, true, true), scheduled)
+        assertTrue(automatic.runIfDue() is DailyBackupResult.Made)
+    }
+
+    @Test
+    fun `daily backups are thinned out to 7 daily, 4 weekly and 6 monthly, and the store keeps only what they need`() = runBlocking {
+        val clock = MovingClock(Instant.parse("2026-09-01T18:00:00Z"))
+        val automatic = automatic(clock, BackupWriter(db, media, settingsBackup, clock, folders))
+        val made = mutableListOf<Instant>()
+        val photo = File(media.directory, "img-photo.webp")
+        val photoHash = sha256(mediaFiles.getValue("img-photo.webp"))
+        var photoGone = Instant.MAX
+        repeat(100) { day ->
+            // On day 10 the photo leaves the media folder (a cleanup): the backups that hold it keep it in the store.
+            if (day == 10) photo.delete().also { photoGone = clock.now }
+            assertTrue(automatic.runIfDue() is DailyBackupResult.Made)
+            made += clock.now
+            val kept = BackupRetention.keep(made, { it }, ZoneId.systemDefault())
+            assertEquals("day $day", kept.sortedDescending(), automatic.list().map { it.madeAt })
+            // The photo stays in the store exactly as long as a kept backup needs it.
+            assertEquals("day $day", kept.any { it < photoGone }, store(automatic).file(photoHash).isFile)
+            clock.now = clock.now.plus(Duration.ofDays(1))
+        }
+        assertTrue(automatic.list().size in 11..17)
+
+        // Every kept backup can still be checked and restored, the oldest included.
+        val oldest = automatic.list().last()
+        assertTrue(repository(automatic).check(oldest) is BackupCheck.Valid)
+    }
+
+    private fun store(automatic: AutomaticBackups) = automatic.store
+
+    @Test
+    fun `a daily backup that fails is remembered until one succeeds`() = runBlocking {
+        val clock = MovingClock(Instant.parse("2026-12-05T18:00:00Z"))
+        val automatic = automatic(clock, BackupWriter(db, media, settingsBackup, clock, folders))
+        // The folder for the daily backups can't be made: a file is in its way.
+        folders.daily.parentFile!!.mkdirs()
+        folders.daily.writeText("in the way")
+        val failed = automatic.runIfDue() as DailyBackupResult.Failed
+        assertEquals(clock.now, settings.automaticBackupFailure.first()!!.at)
+        assertEquals(failed.detail, settings.automaticBackupFailure.first()!!.detail)
+        assertFalse("not in a backup", settingsBackup.export().decodeToString().contains("automatic_backup_fail"))
+
+        folders.daily.delete()
+        assertTrue(automatic.runIfDue() is DailyBackupResult.Made)
+        assertNull(settings.automaticBackupFailure.first())
+    }
+
+    @Test
+    fun `a daily backup restores through the screen's repository, with a safety backup first`() = runBlocking {
+        val automatic = automatic()
+        val made = automatic.backUpNow() as DailyBackupResult.Made
+        val repository = repository(automatic)
+        val check = repository.check(automatic.list().single()) as BackupCheck.Valid
+        assertEquals(made.manifest, check.manifest)
+        val safety = repository.stageRestore(check)
+        assertTrue("the safety backup is a complete one", (BackupVerifier.check(safety, work) as BackupCheck.Valid).manifest.separateMedia.isEmpty())
+        val staged = File(context.filesDir, PendingRestore.PendingFolder)
+        assertEquals(mediaFiles.keys, File(staged, "media").list()!!.toSet())
+        assertTrue(File(staged, PendingRestore.ReadyMarker).isFile)
     }
 }
