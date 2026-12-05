@@ -23,18 +23,31 @@ import io.github.hamidbahreini.remember.R
 import io.github.hamidbahreini.remember.data.db.DatabaseStartup
 
 /**
- * Shown instead of the app when an update needs to change the database but the safety copy
- * of my data could not be made. Says what happened, that nothing is lost, and what to do.
+ * Shown instead of the app when the database can't be opened safely: an update needs to change the database but the
+ * safety copy of my data could not be made, or a restore could not be put in place. Says what happened, that nothing
+ * is lost, and what to do.
  */
 @Composable
 fun DatabaseProblemScreen(
-    problem: DatabaseStartup.SafetyCopyFailed,
+    problem: DatabaseStartup,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val needed = Formatter.formatShortFileSize(context, problem.neededBytes)
-    val free = Formatter.formatShortFileSize(context, problem.freeBytes)
+    val restore = problem is DatabaseStartup.RestoreFailed
+    val freeSpaceStep = when (problem) {
+        is DatabaseStartup.SafetyCopyFailed -> stringResource(
+            R.string.db_problem_step_free_space,
+            Formatter.formatShortFileSize(context, problem.neededBytes),
+            Formatter.formatShortFileSize(context, problem.freeBytes),
+        )
+        else -> stringResource(R.string.db_problem_restore_step_free_space)
+    }
+    val detail = when (problem) {
+        is DatabaseStartup.SafetyCopyFailed -> problem.detail
+        is DatabaseStartup.RestoreFailed -> problem.detail
+        DatabaseStartup.Ready -> ""
+    }
 
     Scaffold(modifier = modifier) { innerPadding ->
         Column(
@@ -46,28 +59,31 @@ fun DatabaseProblemScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(stringResource(R.string.db_problem_title), style = MaterialTheme.typography.headlineSmall)
-            Text(stringResource(R.string.db_problem_what_happened), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                stringResource(if (restore) R.string.db_problem_restore_what_happened else R.string.db_problem_what_happened),
+                style = MaterialTheme.typography.bodyLarge,
+            )
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
             ) {
                 Text(
-                    text = stringResource(R.string.db_problem_data_is_safe),
+                    text = stringResource(if (restore) R.string.db_problem_restore_data_is_safe else R.string.db_problem_data_is_safe),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier.padding(16.dp),
                 )
             }
             Text(stringResource(R.string.db_problem_what_to_do_title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.db_problem_step_free_space, needed, free), style = MaterialTheme.typography.bodyLarge)
+            Text(freeSpaceStep, style = MaterialTheme.typography.bodyLarge)
             Text(stringResource(R.string.db_problem_step_retry), style = MaterialTheme.typography.bodyLarge)
             Text(stringResource(R.string.db_problem_step_do_not_uninstall), style = MaterialTheme.typography.bodyLarge)
             Button(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.db_problem_retry))
             }
-            if (problem.detail.isNotBlank()) {
+            if (detail.isNotBlank()) {
                 Text(
-                    text = stringResource(R.string.db_problem_detail, problem.detail),
+                    text = stringResource(R.string.db_problem_detail, detail),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

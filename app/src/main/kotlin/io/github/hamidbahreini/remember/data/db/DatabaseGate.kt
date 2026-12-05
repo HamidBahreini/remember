@@ -2,6 +2,7 @@ package io.github.hamidbahreini.remember.data.db
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.IOException
 import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -12,6 +13,9 @@ sealed interface DatabaseStartup {
 
     /** An app update needs to change the database, but the safety copy of the old one could not be made. */
     data class SafetyCopyFailed(val neededBytes: Long, val freeBytes: Long, val detail: String) : DatabaseStartup
+
+    /** A restore from a backup waits to be put in place, and that failed. It is tried again at the next start. */
+    data class RestoreFailed(val detail: String) : DatabaseStartup
 }
 
 /**
@@ -27,10 +31,19 @@ class DatabaseGate @Inject constructor(
 ) {
     private var ready = false
 
-    /** Makes the safety copy if an upgrade needs one. Does file work, so call it off the main thread. */
+    /**
+     * Puts a waiting restore in place ([PendingRestore]) and makes the safety copy if an upgrade needs one.
+     * Does file work, so call it off the main thread.
+     */
     @Synchronized
     fun prepare(databaseName: String = RememberDatabase.FileName, codeVersion: Int = RememberDatabase.Version): DatabaseStartup {
         if (ready) return DatabaseStartup.Ready
+        // A restore staged before the last start is put in place first: the database is not open yet.
+        try {
+            PendingRestore.applyIfReady(context, databaseName)
+        } catch (e: IOException) {
+            return DatabaseStartup.RestoreFailed(e.message.orEmpty())
+        }
         return try {
             PreMigrationBackup.copyIfUpgradeNeeded(context, databaseName, codeVersion, clock.instant())
             ready = true

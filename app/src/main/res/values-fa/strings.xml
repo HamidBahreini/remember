@@ -580,4 +580,78 @@
     <string name="profile_also_persian_help">توضیح‌های هوش مصنوعی بعد از خط انگلیسی، یک خط کوتاه فارسی هم می‌آورند.</string>
     <string name="profile_french_level">سطح فرانسوی</string>
     <string name="profile_english_level">سطح انگلیسی</string>
+
+    <!-- پشتیبان‌گیری و بازگردانی (SPEC §9) -->
+    <string name="menu_backup">پشتیبان‌گیری و بازگردانی</string>
+    <string name="backup_title">پشتیبان‌گیری و بازگردانی</string>
+    <string name="backup_section_back_up">پشتیبان‌گیری</string>
+    <string name="backup_back_up_help">پشتیبان یک فایل است با دسته‌ها، کارت‌ها و سابقهٔ مرورشان، تصویرها و صداهای ضبط‌شده، و تنظیم‌هایت. کلیدهای API هرگز در آن نیستند. یک نسخه را بیرون از گوشی هم نگه دار، مثلاً در کامپیوترت یا در یک پوشهٔ ابری.</string>
+    <string name="backup_last">آخرین پشتیبان: %1$s</string>
+    <string name="backup_last_never">هنوز پشتیبانی ذخیره نشده است.</string>
+    <string name="backup_back_up_now">همین حالا پشتیبان بگیر</string>
+    <string name="backup_saved">پشتیبان ذخیره و بررسی شد: %1$s.</string>
+    <string name="backup_section_restore">بازگردانی</string>
+    <string name="backup_restore_help">همه‌چیزِ این برنامه را با یک پشتیبان جایگزین می‌کند: دسته‌ها، کارت‌ها، سابقهٔ مرور، تصویرها، صداهای ضبط‌شده و تنظیم‌ها. فایل اول بررسی می‌شود، و پیش از هر جایگزینی داده‌های فعلی‌ات در خود برنامه ذخیره می‌شود.</string>
+    <string name="backup_restore_from_file">بازگردانی از یک فایل…</string>
+    <string name="backup_section_safety">ذخیره‌شده پیش از بازگردانی</string>
+    <string name="backup_safety_help">برنامه پیش از هر بازگردانی، داده‌هایت را همان‌طور که بود ذخیره می‌کند. سه مورد آخر اینجا می‌مانند. با بازگرداندن یکی از آن‌ها، به پیش از همان بازگردانی برمی‌گردی.</string>
+    <string name="backup_safety_details">%1$s · %2$s</string>
+    <string name="backup_safety_restore">بازگردانی</string>
+    <string name="backup_uninstall_warning">حذف «یاد» همهٔ داده‌هایش را پاک می‌کند، از جمله نسخه‌های بالا. پیش از حذف برنامه یا رفتن به گوشی دیگر، در یک فایل پشتیبان بگیر.</string>
+    <string name="backup_work_backing_up">در حال پشتیبان‌گیری…</string>
+    <string name="backup_work_checking">در حال بررسی پشتیبان…</string>
+    <string name="backup_work_restoring">ذخیرهٔ داده‌های فعلی، بعد باز کردن پشتیبان…</string>
+    <string name="backup_work_restarting">آماده است. برنامه برای پایان بازگردانی دوباره باز می‌شود…</string>
+    <string name="backup_confirm_title">این پشتیبان بازگردانده شود؟</string>
+    <string name="backup_confirm_made">ساخته‌شده در %1$s با «یاد» %2$s.</string>
+    <string name="backup_confirm_holds">شامل %1$s است.</string>
+    <string name="backup_confirm_checked">همهٔ فایل‌ها بررسی شدند: پشتیبان کامل است.</string>
+    <string name="backup_confirm_replaces">همه‌چیزِ این برنامه جایگزین می‌شود: الان %1$s. این‌ها اول در خود برنامه ذخیره می‌شوند («ذخیره‌شده پیش از بازگردانی»).</string>
+    <string name="backup_confirm_restart">برنامه برای پایان کار دوباره باز می‌شود.</string>
+    <string name="backup_confirm_restore">بازگردانی</string>
+    <string name="backup_failed_title">پشتیبان ذخیره نشد</string>
+    <string name="backup_failed_body">دوباره امتحان کن، یا جای دیگری برای فایل انتخاب کن. چیزی در برنامه تغییر نکرد.</string>
+    <string name="backup_cant_restore_title">این فایل را نمی‌شود بازگرداند</string>
+    <string name="backup_problem_unreadable">فایل خوانده نشد. چیزی تغییر نکرد.</string>
+    <string name="backup_problem_not_a_backup">این فایل پشتیبانِ «یاد» نیست. چیزی تغییر نکرد.</string>
+    <string name="backup_problem_too_new">این پشتیبان با نسخهٔ جدیدتری از «یاد» ساخته شده است. اول برنامه را به‌روز کن، بعد آن را بازگردان. چیزی تغییر نکرد.</string>
+    <string name="backup_problem_damaged">پشتیبان آسیب دیده است: «%1$s» آن چیزی نیست که پشتیبان می‌گوید. چیزی تغییر نکرد.</string>
+    <string name="backup_problem_missing">پشتیبان ناقص است: «%1$s» در آن نیست. چیزی تغییر نکرد.</string>
+    <string name="backup_problem_unexpected">پشتیبان فایلی دارد که نباید داشته باشد («%1$s»)، پس از آن استفاده نمی‌شود. چیزی تغییر نکرد.</string>
+    <string name="backup_problem_database">پایگاه دادهٔ این پشتیبان آسیب دیده است. چیزی تغییر نکرد.</string>
+    <string name="backup_problem_counts">محتوای پشتیبان با فهرستش نمی‌خواند. در فهرست: %1$s. پیدا شد: %2$s. چیزی تغییر نکرد.</string>
+    <string name="backup_problem_space">فضای خالی کافی نیست. بازگردانی حدود %1$s لازم دارد؛ %2$s خالی است. چیزی تغییر نکرد.</string>
+    <string name="backup_problem_restore_failed">بازگردانی آماده نشد. چیزی تغییر نکرد.</string>
+    <string name="restore_report_title">بازگردانی تمام شد</string>
+    <string name="restore_report_title_differs">بازگردانی تمام شد، با چند تفاوت</string>
+    <string name="restore_report_backup_of">پشتیبانِ ساخته‌شده در %1$s با «یاد» %2$s.</string>
+    <string name="restore_report_column_what">مورد</string>
+    <string name="restore_report_column_backup">در پشتیبان</string>
+    <string name="restore_report_column_arrived">رسید</string>
+    <string name="restore_report_notes">یادداشت‌ها</string>
+    <string name="restore_report_cards">کارت‌ها</string>
+    <string name="restore_report_answers">پاسخ‌ها</string>
+    <string name="restore_report_media">فایل‌های رسانه</string>
+    <string name="restore_report_all_arrived">همه‌چیز رسید، تنظیم‌ها هم.</string>
+    <string name="restore_report_settings_missing">همه‌چیز رسید جز تنظیم‌ها: خوانده نشدند. بقیهٔ داده‌هایت کامل است.</string>
+    <string name="restore_report_differs">بعضی عددها با پشتیبان فرق دارند. داده‌های پیش از بازگردانی ذخیره شده‌اند: پشتیبان‌گیری و بازگردانی ← ذخیره‌شده پیش از بازگردانی.</string>
+    <string name="db_problem_restore_what_happened">یک بازگردانی از پشتیبان در حال جایگذاری بود و تمام نشد.</string>
+    <string name="db_problem_restore_data_is_safe">چیزی از دست نرفته است: پشتیبان منتظر می‌ماند تا کار تمام شود، و داده‌های پیش از بازگردانی در خود برنامه ذخیره شده‌اند.</string>
+    <string name="db_problem_restore_step_free_space">۱. مطمئن شو گوشی کمی فضای خالی دارد.</string>
+    <plurals name="backup_count_notes">
+        <item quantity="one">%1$s یادداشت</item>
+        <item quantity="other">%1$s یادداشت</item>
+    </plurals>
+    <plurals name="backup_count_cards">
+        <item quantity="one">%1$s کارت</item>
+        <item quantity="other">%1$s کارت</item>
+    </plurals>
+    <plurals name="backup_count_answers">
+        <item quantity="one">%1$s پاسخ</item>
+        <item quantity="other">%1$s پاسخ</item>
+    </plurals>
+    <plurals name="backup_count_media">
+        <item quantity="one">%1$s فایل رسانه</item>
+        <item quantity="other">%1$s فایل رسانه</item>
+    </plurals>
 </resources>

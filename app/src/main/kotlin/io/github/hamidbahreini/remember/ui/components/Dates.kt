@@ -3,7 +3,10 @@ package io.github.hamidbahreini.remember.ui.components
 import android.icu.text.DateFormat
 import android.icu.util.TimeZone
 import android.icu.util.ULocale
+import androidx.compose.runtime.Composable
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.chrono.IsoChronology
 import java.time.format.DateTimeFormatter
@@ -34,3 +37,11 @@ object Dates {
     /** True if dates should also be shown in the Jalali calendar: in the Persian interface. */
     fun showsJalali(locale: Locale): Boolean = locale.language == "fa"
 }
+
+/** A moment as date and time in the app language, in the phone's time zone: "Dec 5, 2026, 2:20 PM". */
+@Composable
+fun momentText(at: Instant): String =
+    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+        .withLocale(currentLocale)
+        .withDecimalStyle(DecimalStyle.of(currentLocale)) // Persian digits in the Persian interface
+        .format(at.atZone(ZoneId.systemDefault()))

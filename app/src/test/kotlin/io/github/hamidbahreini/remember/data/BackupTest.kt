@@ -1,0 +1,399 @@
+package io.github.hamidbahreini.remember.data
+
+import android.net.Uri
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.room.Room
+import androidx.room.testing.MigrationTestHelper
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.sqlite.db.SupportSQLiteDatabase
+import io.github.hamidbahreini.remember.data.backup.BackupCheck
+import io.github.hamidbahreini.remember.data.backup.BackupCounts
+import io.github.hamidbahreini.remember.data.backup.BackupDatabase
+import io.github.hamidbahreini.remember.data.backup.BackupFile
+import io.github.hamidbahreini.remember.data.backup.BackupFolders
+import io.github.hamidbahreini.remember.data.backup.BackupFormat
+import io.github.hamidbahreini.remember.data.backup.BackupManifest
+import io.github.hamidbahreini.remember.data.backup.BackupProblem
+import io.github.hamidbahreini.remember.data.backup.BackupRepository
+import io.github.hamidbahreini.remember.data.backup.BackupVerifier
+import io.github.hamidbahreini.remember.data.backup.BackupWriter
+import io.github.hamidbahreini.remember.data.backup.RestoreFinisher
+import io.github.hamidbahreini.remember.data.backup.RestoreStager
+import io.github.hamidbahreini.remember.data.db.DatabaseGate
+import io.github.hamidbahreini.remember.data.db.DatabaseStartup
+import io.github.hamidbahreini.remember.data.db.Migrations
+import io.github.hamidbahreini.remember.data.db.PendingRestore
+import io.github.hamidbahreini.remember.data.db.RememberDatabase
+import io.github.hamidbahreini.remember.data.entities.ChangedBy
+import io.github.hamidbahreini.remember.data.entities.MediaEntity
+import io.github.hamidbahreini.remember.data.entities.MediaOrigin
+import io.github.hamidbahreini.remember.data.entities.NoteVersionEntity
+import io.github.hamidbahreini.remember.data.entities.ReviewLogEntity
+import io.github.hamidbahreini.remember.media.MediaFiles
+import io.github.hamidbahreini.remember.settings.AppLanguageManager
+import io.github.hamidbahreini.remember.settings.AppSettings
+import io.github.hamidbahreini.remember.settings.SettingsBackup
+import io.github.hamidbahreini.remember.settings.ThemeChoice
+import io.github.hamidbahreini.remember.srs.CardState
+import io.github.hamidbahreini.remember.srs.Rating
+import java.io.File
+import java.time.Instant
+import java.time.LocalDate
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+
+/** Backups (SPEC §9): what goes in, the checks before a restore, and a restore into a fresh app. */
+@RunWith(RobolectricTestRunner::class)
+class BackupTest {
+    private val context get() = RuntimeEnvironment.getApplication()
+    private lateinit var db: RememberDatabase
+    private lateinit var media: MediaFiles
+    private lateinit var settings: AppSettings
+    private lateinit var settingsBackup: SettingsBackup
+    private lateinit var folders: BackupFolders
+    private lateinit var writer: BackupWriter
+    private val work get() = File(context.cacheDir, "test-check-${System.nanoTime()}")
+
+    @get:Rule
+    val helper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), RememberDatabase::class.java)
+
+    private fun newSettings() = AppSettings(PreferenceDataStoreFactory.create { File(context.cacheDir, "settings-${System.nanoTime()}.preferences_pb") })
+
+    @Before fun setUp() = runBlocking {
+        db = testDatabase(starterContent = true)
+        media = MediaFiles(context)
+        media.directory.deleteRecursively()
+        media.directory.mkdirs()
+        settings = newSettings()
+        settingsBackup = SettingsBackup(settings, AppLanguageManager(context))
+        folders = BackupFolders(context)
+        writer = BackupWriter(db, media, settingsBackup, TestClock, folders)
+
+        // Studied cards with their history, a note's history, and pictures and a recording with their rows.
+        val fixture = db.insertFixture()
+        db.cardDao().update(db.cardDao().byId(fixture.cardId)!!.copy(state = CardState.Review, stability = 12.5, difficulty = 4.25, reps = 3, lastReview = TestNow))
+        repeat(3) { i ->
+            db.reviewLogDao().insert(ReviewLogEntity(cardId = fixture.cardId, rating = Rating.Good, reviewedAt = TestNow.plusSeconds(i * 60L), durationMs = 4200, stateBefore = CardState.New, stabilityAfter = 2.0, difficultyAfter = 5.0, scheduledDays = 1))
+        }
+        db.noteDao().insertVersion(NoteVersionEntity(noteId = fixture.noteId, fields = mapOf("Front" to "la pomme"), changedBy = ChangedBy.User, at = TestNow))
+        for ((name, bytes) in mediaFiles) {
+            File(media.directory, name).writeBytes(bytes)
+            db.mediaDao().insert(MediaEntity(fileName = name, sha256 = name, mime = "image/webp", origin = MediaOrigin.Camera, createdAt = TestNow))
+        }
+        File(media.directory, "half-written.webp.tmp").writeText("not finished") // never part of a backup
+
+        settings.setExamDate(LocalDate.parse("2027-06-15"))
+        settings.markLessonInstalled("fr-g01:3")
+        settings.setDayStartHour(3)
+        settings.setLastBackupAt(Instant.parse("2026-01-01T00:00:00Z")) // this installation's own
+    }
+
+    @After fun tearDown() {
+        db.close()
+        context.filesDir.listFiles()?.forEach { it.deleteRecursively() }
+        context.getDatabasePath("restored.db").parentFile?.deleteRecursively()
+    }
+
+    private val mediaFiles = mapOf("img-photo.webp" to ByteArray(3000) { (it % 251).toByte() }, "rec-voice.m4a" to "voice".toByteArray(), "lesson-fr-v01-pain.png" to "png".toByteArray())
+
+    private fun backup(): Pair<File, BackupManifest> = runBlocking {
+        val file = File(context.cacheDir, "backup-${System.nanoTime()}.zip")
+        file to writer.write(file)
+    }
+
+    /** Every row of [table], to compare two databases. */
+    private fun SupportSQLiteDatabase.rows(table: String): List<String> = query("SELECT * FROM $table ORDER BY id").use { cursor ->
+        buildList {
+            while (cursor.moveToNext()) add((0 until cursor.columnCount).joinToString("|") { "${cursor.getColumnName(it)}=${cursor.getString(it)}" })
+        }
+    }
+
+    private val tables = listOf("deck_config", "deck", "note_type", "note", "note_version", "card", "review_log", "media")
+
+    // ---------- writing
+
+    @Test
+    fun `a backup holds the database, every media file and the settings, with a manifest of sizes and checksums`() {
+        val (file, manifest) = backup()
+        assertEquals(BackupFormat.Format, manifest.format)
+        assertEquals(RememberDatabase.Version, manifest.schemaVersion)
+        assertEquals(Instant.parse("2026-03-10T10:00:00Z"), manifest.created)
+        with(manifest.counts) {
+            assertEquals(listOf(1, 1, 3, 1, 3, 3), listOf(notes, noteVersions, reviewLogs, cards, mediaRows, mediaFiles))
+            assertEquals(3, presets) // the two starter presets and the fixture's
+        }
+        ZipFile(file).use { zip ->
+            val names = zip.entries().toList().map { it.name }
+            assertEquals(
+                listOf(BackupFormat.ManifestPath, BackupFormat.SettingsPath, BackupFormat.DatabasePath, "media/img-photo.webp", "media/lesson-fr-v01-pain.png", "media/rec-voice.m4a"),
+                names,
+            )
+            for (entry in manifest.files) {
+                val bytes = zip.getInputStream(zip.getEntry(entry.path)).readBytes()
+                assertEquals(entry.path, entry.size, bytes.size.toLong())
+            }
+            assertTrue(mediaFiles.getValue("img-photo.webp").contentEquals(zip.getInputStream(zip.getEntry("media/img-photo.webp")).readBytes()))
+            val settingsJson = zip.getInputStream(zip.getEntry(BackupFormat.SettingsPath)).readBytes().decodeToString()
+            assertTrue(settingsJson.contains("installed_lessons") && settingsJson.contains("fr-g01:3") && settingsJson.contains("2027-06-15"))
+            assertFalse("this installation's own setting stays out", settingsJson.contains("last_backup_at"))
+        }
+        assertTrue(BackupVerifier.check(file, work) is BackupCheck.Valid)
+        assertTrue("no temporary files are left", folders.work.listFiles().orEmpty().isEmpty())
+    }
+
+    // ---------- restoring into a fresh app
+
+    @Test
+    fun `a backup restores into a fresh app with the same rows, media and settings, and a report that everything arrived`() = runBlocking {
+        val (file, manifest) = backup()
+        val check = BackupVerifier.check(file, work) as BackupCheck.Valid
+
+        // The app that receives it has other media, and its own settings.
+        media.directory.listFiles()!!.forEach { it.delete() }
+        File(media.directory, "other-app.webp").writeText("not in the backup")
+
+        RestoreStager.stage(check, context.filesDir)
+        assertTrue(File(context.filesDir, "${PendingRestore.PendingFolder}/${PendingRestore.ReadyMarker}").isFile)
+        assertTrue(PendingRestore.applyIfReady(context, "restored.db"))
+        assertFalse("applied once", PendingRestore.applyIfReady(context, "restored.db"))
+
+        val restored = Room.databaseBuilder(context, RememberDatabase::class.java, "restored.db").allowMainThreadQueries().build()
+        try {
+            for (table in tables) assertEquals(table, db.openHelper.readableDatabase.rows(table), restored.openHelper.readableDatabase.rows(table))
+            assertEquals(mediaFiles.keys, media.directory.list()!!.toSet())
+            for ((name, bytes) in mediaFiles) assertTrue(name, bytes.contentEquals(File(media.directory, name).readBytes()))
+
+            val freshSettings = newSettings()
+            freshSettings.setLastBackupAt(Instant.parse("2026-12-05T08:00:00Z"))
+            freshSettings.markLessonInstalled("fr-v01:3") // installed by the fresh app; the backup's list replaces it
+            val finisher = RestoreFinisher(folders, restored, media, SettingsBackup(freshSettings, AppLanguageManager(context)))
+            finisher.finishIfNeeded()
+            val report = finisher.report.value!!
+            assertTrue(report.complete)
+            assertEquals(manifest.counts, report.arrived)
+            assertEquals(LocalDate.parse("2027-06-15"), freshSettings.examDate.first())
+            assertEquals(setOf("fr-g01:3"), freshSettings.installedLessons.first())
+            assertEquals(3, freshSettings.dayStartHour.first())
+            assertEquals(Instant.parse("2026-12-05T08:00:00Z"), freshSettings.lastBackupAt.first())
+            assertFalse(File(context.filesDir, PendingRestore.DoneFolder).exists())
+
+            // The report stays until I close it.
+            val again = RestoreFinisher(folders, restored, media, SettingsBackup(freshSettings, AppLanguageManager(context)))
+            again.finishIfNeeded()
+            assertEquals(report, again.report.value)
+            again.dismiss()
+            assertNull(again.report.value)
+        } finally {
+            restored.close()
+        }
+    }
+
+    @Test
+    fun `a restore that was interrupted finishes at the next start, and one that was never ready changes nothing`() {
+        val (file, _) = backup()
+        val check = BackupVerifier.check(file, work) as BackupCheck.Valid
+
+        // Unpacking stopped before the end: no marker, so the next start throws it away and leaves the data alone.
+        File(context.filesDir, "${PendingRestore.PendingFolder}/media").mkdirs()
+        File(context.filesDir, "${PendingRestore.PendingFolder}/settings.json").writeText("{}")
+        val before = media.directory.list()!!.toSet()
+        assertFalse(PendingRestore.applyIfReady(context, "restored.db"))
+        assertFalse(File(context.filesDir, PendingRestore.PendingFolder).exists())
+        assertEquals(before, media.directory.list()!!.toSet())
+        assertFalse(context.getDatabasePath("restored.db").exists())
+
+        // Putting it in place stopped after the database: the next start does the rest.
+        RestoreStager.stage(check, context.filesDir)
+        val pending = File(context.filesDir, PendingRestore.PendingFolder)
+        val database = context.getDatabasePath("restored.db").apply { parentFile!!.mkdirs() }
+        File(pending, "database/remember.db").renameTo(database)
+        File(media.directory, "left-over.webp").writeText("x")
+        assertTrue(PendingRestore.applyIfReady(context, "restored.db"))
+        assertEquals(mediaFiles.keys, media.directory.list()!!.toSet())
+        assertTrue(database.isFile)
+        assertTrue(File(context.filesDir, "${PendingRestore.DoneFolder}/manifest.json").isFile)
+    }
+
+    @Test
+    fun `the gate puts a waiting restore in place before the database opens`() {
+        val (file, _) = backup()
+        RestoreStager.stage(BackupVerifier.check(file, work) as BackupCheck.Valid, context.filesDir)
+        val gate = DatabaseGate(context, TestClock)
+        assertEquals(DatabaseStartup.Ready, gate.prepare(databaseName = "restored.db"))
+        assertTrue(context.getDatabasePath("restored.db").isFile)
+        assertFalse(File(context.filesDir, PendingRestore.PendingFolder).exists())
+    }
+
+    // ---------- the checks before a restore
+
+    /** Copies the backup and changes it on the way: [change] returns the new content of an entry (null drops it). */
+    private fun changed(file: File, extra: Map<String, ByteArray> = emptyMap(), change: (String, ByteArray) -> ByteArray? = { _, b -> b }): File {
+        val target = File(context.cacheDir, "changed-${System.nanoTime()}.zip")
+        ZipFile(file).use { zip ->
+            ZipOutputStream(target.outputStream()).use { out ->
+                for (entry in zip.entries()) {
+                    val bytes = change(entry.name, zip.getInputStream(entry).readBytes()) ?: continue
+                    out.putNextEntry(ZipEntry(entry.name)); out.write(bytes); out.closeEntry()
+                }
+                for ((name, bytes) in extra) { out.putNextEntry(ZipEntry(name)); out.write(bytes); out.closeEntry() }
+            }
+        }
+        return target
+    }
+
+    private fun manifestChanged(file: File, edit: (BackupManifest) -> BackupManifest) = changed(file) { name, bytes ->
+        if (name != BackupFormat.ManifestPath) bytes
+        else BackupFormat.json.encodeToString(BackupManifest.serializer(), edit(BackupFormat.json.decodeFromString(BackupManifest.serializer(), bytes.decodeToString()))).toByteArray()
+    }
+
+    private fun problem(file: File): BackupProblem? = (BackupVerifier.check(file, work) as? BackupCheck.Invalid)?.problem
+
+    @Test
+    fun `a file that is not complete, not intact or not a backup is refused before anything changes`() {
+        val (file, manifest) = backup()
+        assertEquals(BackupProblem.NotABackup, problem(File(context.cacheDir, "text.zip").apply { writeText("hello") }))
+        assertEquals(BackupProblem.NotABackup, problem(changed(file) { name, bytes -> bytes.takeIf { name != BackupFormat.ManifestPath } }))
+        assertEquals(BackupProblem.NotABackup, problem(manifestChanged(file) { it.copy(format = "something-else") }))
+        assertEquals(BackupProblem.TooNew(RememberDatabase.Version + 1), problem(manifestChanged(file) { it.copy(schemaVersion = RememberDatabase.Version + 1) }))
+        assertEquals(BackupProblem.TooNew(manifest.schemaVersion), problem(manifestChanged(file) { it.copy(formatVersion = 2) }))
+
+        // A picture changed after the backup was made, or is missing.
+        assertEquals(BackupProblem.Damaged("media/img-photo.webp"), problem(changed(file) { name, bytes -> if (name == "media/img-photo.webp") bytes.copyOf().also { it[10] = 99 } else bytes }))
+        assertEquals(BackupProblem.Missing("media/rec-voice.m4a"), problem(changed(file) { name, bytes -> bytes.takeIf { name != "media/rec-voice.m4a" } }))
+        // Files that are not on the list, or would land outside the media folder.
+        assertEquals(BackupProblem.Unexpected("media/extra.png"), problem(changed(file, extra = mapOf("media/extra.png" to "x".toByteArray()))))
+        assertEquals(BackupProblem.Unexpected("../outside.txt"), problem(changed(file, extra = mapOf("../outside.txt" to "x".toByteArray()))))
+        val escaping = manifestChanged(file) { it.copy(files = it.files + it.files.last().copy(path = "media/../../evil")) }
+        assertEquals(BackupProblem.Unexpected("media/../../evil"), problem(escaping))
+    }
+
+    @Test
+    fun `a backup whose database is damaged or holds other numbers than its manifest is refused`() {
+        val (file, manifest) = backup()
+        val garbage = ByteArray(8192) { 7 }
+        val damaged = changed(file) { name, bytes -> if (name == BackupFormat.DatabasePath) garbage else bytes }
+        val relisted = manifestChanged(damaged) { m ->
+            m.copy(files = m.files.map { if (it.path == BackupFormat.DatabasePath) it.copy(size = garbage.size.toLong(), sha256 = java.security.MessageDigest.getInstance("SHA-256").digest(garbage).joinToString("") { b -> "%02x".format(b) }) else it })
+        }
+        assertEquals(BackupProblem.DatabaseDamaged, problem(relisted))
+
+        val counts = manifest.counts.copy(reviewLogs = manifest.counts.reviewLogs + 1)
+        assertEquals(BackupProblem.CountsDiffer(counts, manifest.counts), problem(manifestChanged(file) { it.copy(counts = counts) }))
+    }
+
+    // ---------- the app's safety backups
+
+    @Test
+    fun `a restore makes a safety backup first, three are kept, and an old one can itself be restored`() = runBlocking {
+        val repository = BackupRepository(context, writer, folders, RestoreFinisher(folders, db, media, settingsBackup), media, settings, TestClock)
+        val (file, _) = backup()
+        val check = BackupVerifier.check(file, work) as BackupCheck.Valid
+
+        val first = repository.stageRestore(check)
+        assertTrue(first.name.startsWith("remember-before-restore-"))
+        assertTrue(BackupVerifier.check(first, work) is BackupCheck.Valid)
+        assertTrue(File(context.filesDir, "${PendingRestore.PendingFolder}/${PendingRestore.ReadyMarker}").isFile)
+
+        // More restores: each makes a safety backup (named by the time), the oldest go.
+        val oldest = File(folders.safety, "remember-before-restore-20260101-000000.zip").also { first.copyTo(it) }
+        val saved = repository.safetyBackups()
+        assertEquals(setOf(first, oldest), saved.map { it.file }.toSet())
+        assertEquals(listOf(1, 1), saved.map { it.counts?.notes })
+
+        // Restoring the oldest one keeps it until it is unpacked, even though it is beyond the three kept.
+        File(folders.safety, "remember-before-restore-20260201-000000.zip").also { first.copyTo(it) }
+        File(folders.safety, "remember-before-restore-20260301-000000.zip").also { first.copyTo(it) }
+        val restoringOldest = repository.check(saved.single { it.file == oldest }) as BackupCheck.Valid
+        repository.stageRestore(restoringOldest)
+        assertTrue(File(context.filesDir, "${PendingRestore.PendingFolder}/${PendingRestore.ReadyMarker}").isFile)
+        assertEquals(3, folders.safety.listFiles()!!.size)
+        assertFalse(oldest.exists())
+    }
+
+    @Test
+    fun `back up now writes the file I chose and reads it back`() = runBlocking {
+        val repository = BackupRepository(context, writer, folders, RestoreFinisher(folders, db, media, settingsBackup), media, settings, TestClock)
+        val chosen = File(context.cacheDir, "chosen-place/remember-backup.zip").apply { parentFile!!.mkdirs(); writeText("an older file in that place") }
+        val manifest = repository.backUpTo(Uri.fromFile(chosen))
+        val check = BackupVerifier.check(chosen, work) as BackupCheck.Valid
+        assertEquals(manifest, check.manifest)
+        assertEquals(TestNow, settings.lastBackupAt.first())
+        assertEquals("remember-backup-20260310-1000.zip", BackupFormat.fileName(TestNow, java.time.ZoneOffset.UTC))
+    }
+
+    // ---------- older backups and the settings file
+
+    @Test
+    fun `a backup made with an older database version restores and is brought up to date`() {
+        // A version 2 database as the dev app had it, with one preset (before "mix new cards from sub-decks").
+        val old = helper.createDatabase("old-v2.db", 2).use { v2 ->
+            v2.execSQL(
+                "INSERT INTO deck_config (id, name, newPerDay, reviewsPerDay, desiredRetention, learningSteps, relearningSteps, maxIntervalDays, fuzz, burySiblings, leechThreshold, leechSuspend, newCardOrder) " +
+                    "VALUES (1, 'Français', 15, 200, 0.9, '[60,600]', '[600]', 36500, 1, 1, 8, 0, 'added')",
+            )
+            v2.execSQL("INSERT INTO deck (id, name, language, configId, description, createdAt) VALUES (1, 'Français', 'fr', 1, '', 1790000000000)")
+            context.getDatabasePath("old-v2.db")
+        }
+        val settingsBytes = """{"appLanguage": "en", "settings": [{"key": "day_start_hour", "type": "int", "value": "5"}]}""".toByteArray()
+        val counts = BackupDatabase.inspect(old)!!.counts
+        val file = File(context.cacheDir, "old-backup.zip")
+        fun entry(path: String, bytes: ByteArray) = BackupFile(path, bytes.size.toLong(), java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) })
+        val database = old.readBytes()
+        val manifest = BackupManifest(createdAt = "2026-12-01T22:00:00Z", appVersion = "0.1.0-dev", schemaVersion = 2, counts = counts, files = listOf(entry(BackupFormat.SettingsPath, settingsBytes), entry(BackupFormat.DatabasePath, database)))
+        ZipOutputStream(file.outputStream()).use { zip ->
+            for ((path, bytes) in listOf(BackupFormat.ManifestPath to BackupFormat.json.encodeToString(BackupManifest.serializer(), manifest).toByteArray(), BackupFormat.SettingsPath to settingsBytes, BackupFormat.DatabasePath to database)) {
+                zip.putNextEntry(ZipEntry(path)); zip.write(bytes); zip.closeEntry()
+            }
+        }
+
+        val check = BackupVerifier.check(file, work) as BackupCheck.Valid
+        assertEquals(BackupCounts(decks = 1, presets = 1), check.manifest.counts)
+        RestoreStager.stage(check, context.filesDir)
+        // The gate puts it in place, then sees an older database and makes its usual safety copy before Room upgrades it.
+        assertEquals(DatabaseStartup.Ready, DatabaseGate(context, TestClock).prepare(databaseName = "restored-old.db"))
+        assertTrue(File(context.filesDir, "safety").listFiles()!!.single().name.startsWith("remember-v2-before-v${RememberDatabase.Version}"))
+        val restored = Room.databaseBuilder(context, RememberDatabase::class.java, "restored-old.db").addMigrations(*Migrations.All).allowMainThreadQueries().build()
+        try {
+            val preset = runBlocking { restored.deckConfigDao().all() }.single()
+            assertEquals("Français" to true, preset.name to preset.mixSubDecks)
+            assertEquals(RememberDatabase.Version, restored.openHelper.readableDatabase.version)
+            assertEquals(emptyList<String>(), media.directory.list()!!.toList()) // a backup without media leaves none
+        } finally {
+            restored.close()
+        }
+    }
+
+    @Test
+    fun `settings come back with their types, and settings that are not in the backup go back to their defaults`() = runBlocking {
+        val exported = settingsBackup.export()
+        val fresh = newSettings()
+        fresh.setTheme(ThemeChoice.Dark) // set in the receiving app, not in the backup
+        SettingsBackup(fresh, AppLanguageManager(context)).import(exported)
+        assertEquals(ThemeChoice.System, fresh.theme.first())
+        assertEquals(3, fresh.dayStartHour.first())
+        assertEquals(setOf("fr-g01:3"), fresh.installedLessons.first())
+        assertEquals(LocalDate.parse("2027-06-15"), fresh.examDate.first())
+        assertNull(fresh.lastBackupAt.first())
+        assertEquals(settings.backupValues(), fresh.backupValues())
+
+        // A value of a type the settings never use is skipped; a file that is not a settings file is refused.
+        val odd = """{"settings": [{"key": "theme", "type": "colour", "value": "blue"}, {"key": "goal_minutes", "type": "int", "value": "20"}]}"""
+        SettingsBackup(fresh, AppLanguageManager(context)).import(odd.toByteArray())
+        assertEquals(mapOf<String, Any>("goal_minutes" to 20), fresh.backupValues())
+        assertNull(SettingsBackup.parse("not json".toByteArray()))
+    }
+}

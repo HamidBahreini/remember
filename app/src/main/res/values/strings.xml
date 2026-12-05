@@ -589,4 +589,78 @@
     <string name="profile_also_persian_help">AI explanations will add a short Persian line after the English one.</string>
     <string name="profile_french_level">French level</string>
     <string name="profile_english_level">English level</string>
+
+    <!-- Backup and restore (SPEC §9) -->
+    <string name="menu_backup">Backup and restore</string>
+    <string name="backup_title">Backup and restore</string>
+    <string name="backup_section_back_up">Back up</string>
+    <string name="backup_back_up_help">A backup is one file with your decks, your cards and their review history, your pictures and recordings, and your settings. API keys are never in it. Keep a copy outside the phone too, for example on your computer or in a cloud folder.</string>
+    <string name="backup_last">Last backup: %1$s</string>
+    <string name="backup_last_never">No backup saved yet.</string>
+    <string name="backup_back_up_now">Back up now</string>
+    <string name="backup_saved">Backup saved and checked: %1$s.</string>
+    <string name="backup_section_restore">Restore</string>
+    <string name="backup_restore_help">Replaces everything in this app with a backup: decks, cards, review history, pictures, recordings and settings. The file is checked first, and your current data is saved in the app before anything is replaced.</string>
+    <string name="backup_restore_from_file">Restore from a file…</string>
+    <string name="backup_section_safety">Saved before a restore</string>
+    <string name="backup_safety_help">Before each restore, the app saves your data as it was. The last three are kept here. Restoring one of them takes you back to before that restore.</string>
+    <string name="backup_safety_details">%1$s · %2$s</string>
+    <string name="backup_safety_restore">Restore</string>
+    <string name="backup_uninstall_warning">Uninstalling Remember deletes all its data, including the copies above. Back up to a file before you uninstall it or move to another phone.</string>
+    <string name="backup_work_backing_up">Backing up…</string>
+    <string name="backup_work_checking">Checking the backup…</string>
+    <string name="backup_work_restoring">Saving your current data, then unpacking the backup…</string>
+    <string name="backup_work_restarting">Ready. The app restarts to finish the restore…</string>
+    <string name="backup_confirm_title">Restore this backup?</string>
+    <string name="backup_confirm_made">Made on %1$s with Remember %2$s.</string>
+    <string name="backup_confirm_holds">It holds %1$s.</string>
+    <string name="backup_confirm_checked">Every file was checked: the backup is complete.</string>
+    <string name="backup_confirm_replaces">Everything in this app is replaced: now %1$s. That is saved in the app first (“Saved before a restore”).</string>
+    <string name="backup_confirm_restart">The app restarts to finish.</string>
+    <string name="backup_confirm_restore">Restore</string>
+    <string name="backup_failed_title">The backup was not saved</string>
+    <string name="backup_failed_body">Try again, or choose another place for the file. Nothing in the app was changed.</string>
+    <string name="backup_cant_restore_title">This file can’t be restored</string>
+    <string name="backup_problem_unreadable">The file could not be read. Nothing was changed.</string>
+    <string name="backup_problem_not_a_backup">This file is not a Remember backup. Nothing was changed.</string>
+    <string name="backup_problem_too_new">This backup was made by a newer version of Remember. Update the app first, then restore it. Nothing was changed.</string>
+    <string name="backup_problem_damaged">The backup is damaged: “%1$s” is not what the backup says it is. Nothing was changed.</string>
+    <string name="backup_problem_missing">The backup is incomplete: “%1$s” is missing. Nothing was changed.</string>
+    <string name="backup_problem_unexpected">The backup holds a file it should not hold (“%1$s”), so it is not used. Nothing was changed.</string>
+    <string name="backup_problem_database">The database in this backup is damaged. Nothing was changed.</string>
+    <string name="backup_problem_counts">The backup does not hold what its list says. Listed: %1$s. Found: %2$s. Nothing was changed.</string>
+    <string name="backup_problem_space">There is not enough free space. The restore needs about %1$s; %2$s is free. Nothing was changed.</string>
+    <string name="backup_problem_restore_failed">The restore could not be prepared. Nothing was changed.</string>
+    <string name="restore_report_title">Restore finished</string>
+    <string name="restore_report_title_differs">Restore finished, with differences</string>
+    <string name="restore_report_backup_of">Backup made on %1$s with Remember %2$s.</string>
+    <string name="restore_report_column_what">What</string>
+    <string name="restore_report_column_backup">In the backup</string>
+    <string name="restore_report_column_arrived">Arrived</string>
+    <string name="restore_report_notes">Notes</string>
+    <string name="restore_report_cards">Cards</string>
+    <string name="restore_report_answers">Answers</string>
+    <string name="restore_report_media">Media files</string>
+    <string name="restore_report_all_arrived">Everything arrived, settings included.</string>
+    <string name="restore_report_settings_missing">Everything arrived except the settings: they could not be read. The rest of your data is complete.</string>
+    <string name="restore_report_differs">Some numbers differ from the backup. Your data from before the restore is saved: Backup and restore → Saved before a restore.</string>
+    <string name="db_problem_restore_what_happened">A restore from a backup was being put in place, and that could not be finished.</string>
+    <string name="db_problem_restore_data_is_safe">Nothing is lost: the backup waits until it can be finished, and your data from before the restore is saved in the app.</string>
+    <string name="db_problem_restore_step_free_space">1. Make sure the phone has some free space.</string>
+    <plurals name="backup_count_notes">
+        <item quantity="one">%1$s note</item>
+        <item quantity="other">%1$s notes</item>
+    </plurals>
+    <plurals name="backup_count_cards">
+        <item quantity="one">%1$s card</item>
+        <item quantity="other">%1$s cards</item>
+    </plurals>
+    <plurals name="backup_count_answers">
+        <item quantity="one">%1$s answer</item>
+        <item quantity="other">%1$s answers</item>
+    </plurals>
+    <plurals name="backup_count_media">
+        <item quantity="one">%1$s media file</item>
+        <item quantity="other">%1$s media files</item>
+    </plurals>
 </resources>

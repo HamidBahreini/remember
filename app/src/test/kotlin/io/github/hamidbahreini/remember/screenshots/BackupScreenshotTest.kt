@@ -1,0 +1,69 @@
+package io.github.hamidbahreini.remember.screenshots
+
+import io.github.hamidbahreini.remember.data.backup.BackupCheck
+import io.github.hamidbahreini.remember.data.backup.BackupCounts
+import io.github.hamidbahreini.remember.data.backup.BackupManifest
+import io.github.hamidbahreini.remember.data.backup.BackupProblem
+import io.github.hamidbahreini.remember.data.backup.RestoreReport
+import io.github.hamidbahreini.remember.data.backup.SavedBackup
+import io.github.hamidbahreini.remember.ui.screens.backup.BackupActions
+import io.github.hamidbahreini.remember.ui.screens.backup.BackupScreen
+import io.github.hamidbahreini.remember.ui.screens.backup.BackupScreenProblem
+import io.github.hamidbahreini.remember.ui.screens.backup.BackupUiState
+import io.github.hamidbahreini.remember.ui.screens.backup.RestoreCandidate
+import io.github.hamidbahreini.remember.ui.screens.backup.RestoreReportDialog
+import java.io.File
+import java.time.Instant
+import java.util.TimeZone
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.ParameterizedRobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(ParameterizedRobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+/** A tall screen, so that the whole page is in one image. */
+@Config(qualifiers = "w411dp-h1100dp-420dpi")
+class BackupScreenshotTest(private val variant: ScreenshotVariant) {
+    init {
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC")) // times are shown in the phone's time zone
+    }
+
+    private val counts = BackupCounts(decks = 6, presets = 2, noteTypes = 7, notes = 68, noteVersions = 71, cards = 118, reviewLogs = 33, mediaRows = 30, mediaFiles = 30)
+    private val safety = listOf(
+        SavedBackup(File("a.zip"), Instant.parse("2026-12-05T14:25:00Z"), 1_240_000, counts.copy(notes = 2, cards = 4)),
+        SavedBackup(File("b.zip"), Instant.parse("2026-12-02T09:10:00Z"), 1_180_000, null),
+    )
+    private val idle = BackupUiState(lastBackupAt = Instant.parse("2026-12-05T14:20:00Z"), saved = counts, safetyBackups = safety)
+
+    private fun screen(name: String, state: BackupUiState) = captureScreen(name, variant) {
+        BackupScreen(state = state, actions = object : BackupActions {}, onBackUp = {}, onChooseFile = {}, onBack = {})
+    }
+
+    @Test
+    fun `the screen after a backup, with two safety backups`() = screen("backup", idle)
+
+    @Test
+    fun `asking before a restore`() {
+        val manifest = BackupManifest(createdAt = "2026-12-05T14:20:00Z", appVersion = "0.1.0-dev", schemaVersion = 3, counts = counts, files = emptyList())
+        screen("backup_confirm", idle.copy(candidate = RestoreCandidate(BackupCheck.Valid(File("x.zip"), manifest), counts.copy(notes = 0, cards = 0, reviewLogs = 0, mediaFiles = 0))))
+    }
+
+    @Test
+    fun `a damaged backup`() = screen("backup_problem", idle.copy(problem = BackupScreenProblem.CantRestore(BackupProblem.Damaged("media/img-3f2a9c.webp"))))
+
+    @Test
+    fun `the report after a restore, with a difference`() = captureScreen("restore_report", variant) {
+        RestoreReportDialog(
+            RestoreReport("2026-12-05T14:20:00Z", "0.1.0-dev", expected = counts, arrived = counts.copy(mediaFiles = 29), settingsRestored = true),
+            onClose = {},
+        )
+    }
+
+    companion object {
+        @JvmStatic
+        @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
+        fun variants(): List<ScreenshotVariant> = ScreenshotVariant.all
+    }
+}

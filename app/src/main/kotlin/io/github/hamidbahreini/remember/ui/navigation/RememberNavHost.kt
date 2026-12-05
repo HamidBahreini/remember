@@ -15,6 +15,7 @@ import io.github.hamidbahreini.remember.ui.screens.home.HomeDestination
 import io.github.hamidbahreini.remember.ui.screens.notetypes.NoteTypeEditorDestination
 import io.github.hamidbahreini.remember.ui.screens.notetypes.NoteTypesDestination
 import io.github.hamidbahreini.remember.ui.screens.review.ReviewDestination
+import io.github.hamidbahreini.remember.ui.screens.backup.BackupDestination
 import io.github.hamidbahreini.remember.ui.screens.settings.SettingsDestination
 import io.github.hamidbahreini.remember.ui.screens.stats.StatsDestination
 import java.io.File
@@ -43,6 +44,10 @@ data class NoteEditorRoute(val noteId: Long = 0, val deckId: Long = 0)
 /** The app's settings. */
 @Serializable
 data object SettingsRoute
+
+/** Backup and restore (SPEC §9). */
+@Serializable
+data object BackupRoute
 
 /** The list of note types. */
 @Serializable
@@ -74,6 +79,7 @@ fun RememberNavHost(
                 versionName = versionName,
                 onOpenDeckOptions = { deckId -> navController.navigate(DeckOptionsRoute(deckId)) },
                 onOpenSettings = { navController.navigate(SettingsRoute) },
+                onOpenBackup = { navController.navigate(BackupRoute) },
                 onOpenNoteTypes = { navController.navigate(NoteTypesRoute) },
                 onOpenStats = { navController.navigate(StatsRoute) },
                 onAddNote = { deckId -> navController.navigate(NoteEditorRoute(deckId = deckId)) },
@@ -120,6 +126,9 @@ fun RememberNavHost(
         }
         composable<SettingsRoute> {
             SettingsDestination(language = language, onLanguageChange = onLanguageChange, onBack = { navController.popBackStack() })
+        }
+        composable<BackupRoute> {
+            BackupDestination(onBack = { navController.popBackStack() })
         }
     }
 }

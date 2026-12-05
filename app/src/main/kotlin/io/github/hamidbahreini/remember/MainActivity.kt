@@ -12,7 +12,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import io.github.hamidbahreini.remember.data.backup.RestoreFinisher
 import io.github.hamidbahreini.remember.data.db.DatabaseGate
+import io.github.hamidbahreini.remember.ui.screens.backup.RestoreReportDialog
 import io.github.hamidbahreini.remember.data.db.DatabaseStartup
 import io.github.hamidbahreini.remember.data.repositories.LessonInstaller
 import io.github.hamidbahreini.remember.media.MediaFiles
@@ -47,6 +49,10 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var lessonInstaller: dagger.Lazy<LessonInstaller>
+
+    // Lazy, like the lessons: it opens the database, which only the gate may allow.
+    @Inject
+    lateinit var restoreFinisher: dagger.Lazy<RestoreFinisher>
 
     @Inject
     lateinit var mediaFiles: MediaFiles
@@ -83,13 +89,15 @@ class MainActivity : ComponentActivity() {
                 var attempt by remember { mutableIntStateOf(0) }
                 val startup by produceState<DatabaseStartup?>(initialValue = null, attempt) {
                     val prepared = withContext(Dispatchers.IO) { databaseGate.prepare() }
+                    // After a restore: its settings come back and what arrived is counted, before the lessons are updated.
+                    if (prepared == DatabaseStartup.Ready) restoreFinisher.get().finishIfNeeded()
                     // Settings say when "today" starts, so they are read before any screen counts cards.
                     studyCalendar.awaitLoaded()
                     value = prepared
                 }
                 when (val state = startup) {
                     null -> Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}
-                    is DatabaseStartup.SafetyCopyFailed -> DatabaseProblemScreen(problem = state, onRetry = { attempt++ })
+                    is DatabaseStartup.SafetyCopyFailed, is DatabaseStartup.RestoreFailed -> DatabaseProblemScreen(problem = state, onRetry = { attempt++ })
                     DatabaseStartup.Ready -> {
                         // The lessons that come with the app are added to my decks once (they appear in the list by themselves).
                         LaunchedEffect(Unit) { withContext(Dispatchers.IO) { lessonInstaller.get().installMissing() } }
@@ -100,6 +108,8 @@ class MainActivity : ComponentActivity() {
                             versionName = BuildConfig.VERSION_NAME,
                             mediaDirectory = mediaFiles.directory,
                         )
+                        val report by restoreFinisher.get().report.collectAsStateWithLifecycle()
+                        report?.let { RestoreReportDialog(it, onClose = restoreFinisher.get()::dismiss) }
                     }
                 }
             }

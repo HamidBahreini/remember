@@ -93,17 +93,13 @@ import io.github.hamidbahreini.remember.review.template.HtmlSanitizer
 import io.github.hamidbahreini.remember.review.template.PlayItem
 import io.github.hamidbahreini.remember.review.template.PlayTap
 import io.github.hamidbahreini.remember.review.template.TemplateRenderer
+import io.github.hamidbahreini.remember.ui.components.momentText
 import io.github.hamidbahreini.remember.ui.components.embedded
 import io.github.hamidbahreini.remember.ui.components.CardView
 import io.github.hamidbahreini.remember.ui.components.cardColors
-import io.github.hamidbahreini.remember.ui.components.currentLocale
 import io.github.hamidbahreini.remember.ui.components.inOwnDirection
 import io.github.hamidbahreini.remember.ui.components.localizedNumber
 import java.io.File
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.DecimalStyle
-import java.time.format.FormatStyle
 
 /**
  * Adding or editing a note (SPEC §5.4): note type (when adding), deck, one text field per field of the type
@@ -167,7 +163,7 @@ fun NoteEditorScreen(
         }
         media.problemShown()
     }
-    val restored = state.restoredVersionAt?.let { stringResource(R.string.editor_restored, versionTime(it)) }
+    val restored = state.restoredVersionAt?.let { stringResource(R.string.editor_restored, momentText(it)) }
     LaunchedEffect(restored) {
         if (restored != null) {
             snackbar.showSnackbar(restored)
@@ -543,7 +539,7 @@ private fun VersionCard(state: NoteEditorUiState, version: NoteVersionEntity, me
                     ChangedBy.Import -> R.string.editor_history_by_import
                 },
             )
-            Text("${versionTime(version.at)} · $who", style = MaterialTheme.typography.titleSmall)
+            Text("${momentText(version.at)} · $who", style = MaterialTheme.typography.titleSmall)
             val type = state.noteType
             for (def in type?.fields.orEmpty()) {
                 var value = HtmlSanitizer.plainText(version.fields[def.name].orEmpty())
@@ -579,11 +575,3 @@ private fun VersionCard(state: NoteEditorUiState, version: NoteVersionEntity, me
         }
     }
 }
-
-/** A moment as date and time in the app language, in the phone's time zone. */
-@Composable
-private fun versionTime(at: java.time.Instant): String =
-    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-        .withLocale(currentLocale)
-        .withDecimalStyle(DecimalStyle.of(currentLocale)) // Persian digits in the Persian interface
-        .format(at.atZone(ZoneId.systemDefault()))

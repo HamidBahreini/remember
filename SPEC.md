@@ -521,13 +521,16 @@ Official format: two role-plays with an examiner. Section A, 5 min: obtain infor
 
 ## 9. Backup, restore, import/export (data safety)
 - **Backup file:** `remember-backup-YYYYMMDD-HHmm.zip` containing:
-  - a consistent DB snapshot (WAL checkpoint and copy while writes are paused, or `VACUUM INTO` where the SQLite version supports it)
-  - `media/`
-  - `settings.json` (no API keys)
-  - `manifest.json` (app version, schema version, row counts, SHA-256 of every file)
-- **Manual backup:** "Back up now" writes a backup file to a location I choose with the system file picker (Storage Access Framework): a local folder, a USB stick, or a cloud app's provider.
+  - `database/remember.db`: a consistent DB snapshot made with `VACUUM INTO` (one read transaction, so it is consistent while the app writes)
+  - `media/`: every picture and recording, with their file names
+  - `settings.json`: every setting with its type, and the app language (no API keys; settings that belong to one installation, like the time of the last backup, stay out)
+  - `manifest.json`: format and format version, when it was made, app version, schema version, row counts (decks, presets, note types, notes, note versions, cards, answers, media rows, media files), and the size and SHA-256 of every other file
+- **Manual backup** (Home ⋮ → Backup and restore; built 2026-12-05): "Back up now" writes a backup file to a location I choose with the system file picker (Storage Access Framework), starting in Downloads: a local folder, a USB stick, or a cloud app's provider. The backup is made and checked in the app first; the copy written to the chosen place is read back and must be identical.
 - **Automatic backup:** daily (WorkManager) to app storage, plus an optional persisted folder (SAF, `takePersistableUriPermission`). Retention: 7 daily + 4 weekly + 6 monthly (configurable). Also an automatic backup before any schema migration and before any restore.
 - **Restore:** pick a zip → validate the manifest, checksums and schema version → safety backup of the current data → replace → restart. Older backups are migrated forward.
+  - The check, before anything changes: only the files the format allows (no folders, no "..", nothing outside `media/`), each exactly once; every file in the manifest present with its size and SHA-256 and nothing else; schema version not newer than the app's; SQLite's `integrity_check` of the database; its version and row counts equal to the manifest; `settings.json` readable. The dialog shows when the backup was made, by which app version, what it holds and what the app holds now.
+  - The safety backup is a backup file of its own in the app's storage ("Saved before a restore"; the last 3 are kept). Restoring one of them undoes a restore.
+  - The database can't be swapped while it is open, so the checked backup is unpacked (each file checked again) into a waiting folder with a "ready" marker written last, and the app restarts. At the next start, before anything opens the database, the database file and the media folder are put in place; every step can run again after an interruption, and a restore that was never ready is discarded without changing anything. Then the settings are brought back, and the numbers that arrived are compared with the manifest.
 - **Moving between the app's variants (required before the real app is used; added 2026-12-01):** study happens in the dev app until the real app is ready, so a backup made by one variant (dev, real, UI test) must restore into another. This is how the study data (notes, cards with their schedules, the whole review history, pictures and recordings, settings, the list of installed lessons) moves from the dev app into the real app.
   - The backup carries no application ID; restore checks only the manifest, the checksums and the schema version.
   - After a restore the app shows what arrived (notes, cards, answers, media files) next to the numbers in the manifest, and they must match.
@@ -565,7 +568,7 @@ Official format: two role-plays with an examiner. Section A, 5 min: obtain infor
   - The keystore and its `keystore.properties` (passwords) live in `~/.remember-keys/` (builds made before the rename used `~/.yaad-keys/`, which still works), outside the repo. `keystore.properties` is also gitignored.
   - Explain how I back up the keystore and its passwords. Without them, updates can't be installed over the existing app.
   - The dev app (`io.github.hamidbahreini.remember.dev`) is separate, so testing never risks the real app's data.
-- **Never uninstall without a backup.** Show this warning in Settings → About.
+- **Never uninstall without a backup.** Show this warning on the backup screen.
 
 ---
 

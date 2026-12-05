@@ -28,6 +28,13 @@ class DatabaseProblemScreenshotTest(private val variant: ScreenshotVariant) {
         }
     }
 
+    @Test
+    fun restoreFailed() {
+        captureScreen("database_problem_restore", variant) {
+            DatabaseProblemScreen(problem = DatabaseStartup.RestoreFailed("Could not move media into place"), onRetry = {})
+        }
+    }
+
     companion object {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")

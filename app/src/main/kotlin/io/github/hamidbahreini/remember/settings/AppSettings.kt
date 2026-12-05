@@ -5,19 +5,24 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import io.github.hamidbahreini.remember.data.entities.DeckLanguage
 import io.github.hamidbahreini.remember.media.ImageImport
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /**
@@ -145,6 +150,41 @@ class AppSettings(private val store: DataStore<Preferences>) {
         }
     }
 
+    /** When I last saved a backup to a file. It belongs to this installation, so backups don't carry it. */
+    val lastBackupAt: Flow<Instant?> = store.data.map { preferences -> preferences[LastBackupAt]?.let(Instant::ofEpochMilli) }
+
+    suspend fun setLastBackupAt(at: Instant) {
+        store.edit { it[LastBackupAt] = at.toEpochMilli() }
+    }
+
+    /** Every setting by its name, for a backup (SPEC §9). Settings of this installation only are left out. */
+    suspend fun backupValues(): Map<String, Any> =
+        store.data.first().asMap().filterKeys { it.name !in InstallationOnly }.mapKeys { it.key.name }
+
+    /**
+     * Replaces my settings with [values] from a backup: every setting that is not in it goes back to its default.
+     * Settings of this installation only stay as they are. A value of a type settings never use is skipped.
+     */
+    suspend fun restoreValues(values: Map<String, Any>) {
+        store.edit { preferences ->
+            for (key in preferences.asMap().keys.toList()) {
+                if (key.name !in InstallationOnly) preferences.minusAssign(key)
+            }
+            for ((name, value) in values) {
+                if (name in InstallationOnly) continue
+                when (value) {
+                    is String -> preferences[stringPreferencesKey(name)] = value
+                    is Boolean -> preferences[booleanPreferencesKey(name)] = value
+                    is Int -> preferences[intPreferencesKey(name)] = value
+                    is Long -> preferences[longPreferencesKey(name)] = value
+                    is Float -> preferences[floatPreferencesKey(name)] = value
+                    is Double -> preferences[doublePreferencesKey(name)] = value
+                    is Set<*> -> preferences[stringSetPreferencesKey(name)] = value.filterIsInstance<String>().toSet()
+                }
+            }
+        }
+    }
+
     /** The order of the list in Browse, as a key of `BrowseSort` (null: the default, newest first). */
     val browseSort: Flow<String?> = store.data.map { it[BrowseSortKey] }
 
@@ -171,6 +211,10 @@ class AppSettings(private val store: DataStore<Preferences>) {
         private fun speedKey(language: DeckLanguage) = intPreferencesKey("speech_speed_${language.code}") // e.g. speech_speed_fr = 85
         private val ExamDate = stringPreferencesKey("exam_date") // ISO date, e.g. "2027-06-15"
         private val InstalledLessons = stringSetPreferencesKey("installed_lessons")
+        private val LastBackupAt = longPreferencesKey("last_backup_at") // epoch milliseconds
+
+        /** Settings that describe this installation, not my study: a backup leaves them out, a restore keeps them. */
+        private val InstallationOnly = setOf(LastBackupAt.name)
 
         // One store per file: DataStore refuses to open the same file twice.
         @Volatile private var store: DataStore<Preferences>? = null

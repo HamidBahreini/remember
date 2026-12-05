@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -71,6 +72,7 @@ private val CountColumnWidth = 52.dp
 fun HomeScreen(
     state: HomeUiState,
     onOpenSettings: () -> Unit,
+    onOpenBackup: () -> Unit,
     onOpenNoteTypes: () -> Unit,
     onOpenStats: () -> Unit,
     versionName: String,
@@ -95,7 +97,7 @@ fun HomeScreen(
                     IconButton(onClick = { onBrowse(null) }) {
                         Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.home_browse))
                     }
-                    AppMenu(onOpenSettings, onOpenNoteTypes, onOpenStats, versionName)
+                    AppMenu(onOpenSettings, onOpenBackup, onOpenNoteTypes, onOpenStats, versionName)
                 },
             )
         },
@@ -317,6 +319,7 @@ private fun CountNumber(count: Int, color: Color, label: String) {
 @Composable
 private fun AppMenu(
     onOpenSettings: () -> Unit,
+    onOpenBackup: () -> Unit,
     onOpenNoteTypes: () -> Unit,
     onOpenStats: () -> Unit,
     versionName: String,
@@ -349,6 +352,14 @@ private fun AppMenu(
                 onClick = {
                     open = false
                     onOpenNoteTypes()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.menu_backup)) },
+                leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
+                onClick = {
+                    open = false
+                    onOpenBackup()
                 },
             )
             HorizontalDivider()

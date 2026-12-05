@@ -2,6 +2,7 @@ package io.github.hamidbahreini.remember.data.db
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.database.DatabaseErrorHandler
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
 import android.os.storage.StorageManager
@@ -79,12 +80,18 @@ object PreMigrationBackup {
     fun schemaVersionOf(database: File): Int? {
         val header = headerVersionOf(database) ?: return null
         return try {
-            SQLiteDatabase.openDatabase(database.path, null, SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS)
+            SQLiteDatabase.openDatabase(database.path, null, SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS, KeepTheFile)
                 .use { it.version }
         } catch (e: SQLiteException) {
             header
         }
     }
+
+    /**
+     * Android's default handler deletes a database file it finds damaged. Reading must never do that to my data:
+     * a damaged file is left as it is.
+     */
+    internal val KeepTheFile = DatabaseErrorHandler { }
 
     /**
      * The schema version in the header of the main file, read without opening it as a database: SQLite stores it
@@ -104,10 +111,10 @@ object PreMigrationBackup {
 
     /**
      * Free space for the app's files, counting cache that Android can clear on its own.
-     * This number is only shown in an error message, so finding it must never fail itself.
+     * Shown when a safety copy fails, and checked before a restore. Finding it must never fail itself.
      */
     @SuppressLint("UsableSpace") // the plain file-system number is the fallback
-    private fun freeBytes(context: Context): Long =
+    internal fun freeBytes(context: Context): Long =
         try {
             val storage = context.getSystemService(StorageManager::class.java)
             storage.getAllocatableBytes(storage.getUuidForPath(context.filesDir))

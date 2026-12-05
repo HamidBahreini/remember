@@ -6,11 +6,9 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
 ## Status
 - **2026-11-29:** the app was renamed from "Yaad" to "Remember" (application ID `io.github.hamidbahreini.remember`).
 - **Phase 0 (setup):** done.
-- **Phase 1 (offline study core):** built and checked; waiting for the owner's own check on the phone before Phase 2 starts.
-  - Done: scheduler engine, database, card rendering, Home with the deck list, the core of the review screen and of text-to-speech, two built-in lessons, speech speed with slow replay, the note editor, browse, pictures and recordings, note types, statistics, settings.
-  - Next: the owner's Phase 1 checklist, then the task list for Phase 2.
-  - Before the real app is used: study data must move from the dev app into it. That is planned as the first use of backup and restore in Phase 2 (see "Later phases").
-- **Tests:** 56 in `:srs`, 400 in `:app` (180 of them compare screenshots in English/Persian × light/dark).
+- **Phase 1 (offline study core):** done; approved by the owner on 2026-12-05 (the last checklist items are checked on the next phone).
+- **Phase 2 (data safety):** part 1, local backup and restore with the move of the study data into the real app, in progress. Part 2 (Google Drive, automatic backups, CSV/JSON) waits for the owner's decisions.
+- **Tests:** 56 in `:srs`, 430 in `:app` (200 of them compare screenshots in English/Persian × light/dark).
 
 ## Phase 0 — Setup
 - [x] 0.1 Toolchain (JDK 21, Android command-line tools, SDK packages).
@@ -69,11 +67,19 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
   - [x] Tested on a phone: the update installs over the dev app with its data unchanged, fresh and repeated cold starts, and a walk through the UI test app (settings, voices, a card with answer, rating and undo, browse, statistics, note types, Persian, dark).
   - [x] Found on the phone: a phone can have two speech engines, and a voice must be installed in the one that offers it. Settings now names that engine under a voice that is not downloaded yet. An engine that has not loaded its voice list yet is asked again, so a missing voice can't look installed for a moment.
 
-## Later phases
-**Moving study data from the dev app into the real app (planned for the start of Phase 2, SPEC §9).** Study happens in the dev app until the real app is ready, so the first tasks of Phase 2 are:
-1. Local backup file ("Back up now") and restore, with a manifest (row counts, checksums) and a safety copy before a restore.
-2. Restore across variants: a backup made by the dev app restores into the real app. After the restore the app shows the numbers that arrived next to the numbers in the manifest.
-3. A full rehearsal on the emulator: dev app with studied cards, pictures and recordings → backup → fresh real app → restore → same cards, schedules, review history and media, checked row by row.
-4. Only then the move with real data, with step-by-step instructions. The dev app's data is not touched by the move and stays until its owner removes it.
+## Phase 2 — Data safety
+### Part 1: local backup and restore, and the move into the real app (SPEC §9)
+- [x] 2.1 Backup file: a zip with `manifest.json` (app and schema version, row counts, size and SHA-256 of every file), a consistent database snapshot (`VACUUM INTO`), `media/` (pictures and recordings) and `settings.json` (never API keys). "Back up now" saves it where the owner chooses with the system file picker; the saved file is read back and checked.
+- [x] 2.2 Restore from a file: the file is checked before anything changes (manifest, checksums, schema version, database integrity, row counts) and its contents are shown; a safety backup of the current data is made; the data is replaced while the database is closed (at the next start); older backups are brought up to date by the usual migrations. Afterwards the app shows what arrived next to the numbers in the manifest. Safety backups are listed in the app and can be restored, which undoes a restore.
+  - Both under Home ⋮ → Backup and restore. A restore that can't be put in place at startup is explained on its own screen and tried again. Reading a database to check it never lets Android delete a damaged file (its default reaction).
+- [ ] 2.3 Rehearsal on the emulator: the dev app with studied cards, pictures and recordings → backup → a fresh real app → restore → the same rows (cards, schedules, review history), media and settings, compared file by file and row by row.
+- [ ] 2.4 Device tools: the scripts work with one configured phone (kept outside the repository) and never fall back to another one; a phone session's Do Not Disturb turns itself off after a time limit if the session is not ended; the scripts can finish a system file picker that one of the project's apps opened.
+- [ ] 2.5 The move with real data: a backup of the dev app on the old phone, copied to the computer and checked; on the new phone, the real app with that backup restored, checked against the old phone (cards, review history, pictures, today's counts). The dev app on the old phone is left as it is.
 
-See SPEC §10: backups (also to your own Google Drive, SPEC §9.1) and import/export (2), AI foundation and Ask AI (3), AI Inbox and card generation (4), AI pictures and TEF listening/reading (5), voice tutor and TEF speaking (6), drills, TEF writing and a full mock exam (7), optional extras (8).
+### Part 2: later, after the owner's decisions
+- [ ] 2.6 Backup to the owner's own Google Drive (SPEC §9.1: decide between the file picker and the Drive API after a test on a device).
+- [ ] 2.7 Automatic daily backups with retention (7 daily, 4 weekly, 6 monthly).
+- [ ] 2.8 Export and import: CSV per deck, full JSON.
+
+## Later phases
+See SPEC §10: AI foundation and Ask AI (3), AI Inbox and card generation (4), AI pictures and TEF listening/reading (5), voice tutor and TEF speaking (6), drills, TEF writing and a full mock exam (7), optional extras (8).
