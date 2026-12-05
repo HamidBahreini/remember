@@ -8,7 +8,7 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
 - **Phase 0 (setup):** done.
 - **Phase 1 (offline study core):** done; approved by the owner on 2026-12-05 (the last checklist items are checked on the next phone).
 - **Phase 2 (data safety):** part 1 done: local backup and restore, and the study data moved into the real app on the owner's phone (2026-12-05). Part 2 (Google Drive, automatic backups, CSV/JSON) waits for the owner's decisions.
-- **Tests:** 56 in `:srs`, 430 in `:app` (200 of them compare screenshots in English/Persian × light/dark).
+- **Tests:** 58 in `:srs`, 433 in `:app` (200 of them compare screenshots in English/Persian × light/dark).
 
 ## Phase 0 — Setup
 - [x] 0.1 Toolchain (JDK 21, Android command-line tools, SDK packages).
@@ -79,6 +79,10 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
 - [x] 2.5 The move with real data: a backup of the dev app on the old phone, copied to the computer and checked; on the new phone, the real app with that backup restored, checked against the old phone (cards, review history, pictures, today's counts). The dev app on the old phone is left as it is.
   - [x] Old phone (2026-12-05): the dev app updated with its data in place, a backup made with the app's own feature, copied to the computer, and checked: complete and intact, its database identical row by row to a copy taken before the update, its media identical by checksum. Nothing on the old phone was deleted.
   - [x] New phone (2026-12-05): the real app installed and the backup restored (report: every number arrived, settings included); Home shows the same counts as the old phone, deck by deck; a backup made by the real app afterwards is identical to the old phone's, table by table (all answers), file by file (SHA-256) and setting by setting. The dev and UI test apps are installed with test data only.
+
+### Study changes asked for after the move (2026-12-05)
+- [x] 2.9 Daily goal and streak: the day counts as soon as every review due today and every one of today's new cards was answered at least once. Cards in their short learning steps (minutes) don't hold it back any more, and "cards left today" counts only what the goal needs.
+- [x] 2.10 Learn ahead: checked that a learning card that is not due never comes before a waiting review or new card (it doesn't; what came back at once was "learn ahead", which showed a learning card up to 20 minutes early once nothing else was left). It is now a setting (Settings → Studying: off, 5, 10 or 20 minutes; off by default). Until the next learning card may come, the study screen shows "Next card in mm:ss", counting down, and goes on by itself. Fixed on the way: the old "come back in N minutes" timer stopped itself before the card appeared, and it could have played audio while the app was in the background; the countdown now runs only while the screen is visible.
 
 ### Part 2: later, after the owner's decisions
 - [ ] 2.6 Backup to the owner's own Google Drive (SPEC §9.1: decide between the file picker and the Drive API after a test on a device).

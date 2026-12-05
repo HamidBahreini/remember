@@ -36,7 +36,8 @@ import kotlinx.coroutines.flow.first
  * Today against my daily goal.
  *
  * @property met true once the goal was met today (it stays true for the day)
- * @property cardsLeft answers that still wait today in all decks: new cards, learning cards and reviews
+ * @property cardsLeft what still stands between me and "today's cards" in all decks: today's new cards that I haven't
+ *   seen yet and the reviews due today. Cards in their short learning steps (minutes) don't count.
  * @property streak study days in a row on which the goal was met
  */
 data class GoalStatus(val goal: DailyGoal, val met: Boolean, val cardsLeft: Int, val answersToday: Int, val millisToday: Long, val streak: Int)
@@ -81,8 +82,10 @@ class StatsRepository @Inject constructor(
      * Where I stand today. If the goal is met now, the day is remembered as a goal day: a day counts by the goal
      * that was set on that day, also if I change the goal later.
      *
-     * - "Today's cards": I answered at least one card today, and nothing waits any more (all due reviews are done
-     *   and today's new cards are learned).
+     * - "Today's cards": I answered at least one card today, every review due today at least once, and every one of
+     *   today's new cards at least once. Cards still in their short learning steps (minutes, for example after "Hard"
+     *   or "Again") don't hold the day back: they come back later today, but the goal and the streak don't wait.
+     *   Changed on 2026-12-05; before, they had to be finished too.
      * - "Minutes": I studied at least that long today.
      */
     suspend fun goalStatus(): GoalStatus {
@@ -94,7 +97,7 @@ class StatsRepository @Inject constructor(
         val millis = answers.sumOf { it.durationMs }
         val counts = study.deckCounts()
         val cardsLeft = database.deckDao().all().filter { "::" !in it.name }.sumOf { deck ->
-            counts[deck.id]?.let { it.newCards + it.learning + it.reviews } ?: 0
+            counts[deck.id]?.let { it.newCards + it.reviews } ?: 0
         }
         val metNow = when (goal.kind) {
             GoalKind.Cards -> answers.isNotEmpty() && cardsLeft == 0

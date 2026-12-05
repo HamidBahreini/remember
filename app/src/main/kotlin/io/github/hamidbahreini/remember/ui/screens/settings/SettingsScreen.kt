@@ -71,6 +71,7 @@ interface SettingsActions {
     fun setTheme(theme: ThemeChoice) {}
     fun setAutoplay(on: Boolean) {}
     fun setDayStartHour(hour: Int) {}
+    fun setLearnAheadMinutes(minutes: Int) {}
     fun setVoice(language: DeckLanguage, locale: String) {}
     fun playVoiceSample(language: DeckLanguage, locale: String) {}
     fun setProfile(profile: LearnerProfile) {}
@@ -126,7 +127,7 @@ fun SettingsScreen(
             HorizontalDivider(modifier = Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
             GoalSection(state.goal, actions::setGoal)
             HorizontalDivider(modifier = Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
-            StudySection(state.autoplay, state.dayStartHour, actions::setAutoplay, actions::setDayStartHour)
+            StudySection(state.autoplay, state.dayStartHour, state.learnAheadMinutes, actions::setAutoplay, actions::setDayStartHour, actions::setLearnAheadMinutes)
             HorizontalDivider(modifier = Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
             VoicesSection(state.voices, state.voiceStatus, state.voiceOfferedBy, actions::setVoice, actions::playVoiceSample, onOpenVoiceSettings)
             HorizontalDivider(modifier = Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)

@@ -95,10 +95,12 @@
     <string name="review_done_title">برای امروز تمام شد</string>
     <string name="review_done_body">امروز کارت دیگری برای مطالعه در این دسته نیست.</string>
     <string name="review_wait_title">یک استراحت کوتاه</string>
-    <plurals name="review_wait_body">
-        <item quantity="one">کارت بعدی %d دقیقهٔ دیگر برمی‌گردد.</item>
-        <item quantity="other">کارت بعدی %d دقیقهٔ دیگر برمی‌گردد.</item>
-    </plurals>
+    <string name="review_wait_next">کارت بعدی تا %1$s دیگر</string>
+    <string name="review_wait_help">فقط کارت‌هایی مانده‌اند که در گام‌های یادگیری‌شان هستند. کارت بعدی سر موعدش خودش می‌آید. می‌توانی بیرون بروی و بعداً برگردی.</string>
+    <string name="settings_learn_ahead">کارت‌های در حال یادگیری، زودتر از موعد</string>
+    <string name="settings_learn_ahead_help">وقتی فقط کارت‌هایی مانده‌اند که در گام‌های یادگیری‌شان هستند، کارت بعدی می‌تواند این‌قدر زودتر از موعدش بیاید. خاموش: سر موعدش می‌آید، و صفحهٔ مطالعه تا آن وقت زمان را معکوس می‌شمارد.</string>
+    <string name="settings_learn_ahead_off">خاموش</string>
+    <string name="settings_learn_ahead_minutes">%1$s دقیقه</string>
     <string name="review_back_to_decks">برگشت به دسته‌ها</string>
     <string name="voice_missing">صدای %1$s روی این گوشی نصب نیست و کارت‌ها بی‌صدا می‌مانند.</string>
     <string name="voice_not_supported">این گوشی برای %1$s صدایی ندارد و کارت‌ها بی‌صدا می‌مانند.</string>

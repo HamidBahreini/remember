@@ -40,6 +40,7 @@ data class SettingsUiState(
     val theme: ThemeChoice = ThemeChoice.System,
     val autoplay: Boolean = true,
     val dayStartHour: Int = AppSettings.DefaultDayStartHour,
+    val learnAheadMinutes: Int = AppSettings.DefaultLearnAheadMinutes,
     val profile: LearnerProfile = LearnerProfile(),
     /** The voice chosen for each language with a choice, for example French → "fr_CA". */
     val voices: Map<DeckLanguage, String> = Voices.Languages.associateWith(Voices::defaultFor),
@@ -81,6 +82,7 @@ class SettingsViewModel @Inject constructor(
         ) { state, general ->
             state.copy(goal = general.goal, theme = general.theme, autoplay = general.autoplay, dayStartHour = general.dayStartHour, profile = general.profile)
         }
+        .combine(settings.learnAheadMinutes) { state, minutes -> state.copy(learnAheadMinutes = minutes) }
         .combine(combine(Voices.Languages.map { settings.voice(it) }) { chosen -> Voices.Languages.zip(chosen.toList()).toMap() }) { state, voices -> state.copy(voices = voices) }
         .combine(voiceOfferedBy) { state, engines -> state.copy(voiceOfferedBy = engines) }
         .combine(voiceStatus) { state, status -> state.copy(voiceStatus = status, loaded = true) }
@@ -109,6 +111,10 @@ class SettingsViewModel @Inject constructor(
 
     override fun setAutoplay(on: Boolean) {
         viewModelScope.launch { settings.setAutoplay(on) }
+    }
+
+    override fun setLearnAheadMinutes(minutes: Int) {
+        viewModelScope.launch { settings.setLearnAheadMinutes(minutes) }
     }
 
     override fun setDayStartHour(hour: Int) {

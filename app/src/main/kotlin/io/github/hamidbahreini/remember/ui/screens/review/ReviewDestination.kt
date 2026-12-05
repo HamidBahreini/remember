@@ -27,7 +27,8 @@ fun ReviewDestination(mediaDirectory: File, onEditNote: (noteId: Long) -> Unit, 
     LifecycleResumeEffect(viewModel) {
         viewModel.recheckVoice()
         viewModel.refreshCard() // back from the note editor
-        onPauseOrDispose { }
+        viewModel.setVisible(true) // a countdown to the next learning card goes on, or its card is shown
+        onPauseOrDispose { viewModel.setVisible(false) }
     }
     ReviewScreen(
         state = state,

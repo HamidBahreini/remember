@@ -101,6 +101,32 @@ class StatsRepositoryTest {
     }
 
     @Test
+    fun `cards in their short learning steps don't hold back today's goal`() = runTest {
+        val easy = basic(english, "one")
+        val hard = basic(english, "two")
+        val again = basic(english, "three")
+        study.answer(easy, Rating.Easy, 4_000)
+        study.answer(hard, Rating.Hard, 4_000) // back in a few minutes
+        var status = stats.goalStatus()
+        assertFalse("one new card has not been seen yet", status.met)
+        assertEquals(1, status.cardsLeft)
+
+        study.answer(again, Rating.Again, 4_000) // back in a minute
+        status = stats.goalStatus()
+        assertTrue("every new card was answered once; two are still in their learning steps", status.met)
+        assertEquals(0, status.cardsLeft)
+        assertEquals(2, study.deckCounts().getValue(english).learning)
+        assertEquals(1, status.streak)
+
+        // A review due today counts until it is answered once, also if it is forgotten ("Again" → relearning).
+        val review = db.cardDao().byId(basic(english, "four"))!!
+        db.cardDao().update(review.copy(state = CardState.Review, step = null, due = TestNow.minus(Duration.ofDays(1)), stability = 3.0, difficulty = 5.0, lastReview = TestNow.minus(Duration.ofDays(4)), reps = 2))
+        assertEquals(1, stats.goalStatus().cardsLeft)
+        study.answer(review.id, Rating.Again, 4_000)
+        assertEquals(0, stats.goalStatus().cardsLeft)
+    }
+
+    @Test
     fun `nothing to do is not a goal day, and a minutes goal counts study time`() = runTest {
         assertFalse(stats.goalStatus().met) // no cards at all, nothing studied
 

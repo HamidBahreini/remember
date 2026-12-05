@@ -26,11 +26,13 @@ import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
+import io.github.hamidbahreini.remember.settings.AppSettings
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -68,8 +70,11 @@ sealed interface ReviewStage {
     data object Loading : ReviewStage
     data class Studying(val card: ReviewCard) : ReviewStage
 
-    /** Only cards in their learning steps are left, and the next one is not due yet. */
-    data class Waiting(val minutes: Int) : ReviewStage
+    /**
+     * Only cards in their learning steps are left, and the next one may not come yet ("learn ahead" in Settings).
+     * The screen counts down [secondsLeft] and goes on by itself while it is visible.
+     */
+    data class Waiting(val secondsLeft: Long) : ReviewStage
 
     /** Nothing is left for today. */
     data object Done : ReviewStage
@@ -101,6 +106,7 @@ class ReviewViewModel @Inject constructor(
     private val recorder: VoiceRecorder,
     private val attempts: AttemptFiles,
     private val stats: StatsRepository,
+    private val settings: AppSettings,
     private val clock: Clock,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -111,7 +117,9 @@ class ReviewViewModel @Inject constructor(
 
     private var lastAnswer: UndoableAnswer? = null
     private var shownAt: Instant = clock.instant()
-    private var waiting: Job? = null
+    /** Counts down to the next learning card; runs only while the screen is visible. */
+    private var countdown: Job? = null
+    private var visible = true
     private var busy = false
     private var attemptTimer: Job? = null
 
@@ -271,6 +279,22 @@ class ReviewViewModel @Inject constructor(
         attempts.clear() // the session is over: attempts are never kept
     }
 
+    /** Updates the seconds on the waiting screen every second, then shows the card when its time has come. */
+    private fun startCountdown(comesAt: Instant): Job = viewModelScope.launch {
+        while (true) {
+            val left = secondsUntil(comesAt, clock.instant())
+            if (left <= 0) break
+            mutableState.update { if (it.stage is ReviewStage.Waiting) it.copy(stage = ReviewStage.Waiting(left)) else it }
+            delay(1_000)
+        }
+        // This job is done: showNext must not cancel it, or it would stop itself before the card is shown.
+        countdown = null
+        showNext()
+    }
+
+    /** Whole seconds from [now] to [at], rounded up, so "0:00" is never shown before the card comes. */
+    private fun secondsUntil(at: Instant, now: Instant): Long = (Duration.between(now, at).toMillis() + 999).coerceAtLeast(0) / 1000
+
     /** Runs [action] on the card on screen and then shows the next card. Taps during that time are ignored. */
     private fun act(action: suspend (ReviewCard) -> Unit) {
         val card = (mutableState.value.stage as? ReviewStage.Studying)?.card ?: return
@@ -286,12 +310,29 @@ class ReviewViewModel @Inject constructor(
         }
     }
 
+    /**
+     * The screen is visible again, or not any more. A countdown runs only while it is: when I leave and come back
+     * later, a card that became due in the meantime is shown at once, and nothing plays while I'm away.
+     */
+    fun setVisible(visible: Boolean) {
+        if (this.visible == visible) return
+        this.visible = visible
+        if (!visible) {
+            countdown?.cancel()
+            countdown = null
+        } else if (mutableState.value.stage is ReviewStage.Waiting) {
+            viewModelScope.launch { showNext() }
+        }
+    }
+
     private suspend fun showNext() {
-        waiting?.cancel()
+        countdown?.cancel()
+        countdown = null
         cancelRecording()
         val queue = study.queue(deckId)
         val now = clock.instant()
-        val next = queue.next(now)
+        val learnAhead = Duration.ofMinutes(settings.learnAheadMinutes.first().toLong())
+        val next = queue.next(now, learnAhead)
         val content = next?.let { study.cardToShow(it.id) }
         val stage = when {
             content != null -> {
@@ -303,12 +344,10 @@ class ReviewViewModel @Inject constructor(
                 )
             }
             queue.learning.isNotEmpty() -> {
-                val wait = Duration.between(now, queue.nextLearningDue() ?: now)
-                waiting = viewModelScope.launch {
-                    delay(wait.toMillis().coerceAtLeast(1_000))
-                    showNext()
-                }
-                ReviewStage.Waiting(minutes = ((wait.seconds + 59) / 60).toInt().coerceAtLeast(1))
+                // The next learning card may come when it is due, or as much earlier as "learn ahead" allows.
+                val comesAt = (queue.nextLearningDue() ?: now).minus(learnAhead)
+                if (visible) countdown = startCountdown(comesAt)
+                ReviewStage.Waiting(secondsUntil(comesAt, now))
             }
             else -> ReviewStage.Done
         }

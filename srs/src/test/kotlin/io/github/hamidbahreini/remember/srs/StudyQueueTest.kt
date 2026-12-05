@@ -239,4 +239,35 @@ class StudyQueueTest {
         assertEquals((1..20).flatMap { listOf(1, 2) }, order.map { groups.groupOf.getValue(it) })
         assertNotEquals((1L..20L).toList(), order.filter { it <= 20 })
     }
+
+    // ---------- learn ahead
+
+    @Test
+    fun `a learning card that is not due never comes before a review or a new card, whatever the learn-ahead limit`() {
+        // "Hard" on a new card: back in 6 minutes. A review and a new card still wait.
+        val cards = listOf(card(1, CardState.Learning, now.plus(minutes(6))), card(2, CardState.Review, now.minus(hours(3))), newCard(3))
+        for (limit in listOf(0L, 5L, 10L, 20L)) {
+            val order = mutableListOf<Long>()
+            var remaining = cards
+            while (true) {
+                val next = build(remaining).next(now, minutes(limit)) ?: break
+                order += next.id
+                remaining = remaining.filter { it.id != next.id }
+            }
+            val expected = if (limit >= 6) listOf(2L, 3L, 1L) else listOf(2L, 3L)
+            assertEquals(expected, order, "learn ahead $limit minutes")
+        }
+    }
+
+    @Test
+    fun `with learn ahead 0 a learning card comes only when it is due`() {
+        val queue = build(listOf(card(1, CardState.Learning, now.plus(minutes(6)))))
+        assertNull(queue.next(now, Duration.ZERO))
+        assertNull(queue.next(now.plus(minutes(5)), Duration.ZERO))
+        assertEquals(1L, queue.next(now.plus(minutes(6)), Duration.ZERO)?.id)
+        assertEquals(now.plus(minutes(6)), queue.nextLearningDue())
+        // With a limit it may come that much early.
+        assertEquals(1L, queue.next(now.plus(minutes(1)), minutes(5))?.id)
+        assertNull(queue.next(now, minutes(5)))
+    }
 }

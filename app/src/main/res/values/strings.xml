@@ -103,10 +103,12 @@
     <string name="review_done_title">Done for today</string>
     <string name="review_done_body">There are no more cards to study in this deck today.</string>
     <string name="review_wait_title">A short break</string>
-    <plurals name="review_wait_body">
-        <item quantity="one">The next card comes back in %d minute.</item>
-        <item quantity="other">The next card comes back in %d minutes.</item>
-    </plurals>
+    <string name="review_wait_next">Next card in %1$s</string>
+    <string name="review_wait_help">Only cards in their learning steps are left. The next one comes up by itself when it is due. You can also leave and come back later.</string>
+    <string name="settings_learn_ahead">Learning cards ahead of time</string>
+    <string name="settings_learn_ahead_help">When only cards in their learning steps are left, the next one may come this much before it is due. Off: it comes when it is due, and the study screen counts down until then.</string>
+    <string name="settings_learn_ahead_off">Off</string>
+    <string name="settings_learn_ahead_minutes">%1$s min</string>
     <string name="review_back_to_decks">Back to my decks</string>
     <string name="voice_missing">The %1$s voice is not installed on this phone, so the cards stay silent.</string>
     <string name="voice_not_supported">This phone has no voice for %1$s, so the cards stay silent.</string>

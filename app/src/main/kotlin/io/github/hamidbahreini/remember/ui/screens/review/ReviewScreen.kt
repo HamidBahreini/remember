@@ -48,7 +48,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -171,9 +170,10 @@ fun ReviewScreen(
                 }
                 is ReviewStage.Waiting -> EndOfQueue(
                     title = stringResource(R.string.review_wait_title),
-                    body = pluralStringResource(R.plurals.review_wait_body, stage.minutes, stage.minutes),
+                    body = stringResource(R.string.review_wait_help),
                     onBack = onBack,
                     modifier = Modifier.weight(1f),
+                    countdown = stringResource(R.string.review_wait_next, minutesAndSeconds(stage.secondsLeft.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())),
                 )
                 ReviewStage.Done -> EndOfQueue(
                     title = stringResource(R.string.review_done_title),
@@ -345,13 +345,14 @@ fun intervalText(interval: Interval): String {
 }
 
 @Composable
-private fun EndOfQueue(title: String, body: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+private fun EndOfQueue(title: String, body: String, onBack: () -> Unit, modifier: Modifier = Modifier, countdown: String? = null) {
     Column(
         modifier = modifier.fillMaxWidth().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        if (countdown != null) Text(countdown, style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.primary)
         Text(body, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedButton(onClick = onBack) { Text(stringResource(R.string.review_back_to_decks)) }
     }

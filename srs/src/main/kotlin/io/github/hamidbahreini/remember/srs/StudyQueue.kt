@@ -40,20 +40,21 @@ class StudyQueue(
     /**
      * The card to show at [now], or null if there is nothing to show right now.
      *
-     * Order: learning cards that are due → reviews → new cards. When only learning cards are left
-     * and the next one is due within [LearnAhead], it is shown early instead of making me wait.
+     * Order: learning cards that are due → reviews → new cards. A learning card that is not due yet never comes
+     * before any of those. Only when nothing else is left may the next one be shown up to [learnAhead] early
+     * ("learn ahead"; zero = only when it is due).
      */
-    fun next(now: Instant): StudyCard? =
+    fun next(now: Instant, learnAhead: Duration = LearnAhead): StudyCard? =
         learning.firstOrNull { it.schedule.due <= now }
             ?: reviews.firstOrNull()
             ?: newCards.firstOrNull()
-            ?: learning.firstOrNull { it.schedule.due <= now.plus(LearnAhead) }
+            ?: learning.firstOrNull { it.schedule.due <= now.plus(learnAhead) }
 
-    /** When the next learning card becomes due; used to say "come back in X minutes". Null if there is none. */
+    /** When the next learning card becomes due; used to say when to come back. Null if there is none. */
     fun nextLearningDue(): Instant? = learning.firstOrNull()?.schedule?.due
 
     companion object {
-        /** A learning card may be shown up to this much early when nothing else is left (as in Anki). */
+        /** Anki's learn-ahead limit, the default of [next]. The app passes its own setting. */
         val LearnAhead: Duration = Duration.ofMinutes(20)
     }
 }

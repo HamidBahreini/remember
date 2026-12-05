@@ -150,6 +150,18 @@ class AppSettings(private val store: DataStore<Preferences>) {
         }
     }
 
+    /**
+     * "Learn ahead" in minutes (0, 5, 10 or 20): when only cards in their learning steps are left, the next one may
+     * come up to this much before it is due. 0, the default, shows it only when it is due; until then the study
+     * screen counts down.
+     */
+    val learnAheadMinutes: Flow<Int> = store.data.map { preferences -> preferences[LearnAheadKey]?.takeIf { it in LearnAheadChoices } ?: DefaultLearnAheadMinutes }
+
+    suspend fun setLearnAheadMinutes(minutes: Int) {
+        require(minutes in LearnAheadChoices) { "Learn ahead is one of $LearnAheadChoices minutes, not $minutes" }
+        store.edit { it[LearnAheadKey] = minutes }
+    }
+
     /** When I last saved a backup to a file. It belongs to this installation, so backups don't carry it. */
     val lastBackupAt: Flow<Instant?> = store.data.map { preferences -> preferences[LastBackupAt]?.let(Instant::ofEpochMilli) }
 
@@ -194,9 +206,12 @@ class AppSettings(private val store: DataStore<Preferences>) {
 
     companion object {
         const val DefaultDayStartHour = 4
+        val LearnAheadChoices = listOf(0, 5, 10, 20)
+        const val DefaultLearnAheadMinutes = 0
         private val ThemeKey = stringPreferencesKey("theme")
         private val AutoplayKey = booleanPreferencesKey("autoplay")
         private val DayStartKey = intPreferencesKey("day_start_hour")
+        private val LearnAheadKey = intPreferencesKey("learn_ahead_minutes")
         private fun voiceKey(language: DeckLanguage) = stringPreferencesKey("voice_${language.code}") // e.g. voice_fr = "fr_CA"
         private val NativeLanguageKey = stringPreferencesKey("profile_native_language")
         private val AlsoPersianKey = booleanPreferencesKey("profile_also_persian")

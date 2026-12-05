@@ -2,7 +2,7 @@ package io.github.hamidbahreini.remember.settings
 
 /** How a day's goal is measured. */
 enum class GoalKind {
-    /** Everything that waits today is done: all due reviews and today's new cards. */
+    /** All reviews due today and today's new cards are answered at least once; cards in learning steps don't count. */
     Cards,
 
     /** I studied for a number of minutes. */

@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.hamidbahreini.remember.ui.components.embedded
 import io.github.hamidbahreini.remember.R
+import io.github.hamidbahreini.remember.settings.AppSettings
 import io.github.hamidbahreini.remember.data.entities.DeckLanguage
 import io.github.hamidbahreini.remember.media.tts.VoiceStatus
 import io.github.hamidbahreini.remember.settings.AppLanguage
@@ -109,8 +110,16 @@ internal fun AppearanceSection(language: AppLanguage, theme: ThemeChoice, onLang
 }
 
 /** Autoplay, and the hour at which a study day starts. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun StudySection(autoplay: Boolean, dayStartHour: Int, onAutoplay: (Boolean) -> Unit, onDayStart: (Int) -> Unit) {
+internal fun StudySection(
+    autoplay: Boolean,
+    dayStartHour: Int,
+    learnAheadMinutes: Int,
+    onAutoplay: (Boolean) -> Unit,
+    onDayStart: (Int) -> Unit,
+    onLearnAhead: (Int) -> Unit,
+) {
     SectionTitle(stringResource(R.string.settings_study))
     SwitchLine(stringResource(R.string.settings_autoplay), stringResource(R.string.settings_autoplay_help), autoplay, onAutoplay)
     Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -127,6 +136,25 @@ internal fun StudySection(autoplay: Boolean, dayStartHour: Int, onAutoplay: (Boo
             modifier = Modifier.padding(horizontal = 12.dp),
         )
         OutlinedButton(onClick = { onDayStart(dayStartHour + 1) }, enabled = dayStartHour < 23, modifier = Modifier.semantics { contentDescription = later }) { Text("+") }
+    }
+    // Learn ahead: how early the next learning card may come when nothing else is left (0 = when it is due).
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
+        Text(stringResource(R.string.settings_learn_ahead), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.settings_learn_ahead_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    FlowRow(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (minutes in AppSettings.LearnAheadChoices) {
+            FilterChip(
+                selected = learnAheadMinutes == minutes,
+                onClick = { onLearnAhead(minutes) },
+                label = {
+                    Text(
+                        if (minutes == 0) stringResource(R.string.settings_learn_ahead_off)
+                        else stringResource(R.string.settings_learn_ahead_minutes, localizedNumber(minutes)),
+                    )
+                },
+            )
+        }
     }
 }
 

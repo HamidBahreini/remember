@@ -86,7 +86,7 @@ class StudyScreenshotTest(private val variant: ScreenshotVariant) {
     fun `a flagged card`() = review("review_flagged", state.copy(stage = ReviewStage.Studying(card.copy(flag = CardFlag.Orange))))
 
     @Test
-    fun `waiting for a learning card`() = review("review_waiting", state.copy(stage = ReviewStage.Waiting(minutes = 7), newLeft = 0))
+    fun `waiting for a learning card`() = review("review_waiting", state.copy(stage = ReviewStage.Waiting(secondsLeft = 359), newLeft = 0))
 
     @Test
     fun `nothing left for today`() = review("review_done", state.copy(stage = ReviewStage.Done, newLeft = 0, learningLeft = 0))

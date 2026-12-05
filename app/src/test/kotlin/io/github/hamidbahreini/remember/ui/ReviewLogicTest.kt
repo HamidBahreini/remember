@@ -7,6 +7,7 @@ import io.github.hamidbahreini.remember.media.sound.AttemptFiles
 import io.github.hamidbahreini.remember.media.MediaFiles
 import io.github.hamidbahreini.remember.media.RecordingSoundPlayer
 import io.github.hamidbahreini.remember.data.TestClock
+import io.github.hamidbahreini.remember.data.TestNow
 import io.github.hamidbahreini.remember.data.db.RememberDatabase
 import io.github.hamidbahreini.remember.data.entities.CardFlag
 import io.github.hamidbahreini.remember.data.entities.DeckLanguage
@@ -109,8 +110,19 @@ class ReviewLogicTest {
         Dispatchers.resetMain()
     }
 
-    private fun review(deckId: Long) = models.track(ReviewViewModel(study, decks, player, voice, recorder, attempts, stats, TestClock, SavedStateHandle(mapOf("deckId" to deckId))))
+    private fun review(deckId: Long, studying: StudyRepository = study, clock: java.time.Clock = TestClock) =
+        models.track(ReviewViewModel(studying, decks, player, voice, recorder, attempts, stats, settings, clock, SavedStateHandle(mapOf("deckId" to deckId))))
+
+    /** A clock the test moves by hand. */
+    private class MovingClock(var now: java.time.Instant) : java.time.Clock() {
+        override fun instant(): java.time.Instant = now
+        override fun getZone(): java.time.ZoneId = ZoneOffset.UTC
+        override fun withZone(zone: java.time.ZoneId?): java.time.Clock = this
+    }
     private fun ReviewUiState.cardId(): Long? = (stage as? ReviewStage.Studying)?.card?.cardId
+
+    /** Waits up to 5 seconds of real time: the database answers on threads of its own. */
+    private suspend fun <T> inRealTime(block: suspend () -> T): T = withContext(Dispatchers.Default) { withTimeout(5_000) { block() } }
 
     /** The voice is asked from another thread; this waits (in real time) until it has been. */
     private suspend fun awaitSpoken(count: Int = 1) = withContext(Dispatchers.Default) {
@@ -275,7 +287,8 @@ class ReviewLogicTest {
     }
 
     @Test
-    fun `after the last card only learning cards are left, and the screen says when to come back`() = runTest {
+    fun `with learn ahead set to 20 minutes, a learning card is shown early once nothing else is left`() = runTest {
+        settings.setLearnAheadMinutes(20)
         // Leave one card in the deck.
         val cards = db.cardDao().inDecks(listOf(lessonDeck))
         for (card in cards.drop(1)) study.setSuspended(card.id, true)
@@ -287,6 +300,56 @@ class ReviewLogicTest {
         model.showAnswer()
         model.answer(Rating.Easy)
         assertEquals(ReviewStage.Done, model.state.first { it.stage == ReviewStage.Done }.stage)
+    }
+
+    @Test
+    fun `with learn ahead off, the screen counts down to the next learning card and shows it when it is due`() = runTest {
+        assertEquals(0, settings.learnAheadMinutes.first()) // the default
+        val main = UnconfinedTestDispatcher()
+        Dispatchers.setMain(main)
+        val clock = MovingClock(TestNow)
+        val studying = StudyRepository(db, clock) { StudyCalendar(ZoneOffset.UTC, dayStartHour = 4) }
+        val cards = db.cardDao().inDecks(listOf(lessonDeck))
+        for (card in cards.drop(1)) study.setSuspended(card.id, true)
+        val model = review(lessonDeck, studying, clock)
+        model.awaitCard("I am")
+        model.showAnswer()
+        model.answer(Rating.Again) // back in one minute, and nothing else is left
+        assertEquals(ReviewStage.Waiting(60), model.state.first { it.stage is ReviewStage.Waiting }.stage)
+
+        // The seconds go down while I watch …
+        clock.now = TestNow.plusSeconds(25)
+        main.scheduler.advanceTimeBy(1_001)
+        assertEquals(ReviewStage.Waiting(35), model.state.value.stage)
+        // … and when the minute is over, the card comes by itself.
+        clock.now = TestNow.plusSeconds(61)
+        main.scheduler.advanceTimeBy(1_001)
+        val back = inRealTime { model.state.first { it.stage is ReviewStage.Studying } }
+        assertEquals(1, back.learningLeft)
+    }
+
+    @Test
+    fun `I can leave the waiting screen and come back later, when the card is shown at once`() = runTest {
+        val main = UnconfinedTestDispatcher()
+        Dispatchers.setMain(main)
+        val clock = MovingClock(TestNow)
+        val studying = StudyRepository(db, clock) { StudyCalendar(ZoneOffset.UTC, dayStartHour = 4) }
+        for (card in db.cardDao().inDecks(listOf(lessonDeck)).drop(1)) study.setSuspended(card.id, true)
+        val model = review(lessonDeck, studying, clock)
+        model.awaitCard("I am")
+        model.showAnswer()
+        model.answer(Rating.Again)
+        model.state.first { it.stage is ReviewStage.Waiting }
+
+        model.setVisible(false) // I switched to another app: nothing runs, nothing plays
+        val spokenBefore = voice.spoken.size
+        clock.now = TestNow.plusSeconds(600)
+        main.scheduler.advanceTimeBy(600_000)
+        assertTrue(model.state.value.stage is ReviewStage.Waiting)
+        assertEquals(spokenBefore, voice.spoken.size)
+
+        model.setVisible(true) // back: the card is due, so it is there at once
+        inRealTime { model.state.first { it.stage is ReviewStage.Studying } }
     }
 
     @Test
