@@ -77,6 +77,8 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
 - [x] 2.4 Device tools: the scripts work with one configured phone (kept outside the repository) and never fall back to another one; a phone session's Do Not Disturb turns itself off after a time limit if the session is not ended; the scripts can finish a system file picker that one of the project's apps opened.
   - The Do Not Disturb timer was checked on the emulator: with the adb connection cut, it turned Do Not Disturb off after the time limit; after a normal end it did nothing. `run.sh --release` refuses a phone without `--owner-asked`.
 - [ ] 2.5 The move with real data: a backup of the dev app on the old phone, copied to the computer and checked; on the new phone, the real app with that backup restored, checked against the old phone (cards, review history, pictures, today's counts). The dev app on the old phone is left as it is.
+  - [x] Old phone (2026-12-05): the dev app updated with its data in place, a backup made with the app's own feature, copied to the computer, and checked: complete and intact, its database identical row by row to a copy taken before the update, its media identical by checksum. Nothing on the old phone was deleted.
+  - [ ] New phone: the real app with the backup restored, checked against the old phone.
 
 ### Part 2: later, after the owner's decisions
 - [ ] 2.6 Backup to the owner's own Google Drive (SPEC §9.1: decide between the file picker and the Drive API after a test on a device).
