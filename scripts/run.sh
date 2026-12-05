@@ -11,6 +11,8 @@
 #   -t, --target auto|emulator|phone  Where to install (default: auto = emulator if one is running, else phone)
 #   -s, --serial SERIAL               Use this device serial (when several devices are connected)
 #   -r, --release                     Real app (release build, io.github.hamidbahreini.remember) instead of the dev app (debug, io.github.hamidbahreini.remember.dev)
+#       --owner-asked                 Needed with --release on a phone: the real app holds real study data and is updated
+#                                     only when its owner asks, after a backup (CLAUDE.md, "Testing on a phone")
 #   -u, --uitest                      UI test app (io.github.hamidbahreini.remember.uitest): for automated tests; its data may be cleared freely
 #       --fresh                       With --uitest only: clear the UI test app's data before launching it
 #       --no-build                    Skip the Gradle build and install the existing APK
@@ -18,12 +20,17 @@
 #       --screenshot FILE             After launch, save a device screenshot (PNG) to FILE
 #       --devices                     List the devices both adb servers see, then exit
 #   -h, --help                        Show this help
+#
+# The phone: if private/phone-serial exists (one line, the serial; kept out of the repository), "phone" means that
+# phone and no other. If it is not connected, the script stops instead of using another phone.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_ID="io.github.hamidbahreini.remember"
 
-target="auto"; serial=""; release=false; uitest=false; fresh=false; build=true; avd=""; screenshot=""; only_devices=false
+target="auto"; serial=""; release=false; uitest=false; fresh=false; build=true; avd=""; screenshot=""; only_devices=false; owner_asked=false
+configured_phone=""
+[[ -f "$ROOT/private/phone-serial" ]] && configured_phone="$(tr -d '[:space:]' < "$ROOT/private/phone-serial")"
 
 die() { echo "run.sh: $*" >&2; exit 1; }
 need_arg() { [[ $# -ge 2 && -n "$2" && "$2" != -* ]] || die "$1 needs a value"; }
@@ -34,6 +41,7 @@ while [[ $# -gt 0 ]]; do
     -t|--target) need_arg "$@"; target="$2"; shift 2 ;;
     -s|--serial) need_arg "$@"; serial="$2"; shift 2 ;;
     -r|--release) release=true; shift ;;
+    --owner-asked) owner_asked=true; shift ;;
     -u|--uitest) uitest=true; shift ;;
     --fresh) fresh=true; shift ;;
     --no-build) build=false; shift ;;
@@ -138,9 +146,11 @@ choose() { # $1 = adb, $2 = emulator|phone. Sets ADB/dev/kind; returns 1 if none
   [[ -n "$1" ]] || return 1
   local devs; devs="$(list_devices "$1" "$2")"
   [[ -n "$devs" ]] || return 1
-  if [[ -n "$serial" ]]; then
-    grep -qxF -- "$serial" <<<"$devs" || return 1
-    dev="$serial"
+  local wanted="$serial"
+  [[ -z "$wanted" && "$2" == "phone" ]] && wanted="$configured_phone"
+  if [[ -n "$wanted" ]]; then
+    grep -qxF -- "$wanted" <<<"$devs" || return 1
+    dev="$wanted"
   else
     [[ "$(wc -l <<<"$devs")" -eq 1 ]] || die "several ${2}s connected; choose one with --serial: $(tr '\n' ' ' <<<"$devs")"
     dev="$devs"
@@ -155,6 +165,7 @@ fi
 if [[ -z "$dev" ]]; then
   echo "No usable device found (target: $target)." >&2
   [[ -n "$serial" ]] && echo "  - serial '$serial' is not among the connected devices." >&2
+  [[ -z "$serial" && -n "$configured_phone" ]] && echo "  - the configured phone (private/phone-serial) is not connected; no other phone is used." >&2
   show_devices >&2
   all="$(device_lines "$LADB"; device_lines "$WADB")"
   grep -q ' unauthorized$' <<<"$all" && echo "  - A device is 'unauthorized': accept the 'Allow debugging' prompt on it." >&2
@@ -168,6 +179,10 @@ if [[ -z "$dev" ]]; then
 fi
 if [[ "$ADB" == "$WADB" ]]; then via="Windows adb.exe"; else via="WSL adb"; fi
 echo "Target: $kind $dev (via $via)  |  variant: $variant ($pkg)"
+
+if $release && [[ "$kind" == "phone" ]] && ! $owner_asked; then
+  die "the real app on a phone holds real study data: it is updated only when its owner asks, after a backup. Add --owner-asked if that is the case."
+fi
 
 # --- build ------------------------------------------------------------------
 if $build; then

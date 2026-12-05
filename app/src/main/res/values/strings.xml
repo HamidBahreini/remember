@@ -606,7 +606,7 @@
     <string name="backup_safety_help">Before each restore, the app saves your data as it was. The last three are kept here. Restoring one of them takes you back to before that restore.</string>
     <string name="backup_safety_details">%1$s · %2$s</string>
     <string name="backup_safety_restore">Restore</string>
-    <string name="backup_uninstall_warning">Uninstalling Remember deletes all its data, including the copies above. Back up to a file before you uninstall it or move to another phone.</string>
+    <string name="backup_uninstall_warning">Uninstalling Remember deletes all its data, including the safety backups the app keeps. Back up to a file before you uninstall it or move to another phone.</string>
     <string name="backup_work_backing_up">Backing up…</string>
     <string name="backup_work_checking">Checking the backup…</string>
     <string name="backup_work_restoring">Saving your current data, then unpacking the backup…</string>

@@ -29,7 +29,13 @@
 #                         Start refuses unless the home screen or the UI test app is in front.
 #                         End: put all three back as they were. Run both in every session on my phone.
 #
-# The serial can also come from the environment variable UI_SERIAL.
+# The serial can also come from the environment variable UI_SERIAL. With -t phone, private/phone-serial (one line, kept
+# out of the repository) names the phone: that one and no other, even when another phone is connected too.
+# UI_SESSION_MINUTES: after this long (default 60) a session that was not ended puts Do Not Disturb, volume and dark
+# theme back by itself (a timer on the phone), so a lost connection never leaves Do Not Disturb on. Ending the
+# session stops the timer; "session start" again during a long session starts it anew.
+# UI_ALLOW_PICKER=1: the system file picker counts as in front too, but only to finish a picker that a Remember app
+# opened (for example tapping "Save" for a backup); never to browse the phone's files.
 # UI_WAIT_FRONT=SECONDS: wait up to that long for a Remember app to be in front again before giving up.
 # UI_PACKAGE=PKG: only PKG counts as "a Remember app in front" (automated tests: io.github.hamidbahreini.remember.uitest).
 # Only the UI test app (io.github.hamidbahreini.remember.uitest) should be driven by automated tests.
@@ -51,7 +57,18 @@ while [[ $# -gt 0 ]]; do
     -t)
       devices="$("$ADB" devices | tr -d '\r' | awk 'NR>1 && $2=="device" {print $1}')"
       if [[ "$2" == "emulator" ]]; then serial="$(grep '^emulator-' <<<"$devices" | head -n1 || true)"
-      elif [[ "$2" == "phone" ]]; then serial="$(grep -v '^emulator-' <<<"$devices" | head -n1 || true)"
+      elif [[ "$2" == "phone" ]]; then
+        config="$(dirname "${BASH_SOURCE[0]}")/../private/phone-serial"
+        configured=""
+        [[ -f "$config" ]] && configured="$(tr -d '[:space:]' < "$config")"
+        phones="$(grep -v '^emulator-' <<<"$devices" || true)"
+        if [[ -n "$configured" ]]; then
+          grep -qxF -- "$configured" <<<"$phones" || die "the configured phone (private/phone-serial) is not connected; no other phone is used"
+          serial="$configured"
+        else
+          [[ "$(grep -c . <<<"$phones")" -le 1 ]] || die "several phones are connected; use -s SERIAL or private/phone-serial"
+          serial="$(head -n1 <<<"$phones")"
+        fi
       else die "-t must be emulator or phone"; fi
       [[ -n "$serial" ]] || die "no $2 is connected"
       shift 2 ;;
@@ -113,6 +130,7 @@ need_app_in_front() {
   while :; do
     current="$(focus)"
     [[ "$current" == *"$wanted"* ]] && return 0
+    [[ "${UI_ALLOW_PICKER:-}" == 1 && "$current" == *documentsui* ]] && return 0
     # A drop-down menu is a window of its own, without the app's name: it counts when the app owns it.
     [[ "$current" != *"$wanted"* && "$(focus_package)" == "$wanted"* ]] && return 0
     [[ "$waited" -ge "${UI_WAIT_FRONT:-0}" ]] && break
@@ -207,6 +225,7 @@ case "$command" in
   session)
     state_file="${XDG_STATE_HOME:-$HOME/.local/state}/remember/ui-session-$serial"
     zen_names=(off priority on alarms) # Settings.Global.zen_mode 0..3 → `cmd notification set_dnd`
+    guard_pid=/data/local/tmp/remember-session-guard.pid # the timer that ends a forgotten session
     case "${1:-}" in
       start)
         # Only when I'm not using the phone: the home screen or the UI test app must be in front.
@@ -223,13 +242,22 @@ case "$command" in
           printf 'zen=%s\nvolume=%s\nnight=%s\n' "${zen:-0}" "$volume" "$night" > "$state_file"
         fi
         sh cmd notification set_dnd on >/dev/null
-        echo "session started: Do Not Disturb on (saved: $(tr '\n' ' ' < "$state_file"))" ;;
+        # A timer on the phone puts everything back if the session is never ended (a lost cable, a crash).
+        zen="$(sed -n 's/^zen=//p' "$state_file")"; volume="$(sed -n 's/^volume=//p' "$state_file")"; night="$(sed -n 's/^night=//p' "$state_file")"
+        restore="cmd notification set_dnd ${zen_names[${zen:-0}]:-off}"
+        [[ -n "$volume" ]] && restore="$restore; cmd media_session volume --stream 3 --set $volume"
+        [[ "$night" =~ ^(yes|no|auto)$ ]] && restore="$restore; cmd uimode night $night"
+        minutes="${UI_SESSION_MINUTES:-60}"
+        [[ "$minutes" =~ ^[0-9]+$ ]] || die "UI_SESSION_MINUTES must be a number of minutes"
+        sh "kill \$(cat $guard_pid 2>/dev/null) 2>/dev/null; nohup sh -c 'sleep $((minutes * 60)); $restore; rm -f $guard_pid' >/dev/null 2>&1 & echo \$! > $guard_pid"
+        echo "session started: Do Not Disturb on for at most $minutes minutes (saved: $(tr '\n' ' ' < "$state_file"))" ;;
       end)
         [[ -f "$state_file" ]] || die "no session was started on $serial"
         zen="$(sed -n 's/^zen=//p' "$state_file")"; volume="$(sed -n 's/^volume=//p' "$state_file")"; night="$(sed -n 's/^night=//p' "$state_file")"
         sh cmd notification set_dnd "${zen_names[${zen:-0}]:-off}" >/dev/null
         [[ -n "$volume" ]] && sh cmd media_session volume --stream 3 --set "$volume" >/dev/null
         [[ "$night" =~ ^(yes|no|auto)$ ]] && sh cmd uimode night "$night" >/dev/null
+        sh "kill \$(cat $guard_pid 2>/dev/null) 2>/dev/null; rm -f $guard_pid" || true
         rm -f "$state_file"
         echo "session ended: Do Not Disturb $(sh settings get global zen_mode | sed 's/^0$/off/'), media volume $volume, dark theme $night" ;;
       *) die "session needs start or end" ;;

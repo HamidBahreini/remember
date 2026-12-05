@@ -597,7 +597,7 @@
     <string name="backup_safety_help">برنامه پیش از هر بازگردانی، داده‌هایت را همان‌طور که بود ذخیره می‌کند. سه مورد آخر اینجا می‌مانند. با بازگرداندن یکی از آن‌ها، به پیش از همان بازگردانی برمی‌گردی.</string>
     <string name="backup_safety_details">%1$s · %2$s</string>
     <string name="backup_safety_restore">بازگردانی</string>
-    <string name="backup_uninstall_warning">حذف «یاد» همهٔ داده‌هایش را پاک می‌کند، از جمله نسخه‌های بالا. پیش از حذف برنامه یا رفتن به گوشی دیگر، در یک فایل پشتیبان بگیر.</string>
+    <string name="backup_uninstall_warning">حذف «یاد» همهٔ داده‌هایش را پاک می‌کند، از جمله پشتیبان‌هایی که خود برنامه نگه می‌دارد. پیش از حذف برنامه یا رفتن به گوشی دیگر، در یک فایل پشتیبان بگیر.</string>
     <string name="backup_work_backing_up">در حال پشتیبان‌گیری…</string>
     <string name="backup_work_checking">در حال بررسی پشتیبان…</string>
     <string name="backup_work_restoring">ذخیرهٔ داده‌های فعلی، بعد باز کردن پشتیبان…</string>
