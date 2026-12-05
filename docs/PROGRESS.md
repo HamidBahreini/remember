@@ -84,6 +84,9 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
 - [x] 2.9 Daily goal and streak: the day counts as soon as every review due today and every one of today's new cards was answered at least once. Cards in their short learning steps (minutes) don't hold it back any more, and "cards left today" counts only what the goal needs.
 - [x] 2.10 Learn ahead: checked that a learning card that is not due never comes before a waiting review or new card (it doesn't; what came back at once was "learn ahead", which showed a learning card up to 20 minutes early once nothing else was left). It is now a setting (Settings → Studying: off, 5, 10 or 20 minutes; off by default). Until the next learning card may come, the study screen shows "Next card in mm:ss", counting down, and goes on by itself. Fixed on the way: the old "come back in N minutes" timer stopped itself before the card appeared, and it could have played audio while the app was in the background; the countdown now runs only while the screen is visible.
 
+### Maintenance
+- [x] 2.11 Compose BOM 2026.11.01 → 2026.12.00 (Compose UI 1.13.0 → 1.13.1; Material 3 stays 1.5.0). All tests pass, all 200 screenshots are unchanged, lint is clean again; checked in the dev app on a phone (study, settings, statistics, note types, backup, browse). The real app gets it with its next update.
+
 ### Part 2: later, after the owner's decisions
 - [ ] 2.6 Backup to the owner's own Google Drive (SPEC §9.1: decide between the file picker and the Drive API after a test on a device).
 - [ ] 2.7 Automatic daily backups with retention (7 daily, 4 weekly, 6 monthly).
