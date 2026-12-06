@@ -37,6 +37,9 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+        // The folder in the owner's Google Drive that holds the backups (SPEC §9.1). Each app has its own, so the
+        // dev and UI test apps never touch the real app's backups (they share one Google Cloud project).
+        buildConfigField("String", "DRIVE_FOLDER", "\"Remember backups\"")
     }
 
     signingConfigs {
@@ -59,6 +62,7 @@ android {
         debug {
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
+            buildConfigField("String", "DRIVE_FOLDER", "\"Remember Dev backups\"")
         }
         // The UI test app: the dev app under a third name, for automated tests on the emulator and on my
         // phone. Its data can be created and cleared freely; my study data in the dev app is never touched.
@@ -66,6 +70,7 @@ android {
             initWith(getByName("debug"))
             applicationIdSuffix = ".uitest"
             versionNameSuffix = "-uitest"
+            buildConfigField("String", "DRIVE_FOLDER", "\"Remember UI Test backups\"")
             matchingFallbacks += "debug"
         }
         // The real app I use every day.
@@ -160,6 +165,8 @@ dependencies {
     implementation(libs.androidx.webkit)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime)
+    implementation(libs.play.services.auth)
+    implementation(libs.okhttp)
 
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)
@@ -185,5 +192,6 @@ dependencies {
     testImplementation(libs.androidx.test.espresso.core)
     testImplementation(libs.androidx.room.testing)
     testImplementation(libs.androidx.work.testing)
+    testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.kotlinx.coroutines.test)
 }

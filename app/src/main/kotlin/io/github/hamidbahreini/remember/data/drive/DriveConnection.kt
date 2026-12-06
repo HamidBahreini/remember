@@ -1,0 +1,135 @@
+package io.github.hamidbahreini.remember.data.drive
+
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.hamidbahreini.remember.settings.AppSettings
+import io.github.hamidbahreini.remember.settings.DriveAccount
+import java.io.IOException
+import java.security.MessageDigest
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** What differs between the apps (real, dev, UI test): the name of the backup folder in Drive. */
+data class DriveConfig(val folderName: String)
+
+/** Whether my backups go to Google Drive, and where. */
+sealed interface DriveState {
+    data object NotConnected : DriveState
+
+    data class Connected(val account: String, val folderName: String) : DriveState
+}
+
+/** How far "Connect Google Drive" got. */
+sealed interface DriveConnectStep {
+    data class Connected(val account: String) : DriveConnectStep
+
+    /** Google has to ask me (account, consent): the app shows [consent], then calls [DriveConnection.finishConnect]. */
+    data class AskGoogle(val consent: PendingIntent) : DriveConnectStep
+
+    data object Cancelled : DriveConnectStep
+
+    /** This copy of the app has no Google Cloud setup (an Android client, or the Drive API): [app] says what to register. */
+    data class NotSetUp(val app: AppIdentity, val detail: String) : DriveConnectStep
+
+    data object Offline : DriveConnectStep
+
+    data class Failed(val detail: String) : DriveConnectStep
+}
+
+/** What an Android client in Google Cloud needs: the package name and the SHA-1 of the signing certificate. */
+data class AppIdentity(val packageName: String, val sha1: String)
+
+/**
+ * The connection to my own Google Drive (SPEC §9.1). The app uses the network only from here, and only after I
+ * chose "Connect" and read what the app will do in Drive. What is kept on the phone is the account's email address
+ * and the folder id ([AppSettings.driveAccount]); Google Play services keeps the grant itself.
+ */
+@Singleton
+class DriveConnection @Inject constructor(
+    private val settings: AppSettings,
+    private val authorizer: DriveAuthorizer,
+    private val api: DriveApi,
+    private val config: DriveConfig,
+    private val identity: AppIdentityReader,
+) {
+    /** The name of the backup folder in Drive. */
+    val folderName: String get() = config.folderName
+
+    val state: Flow<DriveState> = settings.driveAccount.map { account ->
+        if (account == null) DriveState.NotConnected else DriveState.Connected(account.email, config.folderName)
+    }
+
+    /** Starts connecting: Google asks which account to use, and whether I allow the app to use Drive. */
+    suspend fun connect(): DriveConnectStep = after(authorizer.authorize(account = null))
+
+    /** Goes on after Google's own screen closed. */
+    suspend fun finishConnect(resultCode: Int, data: Intent?): DriveConnectStep = after(authorizer.fromConsent(resultCode, data))
+
+    /**
+     * Forgets the account on this phone and asks Google to take back the app's access. The backups already in Drive
+     * stay there. False if Google couldn't be told; the app is disconnected anyway.
+     */
+    suspend fun disconnect(): Boolean {
+        val account = settings.driveAccount.first() ?: return true
+        settings.setDriveAccount(null)
+        return withTimeoutOrNull(RevokeTimeout) { authorizer.revoke(account.email) } ?: false
+    }
+
+    private suspend fun after(authorization: DriveAuthorization): DriveConnectStep = when (authorization) {
+        is DriveAuthorization.Granted -> try {
+            connectWith(authorization.token)
+        } catch (e: DriveException) {
+            when {
+                e.apiOff -> DriveConnectStep.NotSetUp(identity.read(), e.message.orEmpty())
+                else -> {
+                    if (e.code == 401) authorizer.clearToken(authorization.token) // the next try gets a new token
+                    DriveConnectStep.Failed(e.message.orEmpty())
+                }
+            }
+        } catch (e: IOException) {
+            DriveConnectStep.Offline
+        }
+        is DriveAuthorization.NeedsConsent -> DriveConnectStep.AskGoogle(authorization.consent)
+        DriveAuthorization.Cancelled -> DriveConnectStep.Cancelled
+        is DriveAuthorization.NotSetUp -> DriveConnectStep.NotSetUp(identity.read(), authorization.detail)
+        DriveAuthorization.Offline -> DriveConnectStep.Offline
+        is DriveAuthorization.Failed -> DriveConnectStep.Failed(authorization.detail)
+    }
+
+    private suspend fun connectWith(token: String): DriveConnectStep {
+        val user = api.user(token)
+        val folder = api.findFolder(token, config.folderName) ?: api.createFolder(token, config.folderName)
+        settings.setDriveAccount(DriveAccount(user.emailAddress, folder))
+        return DriveConnectStep.Connected(user.emailAddress)
+    }
+
+    private companion object {
+        val RevokeTimeout = 20.seconds
+    }
+}
+
+/** Reads this app's package name and the SHA-1 of the certificate it is signed with. */
+class AppIdentityReader @Inject constructor(@ApplicationContext private val context: Context) {
+    fun read(): AppIdentity {
+        val signers = try {
+            context.packageManager.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong()))
+                .signingInfo?.apkContentsSigners.orEmpty()
+        } catch (e: PackageManager.NameNotFoundException) {
+            emptyArray()
+        }
+        return AppIdentity(context.packageName, signers.firstOrNull()?.toByteArray()?.let(::sha1).orEmpty())
+    }
+
+    companion object {
+        /** "55:A6:79:…", as Google Cloud shows it. */
+        fun sha1(bytes: ByteArray): String = MessageDigest.getInstance("SHA-1").digest(bytes).joinToString(":") { "%02X".format(it) }
+    }
+}

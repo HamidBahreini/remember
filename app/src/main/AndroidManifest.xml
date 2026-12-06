@@ -13,6 +13,12 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
+    <!--
+        Backups to my own Google Drive (SPEC §9.1), and nothing else: the app talks to Google only after I connect
+        Drive on the backup screen. Cards never load anything from the internet (CardWebViewClient blocks it).
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Lets the app find the phone's text-to-speech engines (needed since Android 11). -->
     <queries>
         <intent>

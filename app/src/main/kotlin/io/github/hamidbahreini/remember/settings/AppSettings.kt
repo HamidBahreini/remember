@@ -193,6 +193,28 @@ class AppSettings(private val store: DataStore<Preferences>) {
         }
     }
 
+    /**
+     * The Google account my backups go to, and the id of their folder in its Drive (SPEC §9.1); null while Drive is
+     * not connected. It belongs to this installation: a backup never carries it, and a restore keeps it.
+     */
+    val driveAccount: Flow<DriveAccount?> = store.data.map { preferences ->
+        val email = preferences[DriveAccountKey]
+        val folder = preferences[DriveFolderKey]
+        if (email.isNullOrBlank() || folder.isNullOrBlank()) null else DriveAccount(email, folder)
+    }
+
+    suspend fun setDriveAccount(account: DriveAccount?) {
+        store.edit { preferences ->
+            if (account == null) {
+                preferences.remove(DriveAccountKey)
+                preferences.remove(DriveFolderKey)
+            } else {
+                preferences[DriveAccountKey] = account.email
+                preferences[DriveFolderKey] = account.folderId
+            }
+        }
+    }
+
     /** Every setting by its name, for a backup (SPEC §9). Settings of this installation only are left out. */
     suspend fun backupValues(): Map<String, Any> =
         store.data.first().asMap().filterKeys { it.name !in InstallationOnly }.mapKeys { it.key.name }
@@ -254,9 +276,13 @@ class AppSettings(private val store: DataStore<Preferences>) {
         private val AutomaticBackupsKey = booleanPreferencesKey("automatic_backups")
         private val AutomaticBackupFailedAt = longPreferencesKey("automatic_backup_failed_at") // epoch milliseconds
         private val AutomaticBackupFailureDetail = stringPreferencesKey("automatic_backup_failure")
+        private val DriveAccountKey = stringPreferencesKey("drive_account") // the email address of the Google account
+        private val DriveFolderKey = stringPreferencesKey("drive_folder_id")
 
         /** Settings that describe this installation, not my study: a backup leaves them out, a restore keeps them. */
-        private val InstallationOnly = setOf(LastBackupAt.name, AutomaticBackupFailedAt.name, AutomaticBackupFailureDetail.name)
+        private val InstallationOnly = setOf(
+            LastBackupAt.name, AutomaticBackupFailedAt.name, AutomaticBackupFailureDetail.name, DriveAccountKey.name, DriveFolderKey.name,
+        )
 
         // One store per file: DataStore refuses to open the same file twice.
         @Volatile private var store: DataStore<Preferences>? = null
@@ -269,3 +295,6 @@ class AppSettings(private val store: DataStore<Preferences>) {
 
 /** An automatic backup that failed: when, and the technical reason (shown small, for a bug report). */
 data class AutomaticBackupFailure(val at: Instant, val detail: String)
+
+/** The Google account whose Drive holds my backups ([email]), and the Drive id of the backup folder. */
+data class DriveAccount(val email: String, val folderId: String)

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,6 +24,10 @@ fun BackupDestination(onBack: () -> Unit, viewModel: BackupViewModel = hiltViewM
     val create = rememberLauncherForActivityResult(CreateBackupFile()) { uri -> uri?.let(viewModel::backUpTo) }
     // A zip is often typed as "octet-stream" by the place it lies in (a USB stick, a cloud app).
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(viewModel::check) }
+    // Google's own screen for Drive: which account, and whether I allow the app to use it.
+    val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        viewModel.finishConnectDrive(result.resultCode, result.data)
+    }
     BackupScreen(
         state = state,
         actions = viewModel,
@@ -30,6 +35,12 @@ fun BackupDestination(onBack: () -> Unit, viewModel: BackupViewModel = hiltViewM
         onChooseFile = { open.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) },
         onBack = onBack,
     )
+    LaunchedEffect(state.driveConsent) {
+        state.driveConsent?.let { pending ->
+            viewModel.driveConsentShown()
+            consent.launch(IntentSenderRequest.Builder(pending).build())
+        }
+    }
     LaunchedEffect(state.restarting) {
         if (state.restarting) {
             delay(1_500) // long enough to read "The app restarts"

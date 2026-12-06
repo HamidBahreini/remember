@@ -5,6 +5,7 @@
     <string name="language_label">زبان برنامه</string>
 
     <string name="action_cancel">انصراف</string>
+    <string name="action_continue">ادامه</string>
     <string name="action_save">ذخیره</string>
     <string name="action_create">ساختن</string>
     <string name="action_delete">حذف</string>
@@ -600,6 +601,37 @@
     <string name="backup_daily_off">پشتیبان‌های روزانه خاموش‌اند.</string>
     <string name="backup_daily_failed">آخرین پشتیبان روزانه ناموفق بود (%1$s). برنامه بعداً دوباره امتحان می‌کند.</string>
     <string name="backup_daily_space">فضایی که می‌گیرند، با تصویرها و صداهای ضبط‌شده: %1$s</string>
+    <!-- Google Drive (SPEC §9.1). The notice comes before Google's own consent screen. -->
+    <string name="backup_section_drive">گوگل درایو</string>
+    <string name="backup_drive_help">یک نسخه از پشتیبان‌های روزانه‌ات را در گوگل درایو خودت نگه دار تا اگر گوشی گم یا خراب شد، از دست نروند. برنامه فقط فایل‌هایی را می‌بیند که خودش آنجا می‌سازد.</string>
+    <string name="backup_drive_connect">وصل کردن گوگل درایو</string>
+    <string name="backup_drive_account">حساب: %1$s</string>
+    <string name="backup_drive_folder">پوشه: %1$s</string>
+    <string name="backup_drive_disconnect">قطع اتصال</string>
+    <string name="backup_work_connecting_drive">در حال وصل شدن به گوگل درایو…</string>
+    <string name="backup_work_disconnecting_drive">در حال قطع اتصال گوگل درایو…</string>
+    <string name="drive_notice_title">وصل کردن گوگل درایو</string>
+    <string name="drive_notice_intro">«یاد» این کارها را می‌کند:</string>
+    <string name="drive_notice_folder">پوشه‌ای به نام «%1$s» در گوگل درایوت می‌سازد؛</string>
+    <string name="drive_notice_upload">پشتیبان‌هایت را در آن می‌گذارد: دسته‌ها، کارت‌ها، سابقهٔ پاسخ‌ها، تصویرها، صداهای ضبط‌شده و تنظیم‌ها (هرگز کلیدهای API)؛</string>
+    <string name="drive_notice_own_files">فقط فایل‌هایی را که خودش ساخته می‌خواند و پاک می‌کند، تا تازه‌ترین پشتیبان‌ها را نگه دارد و هر وقت خواستی یکی را بازگرداند.</string>
+    <string name="drive_notice_nothing_else">هیچ فایل دیگری را در درایوت نمی‌بیند. پشتیبان‌هایت فقط به درایو خودت می‌روند، هرگز به سازندهٔ برنامه.</string>
+    <string name="drive_notice_next">بعد گوگل می‌پرسد کدام حساب به کار برود و آیا اجازه می‌دهی.</string>
+    <string name="drive_notice_privacy">خواندن سیاست حریم خصوصی</string>
+    <string name="drive_disconnect_title">اتصال گوگل درایو قطع شود؟</string>
+    <string name="drive_disconnect_body">برنامه دیگر پشتیبانی در درایوت نمی‌گذارد و از گوگل می‌خواهد دسترسی‌اش را پس بگیرد. پشتیبان‌هایی که الان در درایوت هستند همان‌جا می‌مانند؛ می‌توانی آن‌ها را در درایو پاک کنی.</string>
+    <string name="drive_disconnect_confirm">قطع اتصال</string>
+    <string name="drive_not_set_up_title">گوگل درایو برای این برنامه تنظیم نشده</string>
+    <string name="drive_not_set_up_body">گوگل هر برنامه را از نام بسته و کلید امضایش می‌شناسد و این نسخه از «یاد» را نمی‌شناسد. نسخه‌ای که خودت ساخته‌ای پروژهٔ Google Cloud خودش را لازم دارد: Google Drive API روشن، دسترسی drive.file و یک کلاینت Android با این مشخصات:</string>
+    <string name="drive_not_set_up_package">نام بسته:</string>
+    <string name="drive_not_set_up_sha1">اثر انگشت SHA-1 گواهی امضا:</string>
+    <string name="drive_not_set_up_steps">دیدن مراحل</string>
+    <string name="drive_offline_title">به گوگل دسترسی نیست</string>
+    <string name="drive_offline_body">اتصال اینترنت را بررسی کن و دوباره امتحان کن.</string>
+    <string name="drive_failed_title">گوگل درایو وصل نشد</string>
+    <string name="drive_failed_body">مشکلی پیش آمد. بعداً دوباره امتحان کن.</string>
+    <string name="drive_not_revoked_title">اتصال قطع شد</string>
+    <string name="drive_not_revoked_body">برنامه دیگر از درایوت استفاده نمی‌کند. به گوگل دسترسی نبود تا دسترسی برنامه را پس بگیرد؛ خودت می‌توانی آن را در myaccount.google.com/connections برداری.</string>
     <string name="backup_section_restore">بازگردانی</string>
     <string name="backup_restore_help">همه‌چیزِ این برنامه را با یک پشتیبان جایگزین می‌کند: دسته‌ها، کارت‌ها، سابقهٔ مرور، تصویرها، صداهای ضبط‌شده و تنظیم‌ها. فایل اول بررسی می‌شود، و پیش از هر جایگزینی داده‌های فعلی‌ات در خود برنامه ذخیره می‌شود.</string>
     <string name="backup_restore_from_file">بازگردانی از یک فایل…</string>

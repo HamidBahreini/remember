@@ -6,6 +6,8 @@ import io.github.hamidbahreini.remember.data.backup.BackupManifest
 import io.github.hamidbahreini.remember.data.backup.BackupProblem
 import io.github.hamidbahreini.remember.data.backup.RestoreReport
 import io.github.hamidbahreini.remember.data.backup.SavedBackup
+import io.github.hamidbahreini.remember.data.drive.AppIdentity
+import io.github.hamidbahreini.remember.data.drive.DriveState
 import io.github.hamidbahreini.remember.ui.screens.backup.BackupActions
 import io.github.hamidbahreini.remember.ui.screens.backup.BackupScreen
 import io.github.hamidbahreini.remember.ui.screens.backup.BackupScreenProblem
@@ -60,6 +62,32 @@ class BackupScreenshotTest(private val variant: ScreenshotVariant) {
 
     @Test
     fun `the first start, no daily backup yet`() = screen("backup_daily_none", BackupUiState())
+
+    @Test
+    fun `Google Drive connected`() = screen(
+        "backup_drive_connected",
+        idle.copy(saved = null, drive = DriveState.Connected("learner@example.com", "Remember backups")),
+    )
+
+    @Test
+    fun `the app's notice before Google's consent screen`() = screen("backup_drive_notice", idle.copy(driveNotice = true))
+
+    @Test
+    fun `asking before Drive is disconnected`() = screen(
+        "backup_drive_disconnect",
+        idle.copy(drive = DriveState.Connected("learner@example.com", "Remember backups"), driveDisconnectAsked = true),
+    )
+
+    @Test
+    fun `a copy of the app that Google doesn't know`() = screen(
+        "backup_drive_not_set_up",
+        idle.copy(
+            problem = BackupScreenProblem.DriveNotSetUp(
+                AppIdentity("io.github.hamidbahreini.remember.dev", "12:34:56:78:9A:BC:DE:F0:12:34:56:78:9A:BC:DE:F0:12:34:56:78"),
+                "10: DEVELOPER_ERROR",
+            ),
+        ),
+    )
 
     @Test
     fun `asking before a restore`() {

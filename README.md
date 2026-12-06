@@ -101,6 +101,22 @@ Now `./gradlew assembleRelease` builds a signed `app-release.apk`. To keep the f
 
 **Back up the `~/.remember-keys` folder** (for example on a USB stick). An app signed with a different key can't be installed over the existing one, so losing the key means reinstalling the app and restoring your data from a backup. `.gitignore` excludes `*.jks`, `*.keystore` and `keystore.properties`.
 
+## Google Drive backups (your own Google Cloud project)
+
+The app talks to Google Drive with the `drive.file` scope: it sees only the files it created itself. Google recognizes the app by its **package name and signing key**; no client ID or secret is in the code. So the APKs shared by the project's owner use the owner's Google Cloud project, and an app you build and sign yourself needs a project of your own. Without one, the app says that Drive is not set up for this build and everything else works as usual. Setting it up takes about 15 minutes:
+
+1. In the [Google Cloud console](https://console.cloud.google.com), create a project.
+2. **APIs & Services → Library**: enable the **Google Drive API**.
+3. **Google Auth Platform → Branding**: an app name and a support email. **Audience**: *External* (or *Internal* in a Google Workspace organization).
+   - To use it only yourself, leave it in *Testing* and add your Google account as a test user. Google then asks you to allow access again every 7 days.
+   - To publish it (*In production*), Branding also needs a home page, a privacy policy and terms of service on a domain you control. With only `drive.file` (a non-sensitive scope), no verification is needed.
+4. **Data Access**: add the scope `https://www.googleapis.com/auth/drive.file`.
+5. **Clients → Create client → Android**, once for each app you install:
+   - `io.github.hamidbahreini.remember` with the SHA-1 of your release key: `keytool -list -v -keystore ~/.remember-keys/remember-release.jks -alias remember`
+   - `io.github.hamidbahreini.remember.dev` with the SHA-1 of the debug key on your computer: `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android`
+
+The UI test app (`.uitest`) has no client on purpose; it is used to test the "not set up" message. A change in Google Cloud can take a few minutes to reach the phone.
+
 ## API keys (planned, Phase 3)
 
 AI features use your own keys: a Claude key from the [Claude Console](https://console.anthropic.com) and/or a Gemini key from [Google AI Studio](https://aistudio.google.com). In the app, open **Settings → AI**, paste a key and tap "Test connection". The key is stored encrypted on the phone. Each provider gets a monthly budget, and the app shows usage and estimated cost. **Never put a key in the code, in a file of this repository, or in an issue.**

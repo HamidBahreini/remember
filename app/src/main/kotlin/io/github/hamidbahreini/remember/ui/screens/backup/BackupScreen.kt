@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -32,24 +33,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import io.github.hamidbahreini.remember.R
 import io.github.hamidbahreini.remember.data.backup.BackupCounts
 import io.github.hamidbahreini.remember.data.backup.BackupProblem
 import io.github.hamidbahreini.remember.data.backup.RestoreReport
 import io.github.hamidbahreini.remember.data.backup.SavedBackup
+import io.github.hamidbahreini.remember.data.drive.DriveState
 import io.github.hamidbahreini.remember.ui.components.embedded
 import io.github.hamidbahreini.remember.ui.components.localizedNumber
 import io.github.hamidbahreini.remember.ui.components.momentText
 import java.time.Instant
 
 /**
- * Backup and restore (SPEC §9): "Back up now" to a file I choose, the daily backups in the app, "Restore from a
- * file", and the safety backups the app made before earlier restores. Every restore is checked and confirmed first, and the app restarts to finish it.
+ * Backup and restore (SPEC §9): "Back up now" to a file I choose, the daily backups in the app, the connection to my
+ * own Google Drive (§9.1), "Restore from a file", and the safety backups the app made before earlier restores. Every
+ * restore is checked and confirmed first, and the app restarts to finish it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,6 +90,8 @@ fun BackupScreen(
                             state.restarting -> R.string.backup_work_restarting
                             work == BackupWork.BackingUp -> R.string.backup_work_backing_up
                             work == BackupWork.Checking -> R.string.backup_work_checking
+                            work == BackupWork.ConnectingDrive -> R.string.backup_work_connecting_drive
+                            work == BackupWork.DisconnectingDrive -> R.string.backup_work_disconnecting_drive
                             else -> R.string.backup_work_restoring
                         },
                     ),
@@ -106,6 +114,8 @@ fun BackupScreen(
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             DailySection(state, enabled = idle, onSwitch = actions::setDailyBackups, onRestore = actions::checkSaved)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            DriveSection(state.drive, enabled = idle, onConnect = actions::connectDrive, onDisconnect = actions::disconnectDrive)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Section(R.string.backup_section_restore) {
                 Help(stringResource(R.string.backup_restore_help))
@@ -134,7 +144,13 @@ fun BackupScreen(
 
     state.candidate?.let { candidate -> ConfirmRestoreDialog(candidate, onRestore = actions::confirmRestore, onCancel = actions::cancelRestore) }
     state.problem?.let { problem -> ProblemDialog(problem, onClose = actions::problemShown) }
+    if (state.driveNotice) DriveNoticeDialog(state.driveFolder, onContinue = actions::continueConnectDrive, onCancel = actions::cancelConnectDrive)
+    if (state.driveDisconnectAsked) DisconnectDriveDialog(onDisconnect = actions::confirmDisconnectDrive, onCancel = actions::cancelDisconnectDrive)
 }
+
+/** Where the privacy policy is, and the steps for a copy of the app that is not registered with Google (README). */
+private const val PrivacyPolicyUrl = "https://hamidbahreini.github.io/remember/privacy.html"
+private const val DriveSetupUrl = "https://github.com/HamidBahreini/remember#google-drive-backups-your-own-google-cloud-project"
 
 @Composable
 private fun Section(title: Int, content: @Composable () -> Unit) {
@@ -194,6 +210,115 @@ private fun DailySection(state: BackupUiState, enabled: Boolean, onSwitch: (Bool
     }
 }
 
+/** Google Drive (SPEC §9.1): "Connect", or the account and folder the backups go to, and "Disconnect". */
+@Composable
+private fun DriveSection(drive: DriveState, enabled: Boolean, onConnect: () -> Unit, onDisconnect: () -> Unit) {
+    Section(R.string.backup_section_drive) {
+        Help(stringResource(R.string.backup_drive_help))
+        when (drive) {
+            DriveState.NotConnected -> OutlinedButton(onClick = onConnect, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.backup_drive_connect))
+            }
+            is DriveState.Connected -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.backup_drive_account, embedded(drive.account)), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        text = stringResource(R.string.backup_drive_folder, embedded(drive.folderName)),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TextButton(onClick = onDisconnect, enabled = enabled) { Text(stringResource(R.string.backup_drive_disconnect)) }
+            }
+        }
+    }
+}
+
+/**
+ * The app's own words before Google's consent screen (Google API Services User Data Policy): what it will do in
+ * Drive, what it won't, and a link to the privacy policy.
+ */
+@Composable
+private fun DriveNoticeDialog(folder: String, onContinue: () -> Unit, onCancel: () -> Unit) {
+    val links = LocalUriHandler.current
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(R.string.drive_notice_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.drive_notice_intro))
+                Bullet(stringResource(R.string.drive_notice_folder, embedded(folder)))
+                Bullet(stringResource(R.string.drive_notice_upload))
+                Bullet(stringResource(R.string.drive_notice_own_files))
+                Text(stringResource(R.string.drive_notice_nothing_else), fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.drive_notice_next))
+                TextButton(onClick = { runCatching { links.openUri(PrivacyPolicyUrl) } }) { Text(stringResource(R.string.drive_notice_privacy)) }
+            }
+        },
+        confirmButton = { TextButton(onClick = onContinue) { Text(stringResource(R.string.action_continue)) } },
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+@Composable
+private fun Bullet(text: String) {
+    Row {
+        Text("•", modifier = Modifier.padding(end = 8.dp))
+        Text(text)
+    }
+}
+
+@Composable
+private fun DisconnectDriveDialog(onDisconnect: () -> Unit, onCancel: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(R.string.drive_disconnect_title)) },
+        text = { Text(stringResource(R.string.drive_disconnect_body)) },
+        confirmButton = { TextButton(onClick = onDisconnect) { Text(stringResource(R.string.drive_disconnect_confirm)) } },
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+/** Google doesn't know this copy of the app: what an Android client in Google Cloud needs, and a link to the steps. */
+@Composable
+private fun DriveNotSetUpDialog(problem: BackupScreenProblem.DriveNotSetUp, onClose: () -> Unit) {
+    val links = LocalUriHandler.current
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.drive_not_set_up_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.drive_not_set_up_body))
+                SelectionContainer {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(stringResource(R.string.drive_not_set_up_package), style = MaterialTheme.typography.labelLarge)
+                        SetupValue(problem.app.packageName)
+                        if (problem.app.sha1.isNotEmpty()) {
+                            Text(stringResource(R.string.drive_not_set_up_sha1), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
+                            SetupValue(problem.app.sha1)
+                        }
+                    }
+                }
+                TextButton(onClick = { runCatching { links.openUri(DriveSetupUrl) } }) { Text(stringResource(R.string.drive_not_set_up_steps)) }
+                if (problem.detail.isNotBlank()) {
+                    Text(stringResource(R.string.db_problem_detail, embedded(problem.detail)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.action_ok)) } },
+    )
+}
+
+/** A value to type into Google Cloud exactly as shown: left to right in both languages, every character distinct. */
+@Composable
+private fun SetupValue(value: String) {
+    Text(
+        text = value,
+        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, textDirection = TextDirection.Ltr),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
 /** A backup the app keeps: when it was made, what it holds and its size, and "Restore". */
 @Composable
 private fun SavedBackupRow(saved: SavedBackup, enabled: Boolean, onRestore: () -> Unit) {
@@ -234,8 +359,13 @@ private fun ConfirmRestoreDialog(candidate: RestoreCandidate, onRestore: () -> U
 
 @Composable
 private fun ProblemDialog(problem: BackupScreenProblem, onClose: () -> Unit) {
+    if (problem is BackupScreenProblem.DriveNotSetUp) return DriveNotSetUpDialog(problem, onClose)
     val context = LocalContext.current
     val (title, text) = when (problem) {
+        is BackupScreenProblem.DriveNotSetUp -> error("shown above")
+        BackupScreenProblem.DriveOffline -> R.string.drive_offline_title to stringResource(R.string.drive_offline_body)
+        is BackupScreenProblem.DriveFailed -> R.string.drive_failed_title to stringResource(R.string.drive_failed_body)
+        BackupScreenProblem.DriveNotRevoked -> R.string.drive_not_revoked_title to stringResource(R.string.drive_not_revoked_body)
         is BackupScreenProblem.BackupFailed -> R.string.backup_failed_title to stringResource(R.string.backup_failed_body)
         is BackupScreenProblem.NotEnoughSpace -> R.string.backup_cant_restore_title to stringResource(
             R.string.backup_problem_space,
@@ -257,6 +387,7 @@ private fun ProblemDialog(problem: BackupScreenProblem, onClose: () -> Unit) {
     val detail = when (problem) {
         is BackupScreenProblem.BackupFailed -> problem.detail
         is BackupScreenProblem.RestoreFailed -> problem.detail
+        is BackupScreenProblem.DriveFailed -> problem.detail
         else -> ""
     }
     AlertDialog(

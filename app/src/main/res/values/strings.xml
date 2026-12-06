@@ -8,6 +8,7 @@
     <string name="language_label">App language</string>
 
     <string name="action_cancel">Cancel</string>
+    <string name="action_continue">Continue</string>
     <string name="action_save">Save</string>
     <string name="action_create">Create</string>
     <string name="action_delete">Delete</string>
@@ -609,6 +610,37 @@
     <string name="backup_daily_off">Daily backups are off.</string>
     <string name="backup_daily_failed">The last daily backup failed (%1$s). The app tries again later.</string>
     <string name="backup_daily_space">Space they use, pictures and recordings included: %1$s</string>
+    <!-- Google Drive (SPEC §9.1). The notice comes before Google's own consent screen. -->
+    <string name="backup_section_drive">Google Drive</string>
+    <string name="backup_drive_help">Keep a copy of your daily backups in your own Google Drive, so they survive a lost or broken phone. The app can see only the files it makes there.</string>
+    <string name="backup_drive_connect">Connect Google Drive</string>
+    <string name="backup_drive_account">Account: %1$s</string>
+    <string name="backup_drive_folder">Folder: %1$s</string>
+    <string name="backup_drive_disconnect">Disconnect</string>
+    <string name="backup_work_connecting_drive">Connecting to Google Drive…</string>
+    <string name="backup_work_disconnecting_drive">Disconnecting Google Drive…</string>
+    <string name="drive_notice_title">Connect Google Drive</string>
+    <string name="drive_notice_intro">Remember will:</string>
+    <string name="drive_notice_folder">make a folder named “%1$s” in your Google Drive;</string>
+    <string name="drive_notice_upload">put your backups in it: your decks, cards, answer history, pictures, recordings and settings (never API keys);</string>
+    <string name="drive_notice_own_files">read and delete only the files it made, to keep the newest backups and to restore one when you ask.</string>
+    <string name="drive_notice_nothing_else">It can\'t see any other file in your Drive. Your backups go only to your own Drive, never to the developer.</string>
+    <string name="drive_notice_next">Next, Google asks which account to use and whether you allow this.</string>
+    <string name="drive_notice_privacy">Read the privacy policy</string>
+    <string name="drive_disconnect_title">Disconnect Google Drive?</string>
+    <string name="drive_disconnect_body">The app stops putting backups in your Drive and asks Google to take back its access. The backups already in your Drive stay there; you can delete them in Drive.</string>
+    <string name="drive_disconnect_confirm">Disconnect</string>
+    <string name="drive_not_set_up_title">Google Drive is not set up for this app</string>
+    <string name="drive_not_set_up_body">Google recognizes an app by its package name and signing key, and it doesn\'t know this copy of Remember. A copy you built yourself needs a Google Cloud project of its own: the Google Drive API turned on, the drive.file scope, and an Android client with these values:</string>
+    <string name="drive_not_set_up_package">Package name:</string>
+    <string name="drive_not_set_up_sha1">SHA-1 of the signing certificate:</string>
+    <string name="drive_not_set_up_steps">Show the steps</string>
+    <string name="drive_offline_title">Google can\'t be reached</string>
+    <string name="drive_offline_body">Check the internet connection and try again.</string>
+    <string name="drive_failed_title">Google Drive was not connected</string>
+    <string name="drive_failed_body">Something went wrong. Try again later.</string>
+    <string name="drive_not_revoked_title">Disconnected</string>
+    <string name="drive_not_revoked_body">The app no longer uses your Drive. Google couldn\'t be reached to take back the app\'s access; you can remove it yourself at myaccount.google.com/connections.</string>
     <string name="backup_section_restore">Restore</string>
     <string name="backup_restore_help">Replaces everything in this app with a backup: decks, cards, review history, pictures, recordings and settings. The file is checked first, and your current data is saved in the app before anything is replaced.</string>
     <string name="backup_restore_from_file">Restore from a file…</string>
