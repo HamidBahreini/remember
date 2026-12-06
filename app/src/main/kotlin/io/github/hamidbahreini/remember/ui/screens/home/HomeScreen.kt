@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DateRange
@@ -32,8 +34,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.hamidbahreini.remember.R
+import io.github.hamidbahreini.remember.data.backup.BackupAlert
 import io.github.hamidbahreini.remember.data.repositories.GoalStatus
 import io.github.hamidbahreini.remember.ui.screens.stats.goalText
 import io.github.hamidbahreini.remember.ui.screens.stats.streakText
@@ -58,6 +63,8 @@ import io.github.hamidbahreini.remember.ui.components.Dates
 import io.github.hamidbahreini.remember.ui.components.currentLocale
 import io.github.hamidbahreini.remember.ui.components.inOwnDirection
 import io.github.hamidbahreini.remember.ui.components.localizedNumber
+import io.github.hamidbahreini.remember.ui.components.momentText
+import java.time.Instant
 
 /** The width of one number column (new, learning, review) in the deck list. */
 private val CountColumnWidth = 52.dp
@@ -87,6 +94,8 @@ fun HomeScreen(
     /** All notes (null), or the notes of one deck. */
     onBrowse: (DeckRow?) -> Unit,
     modifier: Modifier = Modifier,
+    /** The button of a backup alert: "Reconnect" (true) or "Open backups" (false). */
+    onBackupAlert: (reconnect: Boolean) -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
@@ -112,11 +121,15 @@ fun HomeScreen(
         },
     ) { innerPadding ->
         val decks = state.decks ?: return@Scaffold // still loading: an empty screen for a moment
+        val listState = rememberLazyListState()
+        KeepAlertInSight(state.backupAlert != null, listState)
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize().padding(innerPadding),
             // Room below the last deck, so the "New deck" button never covers it.
             contentPadding = PaddingValues(bottom = 96.dp),
         ) {
+            state.backupAlert?.let { alert -> item(key = "backup-alert") { BackupAlertCard(alert, onBackupAlert) } }
             item(key = "exam") { ExamCard(state.exam, onExamDate) }
             state.goal?.let { goal -> item(key = "goal") { GoalLine(goal, onOpenStats) } }
             item(key = "header") { DeckListHeader() }
@@ -133,6 +146,68 @@ fun HomeScreen(
             items(decks, key = { it.id }) { deck ->
                 DeckLine(deck, onOpenDeck, onAddSubDeck, onAddNote, onBrowse, onRename, onOptions, onDelete)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
+        }
+    }
+}
+
+/**
+ * A list keeps its first visible item in place when an item comes above it, so a backup alert that comes while Home
+ * is open would land above the screen, unseen. That is the usual case: opening the app lets an upload that waited
+ * (Battery Saver, no network) run at once, and it finds the problem a second later (seen on the phone). A list at its
+ * top stays at its top, so the alert is seen; a list I scrolled down stays where it is.
+ */
+@Composable
+private fun KeepAlertInSight(alertShown: Boolean, listState: LazyListState) {
+    val shownBefore = remember { BooleanArray(1) } // not state: only this effect reads it
+    SideEffect {
+        // Runs before the list is measured with the new item, so the list's position is still the one I see.
+        if (alertShown && !shownBefore[0] && listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
+            listState.requestScrollToItem(0)
+        }
+        shownBefore[0] = alertShown
+    }
+}
+
+/**
+ * A backup problem (SPEC §9.1): shown only when I must act (Drive access removed, Drive full) or when it lasted more
+ * than 2 days, with the one thing to do.
+ */
+@Composable
+private fun BackupAlertCard(alert: BackupAlert, onAction: (reconnect: Boolean) -> Unit) {
+    val title: String
+    val body: String
+    when (alert) {
+        BackupAlert.DriveReconnect -> {
+            title = stringResource(R.string.home_backup_reconnect_title)
+            body = stringResource(R.string.home_backup_reconnect_body)
+        }
+        BackupAlert.DriveFull -> {
+            title = stringResource(R.string.home_backup_full_title)
+            body = stringResource(R.string.home_backup_full_body)
+        }
+        is BackupAlert.DriveStale -> if (alert.lastUploadAt != null) {
+            title = pluralStringResource(R.plurals.home_backup_stale_title, alert.days.toInt(), alert.days.toInt())
+            body = stringResource(R.string.home_backup_stale_body, momentText(alert.lastUploadAt))
+        } else {
+            title = stringResource(R.string.home_backup_never_title)
+            body = stringResource(R.string.home_backup_never_body, momentText(alert.connectedAt ?: Instant.EPOCH))
+        }
+        is BackupAlert.DailyFailing -> {
+            title = stringResource(R.string.home_backup_daily_title)
+            body = alert.lastSuccessAt?.let { stringResource(R.string.home_backup_daily_body, momentText(it)) } ?: stringResource(R.string.home_backup_daily_never_body)
+        }
+    }
+    val reconnect = alert == BackupAlert.DriveReconnect
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 16.dp, end = 16.dp),
+    ) {
+        Column(modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onErrorContainer)
+            Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer)
+            TextButton(onClick = { onAction(reconnect) }, modifier = Modifier.align(Alignment.End)) {
+                Text(stringResource(if (reconnect) R.string.backup_drive_reconnect else R.string.home_backup_open))
             }
         }
     }

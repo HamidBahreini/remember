@@ -16,7 +16,10 @@ import io.github.hamidbahreini.remember.ui.screens.home.ExamDateDialog
 import io.github.hamidbahreini.remember.ui.screens.home.HomeScreen
 import io.github.hamidbahreini.remember.ui.screens.home.HomeUiState
 import io.github.hamidbahreini.remember.ui.screens.home.RenameDeckDialog
+import io.github.hamidbahreini.remember.data.backup.BackupAlert
+import java.time.Instant
 import java.time.LocalDate
+import java.util.TimeZone
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
@@ -44,6 +47,9 @@ object HomeSamples {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7)
 class HomeScreenScreenshotTest(private val variant: ScreenshotVariant) {
+    init {
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC")) // times are shown in the phone's time zone
+    }
 
     private fun home(name: String, state: HomeUiState) = captureScreen(name, variant) {
         HomeScreen(
@@ -62,6 +68,21 @@ class HomeScreenScreenshotTest(private val variant: ScreenshotVariant) {
         HomeUiState(
             decks = HomeSamples.decks, presets = HomeSamples.presets, exam = ExamCountdown.until(examDay, today),
             goal = GoalStatus(DailyGoal(), met = false, cardsLeft = 23, answersToday = 56, millisToday = 480_000, streak = 12),
+        ),
+    )
+
+    @Test
+    fun `Google's access to Drive was removed`() = home(
+        "home_backup_reconnect",
+        HomeUiState(decks = HomeSamples.decks.take(3), presets = HomeSamples.presets, backupAlert = BackupAlert.DriveReconnect),
+    )
+
+    @Test
+    fun `no upload to Drive for days`() = home(
+        "home_backup_stale",
+        HomeUiState(
+            decks = HomeSamples.decks.take(3), presets = HomeSamples.presets, exam = ExamCountdown.until(examDay, today),
+            backupAlert = BackupAlert.DriveStale(3, Instant.parse("2026-11-25T03:14:00Z"), Instant.parse("2026-11-01T10:00:00Z")),
         ),
     )
 

@@ -47,6 +47,8 @@ import io.github.hamidbahreini.remember.data.backup.BackupProblem
 import io.github.hamidbahreini.remember.data.backup.RestoreReport
 import io.github.hamidbahreini.remember.data.backup.SavedBackup
 import io.github.hamidbahreini.remember.data.drive.DriveState
+import io.github.hamidbahreini.remember.settings.DriveProblem
+import io.github.hamidbahreini.remember.settings.DriveProblemKind
 import io.github.hamidbahreini.remember.ui.components.embedded
 import io.github.hamidbahreini.remember.ui.components.localizedNumber
 import io.github.hamidbahreini.remember.ui.components.momentText
@@ -92,6 +94,7 @@ fun BackupScreen(
                             work == BackupWork.Checking -> R.string.backup_work_checking
                             work == BackupWork.ConnectingDrive -> R.string.backup_work_connecting_drive
                             work == BackupWork.DisconnectingDrive -> R.string.backup_work_disconnecting_drive
+                            work == BackupWork.BackingUpToDrive -> R.string.backup_work_backing_up_for_drive
                             else -> R.string.backup_work_restoring
                         },
                     ),
@@ -115,7 +118,7 @@ fun BackupScreen(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             DailySection(state, enabled = idle, onSwitch = actions::setDailyBackups, onRestore = actions::checkSaved)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            DriveSection(state.drive, enabled = idle, onConnect = actions::connectDrive, onDisconnect = actions::disconnectDrive)
+            DriveSection(state, enabled = idle, actions = actions)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Section(R.string.backup_section_restore) {
                 Help(stringResource(R.string.backup_restore_help))
@@ -210,25 +213,84 @@ private fun DailySection(state: BackupUiState, enabled: Boolean, onSwitch: (Bool
     }
 }
 
-/** Google Drive (SPEC §9.1): "Connect", or the account and folder the backups go to, and "Disconnect". */
+/**
+ * Google Drive (SPEC §9.1): "Connect"; or the account and folder the backups go to, how the uploads go (the last one
+ * that succeeded, what the upload waits for, a problem I must act on), "Back up to Drive now" and
+ * "Disconnect".
+ */
 @Composable
-private fun DriveSection(drive: DriveState, enabled: Boolean, onConnect: () -> Unit, onDisconnect: () -> Unit) {
+private fun DriveSection(state: BackupUiState, enabled: Boolean, actions: BackupActions) {
     Section(R.string.backup_section_drive) {
         Help(stringResource(R.string.backup_drive_help))
-        when (drive) {
-            DriveState.NotConnected -> OutlinedButton(onClick = onConnect, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
+        val drive = state.drive
+        if (drive !is DriveState.Connected) {
+            OutlinedButton(onClick = actions::connectDrive, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.backup_drive_connect))
             }
-            is DriveState.Connected -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.backup_drive_account, embedded(drive.account)), style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        text = stringResource(R.string.backup_drive_folder, embedded(drive.folderName)),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            return@Section
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.backup_drive_account, embedded(drive.account)), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    text = stringResource(R.string.backup_drive_folder, embedded(drive.folderName)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TextButton(onClick = actions::disconnectDrive, enabled = enabled) { Text(stringResource(R.string.backup_drive_disconnect)) }
+        }
+        val status = state.driveStatus
+        Text(
+            text = status.lastUploadAt?.let { stringResource(R.string.backup_drive_last_upload, momentText(it)) } ?: stringResource(R.string.backup_drive_no_upload),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        val activity = when (state.driveActivity) {
+            DriveActivity.Idle -> null
+            DriveActivity.Uploading -> R.string.backup_drive_uploading
+            DriveActivity.WaitingRoaming -> R.string.backup_drive_waiting_roaming
+            DriveActivity.WaitingForNetwork -> R.string.backup_drive_waiting_network
+            DriveActivity.Starting -> R.string.backup_drive_starting
+            DriveActivity.WaitingToRetry -> R.string.backup_drive_waiting_retry
+        }
+        activity?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) }
+        status.problem?.let { problem -> DriveProblemCard(problem, enabled, onReconnect = actions::reconnectDrive) }
+        status.folderRenewedAt?.let { at ->
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer), modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(start = 12.dp, top = 12.dp, end = 12.dp)) {
+                    Text(stringResource(R.string.backup_drive_folder_renewed, momentText(at)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                    TextButton(onClick = actions::driveFolderNoticeRead, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.action_ok)) }
                 }
-                TextButton(onClick = onDisconnect, enabled = enabled) { Text(stringResource(R.string.backup_drive_disconnect)) }
+            }
+        }
+        if (!state.dailyEnabled) Help(stringResource(R.string.backup_drive_daily_off))
+        OutlinedButton(
+            onClick = actions::backUpToDriveNow,
+            enabled = enabled && state.driveActivity != DriveActivity.Uploading,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(stringResource(R.string.backup_drive_now)) }
+    }
+}
+
+/** A problem with the uploads that I must know about: what happened, and what I can do. */
+@Composable
+private fun DriveProblemCard(problem: DriveProblem, enabled: Boolean, onReconnect: () -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer), modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            val text = when (problem.kind) {
+                DriveProblemKind.Reconnect -> stringResource(R.string.backup_drive_problem_reconnect)
+                DriveProblemKind.DriveFull -> stringResource(R.string.backup_drive_problem_full)
+                DriveProblemKind.NotSetUp -> stringResource(R.string.backup_drive_problem_not_set_up)
+                DriveProblemKind.Failed -> stringResource(R.string.backup_drive_problem_failed, momentText(problem.at))
+            }
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer)
+            if (problem.kind == DriveProblemKind.Failed || problem.kind == DriveProblemKind.NotSetUp) {
+                if (problem.detail.isNotBlank()) {
+                    Text(stringResource(R.string.db_problem_detail, embedded(problem.detail)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer)
+                }
+            }
+            if (problem.kind == DriveProblemKind.Reconnect) {
+                Button(onClick = onReconnect, enabled = enabled, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.backup_drive_reconnect)) }
             }
         }
     }

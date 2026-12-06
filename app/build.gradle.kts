@@ -188,6 +188,7 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.androidx.compose.ui.test)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.espresso.core)
     testImplementation(libs.androidx.room.testing)

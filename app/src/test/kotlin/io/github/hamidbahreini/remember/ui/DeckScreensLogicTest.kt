@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
 import io.github.hamidbahreini.remember.data.TestClock
 import io.github.hamidbahreini.remember.data.TestNow
+import io.github.hamidbahreini.remember.data.backup.BackupAlerts
 import io.github.hamidbahreini.remember.data.db.RememberDatabase
 import io.github.hamidbahreini.remember.data.entities.DeckEntity
 import io.github.hamidbahreini.remember.data.entities.DeckLanguage
@@ -60,7 +61,7 @@ class DeckScreensLogicTest {
         settings = AppSettings(PreferenceDataStoreFactory.create { settingsFile })
         val calendars = StudyCalendarProvider { StudyCalendar(ZoneOffset.UTC, dayStartHour = 4) }
         val study = StudyRepository(db, TestClock, calendars)
-        home = models.track(HomeViewModel(decks, study, settings, StatsRepository(db, study, settings, calendars, TestClock), TestClock))
+        home = models.track(HomeViewModel(decks, study, settings, StatsRepository(db, study, settings, calendars, TestClock), TestClock, BackupAlerts(settings)))
     }
 
     private val models = TestViewModels()

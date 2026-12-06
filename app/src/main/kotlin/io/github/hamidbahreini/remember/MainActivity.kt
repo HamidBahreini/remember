@@ -14,6 +14,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import io.github.hamidbahreini.remember.data.backup.RestoreFinisher
 import io.github.hamidbahreini.remember.data.backup.AutomaticBackups
+import io.github.hamidbahreini.remember.data.drive.DriveConnection
 import io.github.hamidbahreini.remember.data.db.DatabaseGate
 import io.github.hamidbahreini.remember.ui.screens.backup.RestoreReportDialog
 import io.github.hamidbahreini.remember.data.db.DatabaseStartup
@@ -59,6 +60,9 @@ class MainActivity : ComponentActivity() {
     lateinit var automaticBackups: dagger.Lazy<AutomaticBackups>
 
     @Inject
+    lateinit var driveConnection: dagger.Lazy<DriveConnection>
+
+    @Inject
     lateinit var mediaFiles: MediaFiles
 
     @Inject
@@ -97,7 +101,11 @@ class MainActivity : ComponentActivity() {
                     if (prepared == DatabaseStartup.Ready) {
                         restoreFinisher.get().finishIfNeeded()
                         // The daily backup job, as the settings say (a restore may just have brought them).
-                        withContext(Dispatchers.IO) { automaticBackups.get().ensureScheduled() }
+                        withContext(Dispatchers.IO) {
+                            automaticBackups.get().ensureScheduled()
+                            // A daily backup whose upload to Drive was lost (never finished, the job gone) goes now.
+                            driveConnection.get().uploadIfBehind()
+                        }
                     }
                     // Settings say when "today" starts, so they are read before any screen counts cards.
                     studyCalendar.awaitLoaded()

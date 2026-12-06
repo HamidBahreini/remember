@@ -12,6 +12,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import io.github.hamidbahreini.remember.data.drive.DriveConnection
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -25,13 +26,17 @@ class DailyBackupWorker(context: Context, parameters: WorkerParameters) : Corout
     @InstallIn(SingletonComponent::class)
     interface Dependencies {
         fun automaticBackups(): AutomaticBackups
+
+        fun driveConnection(): DriveConnection
     }
 
     override suspend fun doWork(): Result {
-        val backups = EntryPointAccessors.fromApplication(applicationContext, Dependencies::class.java).automaticBackups()
-        return when (backups.runIfDue()) {
+        val dependencies = EntryPointAccessors.fromApplication(applicationContext, Dependencies::class.java)
+        return when (dependencies.automaticBackups().runIfDue()) {
             // Tried again a little later, twice; then the next day. The screens show the failure meanwhile.
             is DailyBackupResult.Failed -> if (runAttemptCount < MaxRetries) Result.retry() else Result.success()
+            // A new backup goes to Drive too, when it is connected (SPEC §9.1).
+            is DailyBackupResult.Made -> Result.success().also { dependencies.driveConnection().afterDailyBackup() }
             else -> Result.success()
         }
     }

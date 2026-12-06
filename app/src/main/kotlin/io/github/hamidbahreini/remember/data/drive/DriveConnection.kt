@@ -5,10 +5,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.hamidbahreini.remember.data.backup.AutomaticBackups
 import io.github.hamidbahreini.remember.settings.AppSettings
 import io.github.hamidbahreini.remember.settings.DriveAccount
+import io.github.hamidbahreini.remember.settings.DriveProblemKind
+import io.github.hamidbahreini.remember.settings.DriveStatus
 import java.io.IOException
 import java.security.MessageDigest
+import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.seconds
@@ -17,8 +21,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** What differs between the apps (real, dev, UI test): the name of the backup folder in Drive. */
-data class DriveConfig(val folderName: String)
+/**
+ * What differs between the apps (real, dev, UI test): the name of the backup folder in Drive; and the phone's name
+ * ([deviceName], e.g. "samsung SM-S926B"), written into each backup's record so a list of backups can say which phone
+ * made it.
+ */
+data class DriveConfig(val folderName: String, val deviceName: String = "")
 
 /** Whether my backups go to Google Drive, and where. */
 sealed interface DriveState {
@@ -59,6 +67,9 @@ class DriveConnection @Inject constructor(
     private val api: DriveApi,
     private val config: DriveConfig,
     private val identity: AppIdentityReader,
+    private val uploads: DriveUploadSchedule,
+    private val automatic: AutomaticBackups,
+    private val clock: Clock,
 ) {
     /** The name of the backup folder in Drive. */
     val folderName: String get() = config.folderName
@@ -67,8 +78,47 @@ class DriveConnection @Inject constructor(
         if (account == null) DriveState.NotConnected else DriveState.Connected(account.email, config.folderName)
     }
 
+    /** How the uploads go: the last one that succeeded, problems, a new folder. */
+    val status: Flow<DriveStatus> = settings.driveStatus
+
+    /** Where the upload stands in the background. */
+    val work: Flow<DriveUploadWork> = uploads.work
+
     /** Starts connecting: Google asks which account to use, and whether I allow the app to use Drive. */
     suspend fun connect(): DriveConnectStep = after(authorizer.authorize(account = null))
+
+    /**
+     * Connects again with the same account, after Google stopped letting the app use my Drive (access removed):
+     * Google asks me to allow it again. Without an account it is a [connect].
+     */
+    suspend fun reconnect(): DriveConnectStep {
+        val account = settings.driveAccount.first() ?: return connect()
+        return after(authorizer.authorize(account = account.email))
+    }
+
+    /** Uploads the newest daily backup as soon as the network allows ("Back up to Drive now"). */
+    suspend fun uploadNow() {
+        if (settings.driveAccount.first() != null) uploads.request(now = true)
+    }
+
+    /** After every daily backup: its upload, unless one is waiting or running already. */
+    suspend fun afterDailyBackup() {
+        if (settings.driveAccount.first() != null) uploads.request(now = false)
+    }
+
+    /** At every start of the app: an upload if the newest daily backup has not reached Drive (the job may have been lost). */
+    suspend fun uploadIfBehind() {
+        if (settings.driveAccount.first() == null) return
+        settings.ensureDriveConnectedAt(clock.instant())
+        val status = settings.driveStatus.first()
+        if (status.problem?.kind in WaitForMe) return
+        val newest = automatic.list().firstOrNull()?.madeAt ?: return
+        val uploaded = status.lastUploadAt
+        if (uploaded == null || uploaded.isBefore(newest)) uploads.request(now = false)
+    }
+
+    /** I have read that the app made a new backup folder. */
+    suspend fun folderNoticeRead() = settings.setDriveFolderRenewed(null)
 
     /** Goes on after Google's own screen closed. */
     suspend fun finishConnect(resultCode: Int, data: Intent?): DriveConnectStep = after(authorizer.fromConsent(resultCode, data))
@@ -79,6 +129,7 @@ class DriveConnection @Inject constructor(
      */
     suspend fun disconnect(): Boolean {
         val account = settings.driveAccount.first() ?: return true
+        uploads.cancel()
         settings.setDriveAccount(null)
         return withTimeoutOrNull(RevokeTimeout) { authorizer.revoke(account.email) } ?: false
     }
@@ -107,12 +158,20 @@ class DriveConnection @Inject constructor(
     private suspend fun connectWith(token: String): DriveConnectStep {
         val user = api.user(token)
         val folder = api.findFolder(token, config.folderName) ?: api.createFolder(token, config.folderName)
+        // Another account starts afresh; the same account, connected again, keeps the time of its last upload.
+        val previous = settings.driveAccount.first()
+        if (previous != null && previous.email != user.emailAddress) settings.setDriveAccount(null)
         settings.setDriveAccount(DriveAccount(user.emailAddress, folder))
+        settings.setDriveConnected(clock.instant())
+        uploads.request(now = true)
         return DriveConnectStep.Connected(user.emailAddress)
     }
 
     private companion object {
         val RevokeTimeout = 20.seconds
+
+        /** Problems only I can solve: no upload is started by itself until I act. */
+        val WaitForMe = setOf(DriveProblemKind.Reconnect, DriveProblemKind.NotSetUp)
     }
 }
 

@@ -203,9 +203,11 @@ class AppSettings(private val store: DataStore<Preferences>) {
         if (email.isNullOrBlank() || folder.isNullOrBlank()) null else DriveAccount(email, folder)
     }
 
+    /** Sets the account and folder; null disconnects Drive and forgets everything about its uploads too. */
     suspend fun setDriveAccount(account: DriveAccount?) {
         store.edit { preferences ->
             if (account == null) {
+                for (key in DriveStatusKeys) preferences.remove(key)
                 preferences.remove(DriveAccountKey)
                 preferences.remove(DriveFolderKey)
             } else {
@@ -213,6 +215,90 @@ class AppSettings(private val store: DataStore<Preferences>) {
                 preferences[DriveFolderKey] = account.folderId
             }
         }
+    }
+
+    /** How the uploads to Drive go: the last one that succeeded, and what I must know or do. This installation's only. */
+    val driveStatus: Flow<DriveStatus> = store.data.map { preferences ->
+        DriveStatus(
+            connectedAt = preferences[DriveConnectedAtKey]?.let(Instant::ofEpochMilli),
+            lastUploadAt = preferences[DriveUploadedAtKey]?.let(Instant::ofEpochMilli),
+            problem = preferences[DriveProblemKey]?.let { kind ->
+                DriveProblemKind.entries.firstOrNull { it.name == kind }?.let { known ->
+                    DriveProblem(known, Instant.ofEpochMilli(preferences[DriveProblemAtKey] ?: 0), preferences[DriveProblemDetailKey].orEmpty())
+                }
+            },
+            folderRenewedAt = preferences[DriveFolderRenewedKey]?.let(Instant::ofEpochMilli),
+        )
+    }
+
+    /** Drive was just connected (or connected again): earlier problems are gone. */
+    suspend fun setDriveConnected(at: Instant) {
+        store.edit { preferences ->
+            preferences[DriveConnectedAtKey] = at.toEpochMilli()
+            preferences.remove(DriveProblemKey)
+            preferences.remove(DriveProblemAtKey)
+            preferences.remove(DriveProblemDetailKey)
+        }
+    }
+
+    /**
+     * Drive was connected by an older version of the app, which kept no time: counts it as connected [now], so Home
+     * can still tell me when no upload succeeds for days. Changes nothing when not connected or the time is known.
+     */
+    suspend fun ensureDriveConnectedAt(now: Instant) {
+        store.edit { preferences ->
+            val connected = !preferences[DriveAccountKey].isNullOrBlank() && !preferences[DriveFolderKey].isNullOrBlank()
+            if (connected && preferences[DriveConnectedAtKey] == null) preferences[DriveConnectedAtKey] = now.toEpochMilli()
+        }
+    }
+
+    /** A backup reached Drive complete at [at]: any problem is over. */
+    suspend fun setDriveUploaded(at: Instant) {
+        store.edit { preferences ->
+            preferences[DriveUploadedAtKey] = at.toEpochMilli()
+            preferences.remove(DriveProblemKey)
+            preferences.remove(DriveProblemAtKey)
+            preferences.remove(DriveProblemDetailKey)
+        }
+    }
+
+    suspend fun setDriveProblem(problem: DriveProblem?) {
+        store.edit { preferences ->
+            if (problem == null) {
+                preferences.remove(DriveProblemKey)
+                preferences.remove(DriveProblemAtKey)
+                preferences.remove(DriveProblemDetailKey)
+            } else {
+                preferences[DriveProblemKey] = problem.kind.name
+                preferences[DriveProblemAtKey] = problem.at.toEpochMilli()
+                preferences[DriveProblemDetailKey] = problem.detail
+            }
+        }
+    }
+
+    /** The backup folder was gone from Drive and the app made a new one at [at] (null: I have read the notice). */
+    suspend fun setDriveFolderRenewed(at: Instant?) {
+        store.edit { preferences -> if (at == null) preferences.remove(DriveFolderRenewedKey) else preferences[DriveFolderRenewedKey] = at.toEpochMilli() }
+    }
+
+    /**
+     * This installation's id in the names of its backups in Drive (SPEC §9.1): 32 random hexadecimal digits, made
+     * the first time it is needed. Never in a backup, and a restore keeps it, so a phone always knows its own backups.
+     */
+    suspend fun installationId(): String {
+        var id = ""
+        store.edit { preferences ->
+            id = preferences[InstallationIdKey]?.takeIf { InstallationIdPattern.matches(it) }
+                ?: java.util.UUID.randomUUID().toString().replace("-", "").also { preferences[InstallationIdKey] = it }
+        }
+        return id
+    }
+
+    /** When the last daily backup succeeded (SPEC §9); this installation's only. */
+    val automaticBackupAt: Flow<Instant?> = store.data.map { preferences -> preferences[AutomaticBackupAtKey]?.let(Instant::ofEpochMilli) }
+
+    suspend fun setAutomaticBackupAt(at: Instant) {
+        store.edit { it[AutomaticBackupAtKey] = at.toEpochMilli() }
     }
 
     /** Every setting by its name, for a backup (SPEC §9). Settings of this installation only are left out. */
@@ -278,11 +364,24 @@ class AppSettings(private val store: DataStore<Preferences>) {
         private val AutomaticBackupFailureDetail = stringPreferencesKey("automatic_backup_failure")
         private val DriveAccountKey = stringPreferencesKey("drive_account") // the email address of the Google account
         private val DriveFolderKey = stringPreferencesKey("drive_folder_id")
+        private val DriveConnectedAtKey = longPreferencesKey("drive_connected_at") // epoch milliseconds
+        private val DriveUploadedAtKey = longPreferencesKey("drive_uploaded_at")
+        private val DriveProblemKey = stringPreferencesKey("drive_problem") // a DriveProblemKind
+        private val DriveProblemAtKey = longPreferencesKey("drive_problem_at")
+        private val DriveProblemDetailKey = stringPreferencesKey("drive_problem_detail")
+        private val DriveFolderRenewedKey = longPreferencesKey("drive_folder_renewed_at")
+        private val InstallationIdKey = stringPreferencesKey("installation_id")
+        private val InstallationIdPattern = Regex("[0-9a-f]{32}")
+        private val AutomaticBackupAtKey = longPreferencesKey("automatic_backup_at")
+
+        /** What a disconnect forgets with the account. */
+        private val DriveStatusKeys = listOf(DriveConnectedAtKey, DriveUploadedAtKey, DriveProblemKey, DriveProblemAtKey, DriveProblemDetailKey, DriveFolderRenewedKey)
 
         /** Settings that describe this installation, not my study: a backup leaves them out, a restore keeps them. */
         private val InstallationOnly = setOf(
             LastBackupAt.name, AutomaticBackupFailedAt.name, AutomaticBackupFailureDetail.name, DriveAccountKey.name, DriveFolderKey.name,
-        )
+            InstallationIdKey.name, AutomaticBackupAtKey.name,
+        ) + DriveStatusKeys.map { it.name }
 
         // One store per file: DataStore refuses to open the same file twice.
         @Volatile private var store: DataStore<Preferences>? = null
@@ -298,3 +397,29 @@ data class AutomaticBackupFailure(val at: Instant, val detail: String)
 
 /** The Google account whose Drive holds my backups ([email]), and the Drive id of the backup folder. */
 data class DriveAccount(val email: String, val folderId: String)
+
+/** What can stop the uploads to Drive until I act or until a later try works. */
+enum class DriveProblemKind {
+    /** Google no longer lets the app use my Drive (access removed): I must connect again. */
+    Reconnect,
+
+    /** My Google storage is full. */
+    DriveFull,
+
+    /** This copy of the app is not registered with Google, or the Drive API is off (README). */
+    NotSetUp,
+
+    /** Something else went wrong several times; the technical [DriveProblem.detail] says what. */
+    Failed,
+}
+
+data class DriveProblem(val kind: DriveProblemKind, val at: Instant, val detail: String = "")
+
+/** How the uploads to Drive go on this phone. */
+data class DriveStatus(
+    val connectedAt: Instant? = null,
+    val lastUploadAt: Instant? = null,
+    val problem: DriveProblem? = null,
+    /** The app made a new backup folder because the old one was gone from Drive (null once I've read it). */
+    val folderRenewedAt: Instant? = null,
+)

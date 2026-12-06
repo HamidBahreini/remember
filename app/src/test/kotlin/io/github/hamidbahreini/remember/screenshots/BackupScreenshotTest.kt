@@ -9,12 +9,16 @@ import io.github.hamidbahreini.remember.data.backup.SavedBackup
 import io.github.hamidbahreini.remember.data.drive.AppIdentity
 import io.github.hamidbahreini.remember.data.drive.DriveState
 import io.github.hamidbahreini.remember.ui.screens.backup.BackupActions
+import io.github.hamidbahreini.remember.ui.screens.backup.DriveActivity
 import io.github.hamidbahreini.remember.ui.screens.backup.BackupScreen
 import io.github.hamidbahreini.remember.ui.screens.backup.BackupScreenProblem
 import io.github.hamidbahreini.remember.ui.screens.backup.BackupUiState
 import io.github.hamidbahreini.remember.ui.screens.backup.RestoreCandidate
 import io.github.hamidbahreini.remember.ui.screens.backup.RestoreReportDialog
 import io.github.hamidbahreini.remember.settings.AutomaticBackupFailure
+import io.github.hamidbahreini.remember.settings.DriveProblem
+import io.github.hamidbahreini.remember.settings.DriveProblemKind
+import io.github.hamidbahreini.remember.settings.DriveStatus
 import java.io.File
 import java.time.Instant
 import java.util.TimeZone
@@ -63,10 +67,44 @@ class BackupScreenshotTest(private val variant: ScreenshotVariant) {
     @Test
     fun `the first start, no daily backup yet`() = screen("backup_daily_none", BackupUiState())
 
+    private val connected = idle.copy(
+        saved = null,
+        drive = DriveState.Connected("learner@example.com", "Remember backups"),
+        driveStatus = DriveStatus(connectedAt = Instant.parse("2026-12-01T18:00:00Z"), lastUploadAt = Instant.parse("2026-12-05T03:14:00Z")),
+    )
+
     @Test
-    fun `Google Drive connected`() = screen(
-        "backup_drive_connected",
-        idle.copy(saved = null, drive = DriveState.Connected("learner@example.com", "Remember backups")),
+    fun `Google Drive connected`() = screen("backup_drive_connected", connected)
+
+    @Test
+    fun `an upload waiting for a connection`() = screen("backup_drive_waiting_network", connected.copy(driveActivity = DriveActivity.WaitingForNetwork))
+
+    @Test
+    fun `an upload waiting while roaming`() = screen("backup_drive_waiting_roaming", connected.copy(driveActivity = DriveActivity.WaitingRoaming))
+
+    @Test
+    fun `Google's access was removed`() = screen(
+        "backup_drive_reconnect",
+        connected.copy(driveStatus = connected.driveStatus.copy(problem = DriveProblem(DriveProblemKind.Reconnect, Instant.parse("2026-12-05T03:14:00Z")))),
+    )
+
+    @Test
+    fun `my Google storage is full`() = screen(
+        "backup_drive_full",
+        connected.copy(driveStatus = connected.driveStatus.copy(problem = DriveProblem(DriveProblemKind.DriveFull, Instant.parse("2026-12-05T03:14:00Z")))),
+    )
+
+    @Test
+    fun `a failed upload and a new folder`() = screen(
+        "backup_drive_failed_new_folder",
+        connected.copy(
+            driveStatus = connected.driveStatus.copy(
+                lastUploadAt = null,
+                problem = DriveProblem(DriveProblemKind.Failed, Instant.parse("2026-12-05T03:14:00Z"), "500 backendError: Backend Error"),
+                folderRenewedAt = Instant.parse("2026-12-05T03:10:00Z"),
+            ),
+            driveActivity = DriveActivity.WaitingToRetry,
+        ),
     )
 
     @Test

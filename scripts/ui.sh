@@ -24,10 +24,21 @@
 #   lang PKG en|fa        Set the app language of package PKG
 #   start PKG [ACTIVITY]  Force-stop PKG and open its launcher activity (or ACTIVITY, with extras after it)
 #   packages              Which Remember apps (and the old Yaad apps) are installed, with their versions
+#   jobs PKG              The background jobs of the Remember app PKG (daily backup, upload to Drive): what each
+#                         waits for. Only that app's own jobs: Android's full report lists every app's.
 #   session start|end     Start of an on-device session: remember Do Not Disturb, media volume and dark
 #                         theme, then turn Do Not Disturb on (no notifications pop up while I test).
 #                         Start refuses unless the home screen or the UI test app is in front.
-#                         End: put all three back as they were. Run both in every session on my phone.
+#                         End: put all three back as they were (and the network, if "net off" is still on).
+#                         Run both in every session on my phone.
+#   net get               Airplane mode, Wi-Fi, "Wi-Fi in airplane mode" and Bluetooth, as they are now
+#   net off wifi|airplane|all [MINUTES]
+#                         Take the phone offline for a test: Wi-Fi off, airplane mode on, or both. First it saves
+#                         airplane mode, Wi-Fi and Android's memory of "Wi-Fi in airplane mode", and starts a timer on
+#                         the phone that puts them back after MINUTES (default 3, at most 10); only when that timer
+#                         runs does it go offline. A cut-off session never leaves the phone offline. Never turn
+#                         airplane mode or Wi-Fi off any other way.
+#   net back              Put the network back now (and stop the timer)
 #
 # The serial can also come from the environment variable UI_SERIAL. With -t phone, private/phone-serial (one line, kept
 # out of the repository) names the phone: that one and no other, even when another phone is connected too.
@@ -141,6 +152,23 @@ need_app_in_front() {
   die "$wanted is not in front (focus: ${current:-unknown}); not looking, not touching"
 }
 
+# "net off" writes what it changed into a script on the phone; the timer, "net back" and "session end" run it.
+net_restore=/data/local/tmp/remember-net-restore.sh
+net_pid=/data/local/tmp/remember-net-guard.pid
+net_pending() { [[ "$(sh "test -f $net_restore && echo yes")" == yes ]]; }
+# Stopping a timer: the phone's shell takes `kill` only when its `sleep` ends, and then exits without running the
+# rest (checked on the phone), so a stopped timer never puts anything back. Never kill its `sleep` instead: the shell
+# would go on at once.
+net_back() { sh "kill \$(cat $net_pid 2>/dev/null) 2>/dev/null; sh $net_restore" >/dev/null; }
+net_now() {
+  local airplane wifi apm bluetooth
+  airplane="$(sh settings get global airplane_mode_on | sed 's/^1$/on/; s/^0$/off/')"
+  wifi="$(sh cmd wifi status | head -n1 | sed 's/^Wifi is //')"
+  apm="$(sh settings get secure wifi_apm_state | sed 's/^1$/stays on/; s/^0$/turns off/; s/^null$/not set/')"
+  bluetooth="$(sh settings get global bluetooth_on | sed 's/^0$/off/; s/^[12]$/on/')"
+  echo "airplane mode $airplane, Wi-Fi $wifi, Wi-Fi in airplane mode: $apm, Bluetooth $bluetooth"
+}
+
 command="$1"; shift
 case "$command" in
   shot|dump|has|wait|tap|tapxy|hold|type|clear|key|swipe) need_app_in_front ;;
@@ -222,6 +250,19 @@ case "$command" in
       updated="$(awk -F= '/lastUpdateTime=/ && !seen++ {print $2}' <<<"$info")"
       echo "$pkg: ${version:-not installed}${updated:+ (updated $updated)}"
     done ;;
+  jobs)
+    [[ "${1:-}" == io.github.hamidbahreini.remember* ]] || die "jobs is only for the Remember apps"
+    app_id="$(sh dumpsys package "$1" | awk -F= '/^ *appId=/ && !seen++ {print $2}')"
+    [[ "$app_id" =~ ^[0-9]+$ ]] || die "$1 is not installed"
+    # Android's report on one package still lists other apps; only the blocks of this app's own jobs are printed.
+    sh dumpsys jobscheduler "$1" | awk -v me=":u0a$((app_id - 10000))/" '
+      /^[^ ]/ || /^  [^ ]/ { p = 0 }
+      /^  JOB / && index($0, me) {
+        p = 1; id = substr($0, index($0, me) + length(me)); sub(/:.*/, "", id)
+        name = $0; sub(/^[^#]*#/, "", name); sub(/#.*/, "", name)
+        print "job " id ": " name; next
+      }
+      p && /(Satisfied|Unsatisfied) constraints|Ready:|Backoff:/ { sub(/^ +/, "  "); print }' ;;
   session)
     state_file="${XDG_STATE_HOME:-$HOME/.local/state}/remember/ui-session-$serial"
     zen_names=(off priority on alarms) # Settings.Global.zen_mode 0..3 → `cmd notification set_dnd`
@@ -258,9 +299,48 @@ case "$command" in
         [[ -n "$volume" ]] && sh cmd media_session volume --stream 3 --set "$volume" >/dev/null
         [[ "$night" =~ ^(yes|no|auto)$ ]] && sh cmd uimode night "$night" >/dev/null
         sh "kill \$(cat $guard_pid 2>/dev/null) 2>/dev/null; rm -f $guard_pid" || true
+        net_pending && net_back
         rm -f "$state_file"
-        echo "session ended: Do Not Disturb $(sh settings get global zen_mode | sed 's/^0$/off/'), media volume $volume, dark theme $night" ;;
+        echo "session ended: Do Not Disturb $(sh settings get global zen_mode | sed 's/^0$/off/'), media volume $volume, dark theme $night; $(net_now)" ;;
       *) die "session needs start or end" ;;
+    esac ;;
+  net)
+    # My phone is my main phone: a test that takes it offline always starts with a timer on the phone that puts the
+    # network back by itself after a few minutes, like the session's timer, so a lost cable or a crash never
+    # leaves it offline.
+    case "${1:-}" in
+      get) net_now ;;
+      off)
+        what="${2:-}"; minutes="${3:-3}"
+        [[ "$what" =~ ^(wifi|airplane|all)$ ]] || die "net off needs wifi, airplane or all"
+        [[ "$minutes" =~ ^[0-9]+$ ]] && (( minutes >= 1 && minutes <= 10 )) || die "the network comes back after 1 to 10 minutes"
+        # What to put back is saved before the first change; a second "net off" keeps it.
+        if ! net_pending; then
+          airplane="$(sh settings get global airplane_mode_on)"
+          wifi="$(sh cmd wifi status | head -n1)"
+          apm="$(sh settings get secure wifi_apm_state)"
+          [[ "$airplane" =~ ^[01]$ && "$wifi" =~ ^Wifi\ is\ (enabled|disabled)$ ]] || die "could not read airplane mode and Wi-Fi; nothing changed"
+          # Airplane mode first, then Wi-Fi, then Android's memory of "Wi-Fi in airplane mode" (turning Wi-Fi on or
+          # off during airplane mode changes it). Airplane mode off brings Bluetooth back by itself.
+          lines=("cmd connectivity airplane-mode $([[ "$airplane" == 1 ]] && echo enable || echo disable)" "sleep 2"
+                 "cmd wifi set-wifi-enabled $([[ "$wifi" == *enabled ]] && echo enabled || echo disabled)" "sleep 2")
+          if [[ "$apm" =~ ^[01]$ ]]; then lines+=("settings put secure wifi_apm_state $apm"); else lines+=("settings delete secure wifi_apm_state"); fi
+          lines+=("rm -f $net_restore $net_pid")
+          sh "printf '%s\n' $(printf "'%s' " "${lines[@]}") > $net_restore"
+        fi
+        sh "kill \$(cat $net_pid 2>/dev/null) 2>/dev/null; nohup sh -c 'sleep $((minutes * 60)); sh $net_restore' >/dev/null 2>&1 & echo \$! > $net_pid"
+        [[ "$(sh "test -f $net_restore && kill -0 \$(cat $net_pid) && echo running")" == running ]] ||
+          die "the timer that brings the network back is not running; not going offline"
+        case "$what" in
+          wifi) sh cmd wifi set-wifi-enabled disabled >/dev/null ;;
+          airplane) sh cmd connectivity airplane-mode enable >/dev/null ;;
+          # Wi-Fi off before airplane mode, so Android's memory of "Wi-Fi in airplane mode" stays as it is.
+          all) sh "cmd wifi set-wifi-enabled disabled; cmd connectivity airplane-mode enable" >/dev/null ;;
+        esac
+        echo "offline ($what) for at most $minutes minutes, then the phone puts the network back by itself; 'net back' does it now" ;;
+      back)
+        if net_pending; then net_back; echo "network put back: $(net_now)"; else echo "nothing to put back: $(net_now)"; fi ;;
+      *) die "net needs get, off or back" ;;
     esac ;;
   *) die "unknown command: $command" ;;
 esac

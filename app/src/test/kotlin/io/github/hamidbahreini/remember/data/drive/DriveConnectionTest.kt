@@ -5,6 +5,10 @@ import android.app.PendingIntent
 import android.content.Intent
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import io.github.hamidbahreini.remember.settings.AppSettings
+import io.github.hamidbahreini.remember.data.TestClock
+import io.github.hamidbahreini.remember.data.TestNow
+import io.github.hamidbahreini.remember.settings.DriveProblem
+import io.github.hamidbahreini.remember.settings.DriveProblemKind
 import io.github.hamidbahreini.remember.settings.DriveAccount
 import java.io.File
 import kotlinx.coroutines.flow.first
@@ -34,11 +38,22 @@ class DriveConnectionTest {
 
     private val consent = PendingIntent.getActivity(context, 0, Intent(), PendingIntent.FLAG_IMMUTABLE)
     private val email = "learner@example.com"
+    private val uploads = FakeUploadSchedule()
+
+    private fun connection(api: DriveApi) = DriveConnection(
+        settings, authorizer, api, DriveConfig("Remember Test backups"), AppIdentityReader(context), uploads, automatic(), TestClock,
+    )
+
+    /** Daily backups that are never made in these tests: only their list is asked. */
+    private fun automatic() = io.github.hamidbahreini.remember.data.backup.AutomaticBackups(
+        io.github.hamidbahreini.remember.data.db.DatabaseGate(context, TestClock), { error("no backup is written here") }, { error("no restore here") },
+        io.github.hamidbahreini.remember.data.backup.BackupFolders(context), settings, {}, TestClock,
+    )
 
     @Before
     fun start() {
         server.start()
-        drive = DriveConnection(settings, authorizer, DriveApi(OkHttpClient(), server.url("/")), DriveConfig("Remember Test backups"), AppIdentityReader(context))
+        drive = connection(DriveApi(OkHttpClient(), server.url("/")))
     }
 
     @After
@@ -109,7 +124,7 @@ class DriveConnectionTest {
         authorizer.next = DriveAuthorization.Granted("token-1")
         val url = server.url("/")
         server.close()
-        val offline = DriveConnection(settings, authorizer, DriveApi(OkHttpClient(), url), DriveConfig("Remember Test backups"), AppIdentityReader(context))
+        val offline = connection(DriveApi(OkHttpClient(), url))
         assertEquals(DriveConnectStep.Offline, offline.connect())
         assertNull(settings.driveAccount.first())
     }
@@ -141,6 +156,72 @@ class DriveConnectionTest {
     }
 
     @Test
+    fun `connecting starts the first upload and counts from now`() = runBlocking {
+        authorizer.next = DriveAuthorization.Granted("token-1")
+        answerAccount()
+        answer(200, """{"files":[{"id":"folder-1"}]}""")
+        settings.setDriveProblem(DriveProblem(DriveProblemKind.Reconnect, TestNow))
+        assertEquals(DriveConnectStep.Connected(email), drive.connect())
+        assertEquals(listOf(true), uploads.requested) // at once, replacing any job left from before
+        val status = settings.driveStatus.first()
+        assertEquals(TestNow, status.connectedAt)
+        assertNull(status.problem) // connecting again ends "Reconnect"
+    }
+
+    @Test
+    fun `reconnecting asks Google for the same account`() = runBlocking {
+        settings.setDriveAccount(DriveAccount(email, "folder-1"))
+        authorizer.next = DriveAuthorization.NeedsConsent(consent)
+        assertEquals(DriveConnectStep.AskGoogle(consent), drive.reconnect())
+        assertEquals(listOf<String?>(email), authorizer.asked)
+    }
+
+    @Test
+    fun `back up now and disconnecting steer the upload`() = runBlocking {
+        drive.uploadNow()
+        drive.afterDailyBackup()
+        assertEquals(emptyList<Boolean>(), uploads.requested) // not connected: nothing to upload to
+
+        settings.setDriveAccount(DriveAccount(email, "folder-1"))
+        drive.uploadNow()
+        drive.afterDailyBackup()
+        assertEquals(listOf(true, false), uploads.requested)
+
+        drive.disconnect()
+        assertEquals(1, uploads.cancelled)
+    }
+
+    @Test
+    fun `at start, an upload only if the newest daily backup is not in Drive yet`() = runBlocking<Unit> {
+        val daily = io.github.hamidbahreini.remember.data.backup.BackupFolders(context).daily.apply { deleteRecursively(); mkdirs() }
+        val madeAt = TestNow.minusSeconds(3_600)
+        File(daily, "remember-daily-old.zip").apply { writeText("not read") }.setLastModified(madeAt.toEpochMilli())
+
+        drive.uploadIfBehind()
+        assertEquals(emptyList<Boolean>(), uploads.requested) // not connected
+
+        settings.setDriveAccount(DriveAccount(email, "folder-1"))
+        drive.uploadIfBehind()
+        assertEquals(listOf(false), uploads.requested) // never uploaded
+        assertEquals(TestNow, settings.driveStatus.first().connectedAt) // connected by an older version: counts from now
+
+        settings.setDriveUploaded(madeAt.plusSeconds(60))
+        drive.uploadIfBehind()
+        assertEquals(1, uploads.requested.size) // the newest is in Drive
+
+        settings.setDriveUploaded(madeAt.minusSeconds(60))
+        settings.setDriveProblem(DriveProblem(DriveProblemKind.Reconnect, TestNow))
+        drive.uploadIfBehind()
+        assertEquals(1, uploads.requested.size) // waits for me to reconnect
+
+        settings.setDriveProblem(DriveProblem(DriveProblemKind.Failed, TestNow))
+        drive.uploadIfBehind()
+        assertEquals(listOf(false, false), uploads.requested) // a failure is tried again
+        assertEquals(TestNow, settings.driveStatus.first().connectedAt)
+        daily.deleteRecursively()
+    }
+
+    @Test
     fun `the connection belongs to this phone - never in a backup, kept by a restore`() = runBlocking {
         settings.setDriveAccount(DriveAccount(email, "folder-1"))
         val values = settings.backupValues()
@@ -153,29 +234,5 @@ class DriveConnectionTest {
     @Test
     fun `the SHA-1 is written the way Google Cloud shows it`() {
         assertEquals("A9:99:3E:36:47:06:81:6A:BA:3E:25:71:78:50:C2:6C:9C:D0:D8:9D", AppIdentityReader.sha1("abc".toByteArray()))
-    }
-
-    private class FakeAuthorizer : DriveAuthorizer {
-        var next: DriveAuthorization = DriveAuthorization.Cancelled
-        var revokeWorks = true
-        val asked = mutableListOf<String?>()
-        val revoked = mutableListOf<String>()
-        val cleared = mutableListOf<String>()
-
-        override suspend fun authorize(account: String?): DriveAuthorization {
-            asked += account
-            return next
-        }
-
-        override fun fromConsent(resultCode: Int, data: Intent?): DriveAuthorization = next
-
-        override suspend fun revoke(account: String): Boolean {
-            revoked += account
-            return revokeWorks
-        }
-
-        override suspend fun clearToken(token: String) {
-            cleared += token
-        }
     }
 }

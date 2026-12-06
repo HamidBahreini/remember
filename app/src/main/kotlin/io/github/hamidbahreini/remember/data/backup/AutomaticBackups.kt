@@ -109,6 +109,7 @@ class AutomaticBackups @Inject constructor(
                 val manifest = writer.get().write(target, store)
                 thinOut()
                 settings.setAutomaticBackupFailure(null)
+                settings.setAutomaticBackupAt(manifest.created)
                 DailyBackupResult.Made(target, manifest)
             } catch (e: CancellationException) {
                 throw e

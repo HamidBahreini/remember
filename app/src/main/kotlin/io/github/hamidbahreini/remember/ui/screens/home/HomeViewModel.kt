@@ -2,6 +2,8 @@ package io.github.hamidbahreini.remember.ui.screens.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.hamidbahreini.remember.data.backup.BackupAlert
+import io.github.hamidbahreini.remember.data.backup.BackupAlerts
 import io.github.hamidbahreini.remember.data.entities.DeckConfigEntity
 import io.github.hamidbahreini.remember.data.entities.DeckLanguage
 import io.github.hamidbahreini.remember.data.repositories.DeckDeletion
@@ -38,6 +40,8 @@ data class HomeUiState(
     val exam: ExamCountdown? = null,
     /** Today against my daily goal, and my streak (SPEC §5.6). */
     val goal: GoalStatus? = null,
+    /** A backup problem I must act on, or one that lasted more than 2 days (SPEC §9.1). */
+    val backupAlert: BackupAlert? = null,
 )
 
 /** @property daysLeft 0 on the exam day, negative after it */
@@ -57,11 +61,12 @@ class HomeViewModel @Inject constructor(
     private val settings: AppSettings,
     private val stats: StatsRepository,
     private val clock: Clock,
+    alerts: BackupAlerts,
 ) : ViewModel() {
     /** Raised when the screen comes back to the front: a new study day may have started. */
     private val refreshes = MutableStateFlow(0)
 
-    val state: StateFlow<HomeUiState> =
+    private val decksAndGoal =
         combine(decks.observeDecks(), decks.observePresets(), settings.examDate, study.observeStudyChanges(), refreshes) { deckList, presets, examDate, _, _ ->
             // The countdown counts calendar days in the phone's time zone.
             val today = LocalDate.now(clock.withZone(ZoneId.systemDefault()))
@@ -73,6 +78,10 @@ class HomeViewModel @Inject constructor(
                 goal = stats.goalStatus(),
             )
         }
+
+    val state: StateFlow<HomeUiState> =
+        // The alert is looked at again whenever the screen comes back: "more than 2 days" may have passed meanwhile.
+        combine(decksAndGoal, alerts.health, refreshes) { home, health, _ -> home.copy(backupAlert = BackupAlerts.alert(health, clock.instant())) }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 

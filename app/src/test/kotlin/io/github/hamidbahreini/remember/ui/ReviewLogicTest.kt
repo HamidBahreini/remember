@@ -41,6 +41,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -112,6 +113,19 @@ class ReviewLogicTest {
 
     private fun review(deckId: Long, studying: StudyRepository = study, clock: java.time.Clock = TestClock) =
         models.track(ReviewViewModel(studying, decks, player, voice, recorder, attempts, stats, settings, clock, SavedStateHandle(mapOf("deckId" to deckId))))
+
+    /**
+     * [runTest] for the countdown tests. Their clock moves only when the test moves it, so a countdown still running
+     * when the test ends (after a failed check, for example) would make runTest's final "run what is left" go on
+     * forever, and a failure would never be reported. The models are stopped first.
+     */
+    private fun countdownTest(body: suspend TestScope.() -> Unit) = runTest {
+        try {
+            body()
+        } finally {
+            models.finish()
+        }
+    }
 
     /** A clock the test moves by hand. */
     private class MovingClock(var now: java.time.Instant) : java.time.Clock() {
@@ -303,7 +317,7 @@ class ReviewLogicTest {
     }
 
     @Test
-    fun `with learn ahead off, the screen counts down to the next learning card and shows it when it is due`() = runTest {
+    fun `with learn ahead off, the screen counts down to the next learning card and shows it when it is due`() = countdownTest {
         assertEquals(0, settings.learnAheadMinutes.first()) // the default
         val main = UnconfinedTestDispatcher()
         Dispatchers.setMain(main)
@@ -320,7 +334,9 @@ class ReviewLogicTest {
         // The seconds go down while I watch …
         clock.now = TestNow.plusSeconds(25)
         main.scheduler.advanceTimeBy(1_001)
-        assertEquals(ReviewStage.Waiting(35), model.state.value.stage)
+        // The countdown starts on the database's thread, at the end of the step that shows "Waiting": a moment after
+        // the screen changes, so its first count can come after the clock moved. Hence the wait in real time.
+        assertEquals(ReviewStage.Waiting(35), inRealTime { model.state.first { it.stage == ReviewStage.Waiting(35) } }.stage)
         // … and when the minute is over, the card comes by itself.
         clock.now = TestNow.plusSeconds(61)
         main.scheduler.advanceTimeBy(1_001)
@@ -329,7 +345,7 @@ class ReviewLogicTest {
     }
 
     @Test
-    fun `I can leave the waiting screen and come back later, when the card is shown at once`() = runTest {
+    fun `I can leave the waiting screen and come back later, when the card is shown at once`() = countdownTest {
         val main = UnconfinedTestDispatcher()
         Dispatchers.setMain(main)
         val clock = MovingClock(TestNow)

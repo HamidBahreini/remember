@@ -3,6 +3,7 @@ package io.github.hamidbahreini.remember.ui.screens.backup
 import android.app.PendingIntent
 import android.content.Intent
 import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -11,13 +12,18 @@ import io.github.hamidbahreini.remember.data.backup.BackupCheck
 import io.github.hamidbahreini.remember.data.backup.BackupCounts
 import io.github.hamidbahreini.remember.data.backup.BackupProblem
 import io.github.hamidbahreini.remember.data.backup.BackupRepository
+import io.github.hamidbahreini.remember.data.backup.DailyBackupResult
 import io.github.hamidbahreini.remember.data.backup.NotEnoughSpaceException
 import io.github.hamidbahreini.remember.data.backup.SavedBackup
 import io.github.hamidbahreini.remember.data.drive.AppIdentity
 import io.github.hamidbahreini.remember.data.drive.DriveConnectStep
 import io.github.hamidbahreini.remember.data.drive.DriveConnection
 import io.github.hamidbahreini.remember.data.drive.DriveState
+import io.github.hamidbahreini.remember.data.drive.DriveUploadWork
+import io.github.hamidbahreini.remember.data.drive.NetworkNow
+import io.github.hamidbahreini.remember.data.drive.NetworkWatch
 import io.github.hamidbahreini.remember.settings.AutomaticBackupFailure
+import io.github.hamidbahreini.remember.settings.DriveStatus
 import java.io.IOException
 import java.time.Instant
 import javax.inject.Inject
@@ -30,7 +36,25 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** What the app is doing right now; the buttons wait until it is done. */
-enum class BackupWork { BackingUp, Checking, Restoring, ConnectingDrive, DisconnectingDrive }
+enum class BackupWork { BackingUp, Checking, Restoring, ConnectingDrive, DisconnectingDrive, BackingUpToDrive }
+
+/** What the upload to Drive is doing in the background, for the line under the account. */
+enum class DriveActivity {
+    Idle,
+    Uploading,
+
+    /** The phone has mobile data only, roaming abroad: the upload waits for Wi-Fi. */
+    WaitingRoaming,
+
+    /** No internet connection at all. */
+    WaitingForNetwork,
+
+    /** Not tried yet, and the network is there: Android starts it shortly. */
+    Starting,
+
+    /** The network is there; the next try comes a little later (after a connection that broke off). */
+    WaitingToRetry,
+}
 
 /** A checked backup that waits for my "Restore", with what the app holds now (it will be replaced). */
 data class RestoreCandidate(val backup: BackupCheck.Valid, val now: BackupCounts)
@@ -69,6 +93,9 @@ data class BackupUiState(
     val restarting: Boolean = false,
     /** Whether my backups go to Google Drive (SPEC §9.1). */
     val drive: DriveState = DriveState.NotConnected,
+    /** How the uploads go: the last one that succeeded, a problem, a new folder. */
+    val driveStatus: DriveStatus = DriveStatus(),
+    val driveActivity: DriveActivity = DriveActivity.Idle,
     /** The name of the backup folder in Drive (the dev app's differs from the real app's). */
     val driveFolder: String = "Remember backups",
     /** The app's own notice before Google's screen: what it will do in Drive. */
@@ -94,6 +121,24 @@ interface BackupActions {
     fun disconnectDrive() {}
     fun confirmDisconnectDrive() {}
     fun cancelDisconnectDrive() {}
+    fun reconnectDrive() {}
+    fun backUpToDriveNow() {}
+    fun driveFolderNoticeRead() {}
+}
+
+/** The Drive part of the screen, from four sources. */
+private data class DriveUi(val state: DriveState, val status: DriveStatus, val activity: DriveActivity)
+
+/** What the line under the account says, from the upload job and the network the phone has now. */
+internal fun driveActivity(work: DriveUploadWork, network: NetworkNow): DriveActivity = when (work) {
+    DriveUploadWork.None -> DriveActivity.Idle
+    DriveUploadWork.Running -> DriveActivity.Uploading
+    DriveUploadWork.Waiting, DriveUploadWork.Retrying -> when {
+        !network.connected -> DriveActivity.WaitingForNetwork
+        network.roaming -> DriveActivity.WaitingRoaming
+        work == DriveUploadWork.Retrying -> DriveActivity.WaitingToRetry
+        else -> DriveActivity.Starting
+    }
 }
 
 @HiltViewModel
@@ -101,16 +146,30 @@ class BackupViewModel @Inject constructor(
     private val backups: BackupRepository,
     private val automatic: AutomaticBackups,
     private val drive: DriveConnection,
+    network: NetworkWatch,
+    savedState: SavedStateHandle,
 ) : ViewModel(), BackupActions {
     private val mutableState = MutableStateFlow(BackupUiState(driveFolder = drive.folderName))
 
-    val state: StateFlow<BackupUiState> = combine(mutableState, backups.lastBackupAt, automatic.enabled, automatic.failure, drive.state) { state, last, enabled, failure, drive ->
-        state.copy(lastBackupAt = last, dailyEnabled = enabled, dailyFailure = failure, drive = drive)
+    private val driveUi = combine(drive.state, drive.status, drive.work, network.now) { state, status, work, now ->
+        DriveUi(state, status, driveActivity(work, now))
+    }
+
+    val state: StateFlow<BackupUiState> = combine(mutableState, backups.lastBackupAt, automatic.enabled, automatic.failure, driveUi) { state, last, enabled, failure, drive ->
+        state.copy(
+            lastBackupAt = last, dailyEnabled = enabled, dailyFailure = failure,
+            drive = drive.state, driveStatus = drive.status, driveActivity = drive.activity,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BackupUiState())
 
     init {
         // Again after every daily backup made while the screen is open.
         viewModelScope.launch { automatic.updates.collect { refreshSavedBackups() } }
+        // Opened from Home's "Reconnect": Google's screen comes at once (once, not again after turning the phone).
+        if (savedState.get<Boolean>(ReconnectKey) == true && savedState.get<Boolean>(ReconnectStartedKey) != true) {
+            savedState[ReconnectStartedKey] = true
+            reconnectDrive()
+        }
     }
 
     override fun setDailyBackups(on: Boolean) {
@@ -189,6 +248,21 @@ class BackupViewModel @Inject constructor(
         }
     }
 
+    /** Google stopped letting the app use my Drive: its screen asks me again, for the same account. */
+    override fun reconnectDrive() = work(BackupWork.ConnectingDrive) { show(drive.reconnect()) }
+
+    /** "Back up to Drive now": a daily backup of my data as it is now, then its upload as soon as the network allows. */
+    override fun backUpToDriveNow() = work(BackupWork.BackingUpToDrive) {
+        when (val made = automatic.backUpNow()) {
+            is DailyBackupResult.Failed -> mutableState.update { it.copy(problem = BackupScreenProblem.BackupFailed(made.detail)) }
+            else -> drive.uploadNow()
+        }
+    }
+
+    override fun driveFolderNoticeRead() {
+        viewModelScope.launch { drive.folderNoticeRead() }
+    }
+
     override fun disconnectDrive() = mutableState.update { it.copy(driveDisconnectAsked = true) }
 
     override fun cancelDisconnectDrive() = mutableState.update { it.copy(driveDisconnectAsked = false) }
@@ -205,6 +279,12 @@ class BackupViewModel @Inject constructor(
         val daily = automatic.list()
         val bytes = automatic.bytes()
         mutableState.update { it.copy(safetyBackups = safety, dailyBackups = daily, dailyBytes = bytes) }
+    }
+
+    companion object {
+        /** The argument of the backup screen's route: opened to reconnect Drive. */
+        const val ReconnectKey = "reconnect"
+        private const val ReconnectStartedKey = "reconnect-started"
     }
 
     private fun work(kind: BackupWork, block: suspend () -> Unit) {
