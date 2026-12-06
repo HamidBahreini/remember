@@ -110,9 +110,10 @@ class BackupRepository @Inject constructor(
         BackupVerifier.check(saved.file, File(folders.work, "check-${System.nanoTime()}"), automatic.store)
     }
 
-    /** Forgets a chosen file that is not going to be restored. */
+    /** Forgets a chosen file, or a backup brought from Drive, that is not going to be restored. */
     fun letGo() {
         folders.picked.deleteRecursively()
+        folders.fromDrive.deleteRecursively()
     }
 
     /** What the app holds now. */
@@ -127,16 +128,17 @@ class BackupRepository @Inject constructor(
 
     /**
      * Gets a checked backup ready to replace everything in the app: first a safety backup of my current data, then
-     * the backup is unpacked. It is put in place when the app starts again; the caller restarts it.
+     * the backup is unpacked. It is put in place when the app starts again; the caller restarts it. [store] holds the
+     * pictures and recordings a backup keeps apart: the app's own store, unless the backup brought its own (from Drive).
      *
      * @return the safety backup
      */
-    suspend fun stageRestore(backup: BackupCheck.Valid): File = withContext(Dispatchers.IO) {
+    suspend fun stageRestore(backup: BackupCheck.Valid, store: BackupMediaStore? = null): File = withContext(Dispatchers.IO) {
         // Not while a daily backup is written: it may thin out the backup being restored, or the media it needs.
-        automatic.lock.withLock { stageRestoreLocked(backup) }
+        automatic.lock.withLock { stageRestoreLocked(backup, store ?: automatic.store) }
     }
 
-    private suspend fun stageRestoreLocked(backup: BackupCheck.Valid): File {
+    private suspend fun stageRestoreLocked(backup: BackupCheck.Valid, store: BackupMediaStore): File {
         val needed = backup.manifest.files.sumOf { it.size } + backup.manifest.separateMedia.sumOf { it.size } + currentBytes() + SpareBytes
         val free = PreMigrationBackup.freeBytes(context)
         if (free < needed) throw NotEnoughSpaceException(needed, free)
@@ -145,13 +147,13 @@ class BackupRepository @Inject constructor(
         val stamp = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneOffset.UTC).format(clock.instant())
         val safety = File(folders.safety, "remember-before-restore-$stamp.zip")
         writer.write(safety)
-        RestoreStager.stage(backup, folders.filesDir, automatic.store)
+        RestoreStager.stage(backup, folders.filesDir, store)
         // Only now, so the backup being restored (it may be an old safety backup) is never removed before it is unpacked.
         folders.safety.listFiles { file -> file.isFile && file.name.endsWith(".zip") }.orEmpty()
             .sortedByDescending { it.name }
             .drop(BackupFolders.SafetyBackupsKept)
             .forEach { it.delete() }
-        if (backup.file.parentFile == folders.picked) letGo()
+        if (backup.file.parentFile in setOf<File?>(folders.picked, folders.fromDrive)) letGo()
         return safety
     }
 

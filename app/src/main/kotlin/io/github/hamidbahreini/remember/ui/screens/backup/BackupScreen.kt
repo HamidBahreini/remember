@@ -46,6 +46,7 @@ import io.github.hamidbahreini.remember.data.backup.BackupCounts
 import io.github.hamidbahreini.remember.data.backup.BackupProblem
 import io.github.hamidbahreini.remember.data.backup.RestoreReport
 import io.github.hamidbahreini.remember.data.backup.SavedBackup
+import io.github.hamidbahreini.remember.data.drive.DriveRestoreProblem
 import io.github.hamidbahreini.remember.data.drive.DriveState
 import io.github.hamidbahreini.remember.settings.DriveProblem
 import io.github.hamidbahreini.remember.settings.DriveProblemKind
@@ -95,6 +96,7 @@ fun BackupScreen(
                             work == BackupWork.ConnectingDrive -> R.string.backup_work_connecting_drive
                             work == BackupWork.DisconnectingDrive -> R.string.backup_work_disconnecting_drive
                             work == BackupWork.BackingUpToDrive -> R.string.backup_work_backing_up_for_drive
+                            work == BackupWork.DownloadingFromDrive -> R.string.backup_work_downloading_drive
                             else -> R.string.backup_work_restoring
                         },
                     ),
@@ -122,6 +124,7 @@ fun BackupScreen(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Section(R.string.backup_section_restore) {
                 Help(stringResource(R.string.backup_restore_help))
+                OutlinedButton(onClick = actions::restoreFromDrive, enabled = idle, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.backup_restore_from_drive)) }
                 OutlinedButton(onClick = onChooseFile, enabled = idle, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.backup_restore_from_file)) }
             }
             if (state.safetyBackups.isNotEmpty()) {
@@ -145,6 +148,7 @@ fun BackupScreen(
         }
     }
 
+    state.driveBackups?.let { backups -> DriveBackupsDialog(backups, actions) }
     state.candidate?.let { candidate -> ConfirmRestoreDialog(candidate, onRestore = actions::confirmRestore, onCancel = actions::cancelRestore) }
     state.problem?.let { problem -> ProblemDialog(problem, onClose = actions::problemShown) }
     if (state.driveNotice) DriveNoticeDialog(state.driveFolder, onContinue = actions::continueConnectDrive, onCancel = actions::cancelConnectDrive)
@@ -407,6 +411,7 @@ private fun ConfirmRestoreDialog(candidate: RestoreCandidate, onRestore: () -> U
         title = { Text(stringResource(R.string.backup_confirm_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
+                candidate.fromDrive?.let { Text(stringResource(R.string.backup_confirm_from_drive, phoneText(it))) }
                 Text(stringResource(R.string.backup_confirm_made, momentText(manifest.created), embedded(manifest.appVersion)))
                 Text(stringResource(R.string.backup_confirm_holds, countsText(manifest.counts)))
                 Text(stringResource(R.string.backup_confirm_checked), fontWeight = FontWeight.Bold)
@@ -435,6 +440,15 @@ private fun ProblemDialog(problem: BackupScreenProblem, onClose: () -> Unit) {
             Formatter.formatShortFileSize(context, problem.freeBytes),
         )
         is BackupScreenProblem.RestoreFailed -> R.string.backup_cant_restore_title to stringResource(R.string.backup_problem_restore_failed)
+        is BackupScreenProblem.DriveRestoreFailed -> R.string.drive_restore_failed_title to stringResource(
+            when (problem.problem) {
+                DriveRestoreProblem.Offline -> R.string.drive_restore_failed_offline
+                DriveRestoreProblem.Damaged -> R.string.drive_restore_failed_damaged
+                DriveRestoreProblem.Reconnect -> R.string.drive_restore_failed_reconnect
+                DriveRestoreProblem.NotConnected -> R.string.drive_restore_failed_not_connected
+                DriveRestoreProblem.NotSetUp, DriveRestoreProblem.Failed -> R.string.drive_restore_failed_other
+            },
+        )
         is BackupScreenProblem.CantRestore -> R.string.backup_cant_restore_title to when (val reason = problem.problem) {
             BackupProblem.Unreadable -> stringResource(R.string.backup_problem_unreadable)
             BackupProblem.NotABackup -> stringResource(R.string.backup_problem_not_a_backup)
@@ -450,6 +464,7 @@ private fun ProblemDialog(problem: BackupScreenProblem, onClose: () -> Unit) {
         is BackupScreenProblem.BackupFailed -> problem.detail
         is BackupScreenProblem.RestoreFailed -> problem.detail
         is BackupScreenProblem.DriveFailed -> problem.detail
+        is BackupScreenProblem.DriveRestoreFailed -> problem.detail
         else -> ""
     }
     AlertDialog(
@@ -517,7 +532,7 @@ private fun ReportRow(what: String, backup: String, arrived: String, header: Boo
 
 /** "68 notes, 118 cards, 33 answers, 30 media files" */
 @Composable
-private fun countsText(counts: BackupCounts): String = listOf(
+internal fun countsText(counts: BackupCounts): String = listOf(
     pluralStringResource(R.plurals.backup_count_notes, counts.notes, localizedNumber(counts.notes)),
     pluralStringResource(R.plurals.backup_count_cards, counts.cards, localizedNumber(counts.cards)),
     pluralStringResource(R.plurals.backup_count_answers, counts.reviewLogs, localizedNumber(counts.reviewLogs)),

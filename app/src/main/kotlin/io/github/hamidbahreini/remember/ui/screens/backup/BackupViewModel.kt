@@ -10,6 +10,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.hamidbahreini.remember.data.backup.AutomaticBackups
 import io.github.hamidbahreini.remember.data.backup.BackupCheck
 import io.github.hamidbahreini.remember.data.backup.BackupCounts
+import io.github.hamidbahreini.remember.data.backup.BackupMediaStore
 import io.github.hamidbahreini.remember.data.backup.BackupProblem
 import io.github.hamidbahreini.remember.data.backup.BackupRepository
 import io.github.hamidbahreini.remember.data.backup.DailyBackupResult
@@ -17,7 +18,12 @@ import io.github.hamidbahreini.remember.data.backup.NotEnoughSpaceException
 import io.github.hamidbahreini.remember.data.backup.SavedBackup
 import io.github.hamidbahreini.remember.data.drive.AppIdentity
 import io.github.hamidbahreini.remember.data.drive.DriveConnectStep
+import io.github.hamidbahreini.remember.data.drive.DriveBackupList
 import io.github.hamidbahreini.remember.data.drive.DriveConnection
+import io.github.hamidbahreini.remember.data.drive.DriveFetch
+import io.github.hamidbahreini.remember.data.drive.DriveRestore
+import io.github.hamidbahreini.remember.data.drive.DriveRestoreChoice
+import io.github.hamidbahreini.remember.data.drive.DriveRestoreProblem
 import io.github.hamidbahreini.remember.data.drive.DriveState
 import io.github.hamidbahreini.remember.data.drive.DriveUploadWork
 import io.github.hamidbahreini.remember.data.drive.NetworkNow
@@ -27,16 +33,18 @@ import io.github.hamidbahreini.remember.settings.DriveStatus
 import java.io.IOException
 import java.time.Instant
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** What the app is doing right now; the buttons wait until it is done. */
-enum class BackupWork { BackingUp, Checking, Restoring, ConnectingDrive, DisconnectingDrive, BackingUpToDrive }
+enum class BackupWork { BackingUp, Checking, Restoring, ConnectingDrive, DisconnectingDrive, BackingUpToDrive, DownloadingFromDrive }
 
 /** What the upload to Drive is doing in the background, for the line under the account. */
 enum class DriveActivity {
@@ -56,8 +64,26 @@ enum class DriveActivity {
     WaitingToRetry,
 }
 
-/** A checked backup that waits for my "Restore", with what the app holds now (it will be replaced). */
-data class RestoreCandidate(val backup: BackupCheck.Valid, val now: BackupCounts)
+/**
+ * A checked backup that waits for my "Restore", with what the app holds now (it will be replaced). A backup brought
+ * from Drive comes with the Drive backup it is ([fromDrive]) and the store of its pictures and recordings.
+ */
+data class RestoreCandidate(
+    val backup: BackupCheck.Valid,
+    val now: BackupCounts,
+    val fromDrive: DriveRestoreChoice? = null,
+    val store: BackupMediaStore? = null,
+)
+
+/** "Restore from Google Drive": the backups there, while the list is open. */
+sealed interface DriveBackupsUi {
+    data object Loading : DriveBackupsUi
+
+    /** Newest first, of every phone. */
+    data class Found(val backups: List<DriveRestoreChoice>) : DriveBackupsUi
+
+    data class Problem(val problem: DriveRestoreProblem, val detail: String = "") : DriveBackupsUi
+}
 
 /** Something went wrong; shown in a dialog. */
 sealed interface BackupScreenProblem {
@@ -69,6 +95,9 @@ sealed interface BackupScreenProblem {
     /** Google doesn't know this copy of the app (or the Drive API is off): what to register, and Google's answer. */
     data class DriveNotSetUp(val app: AppIdentity, val detail: String) : BackupScreenProblem
     data object DriveOffline : BackupScreenProblem
+
+    /** A backup could not be brought from Drive; nothing was changed. */
+    data class DriveRestoreFailed(val problem: DriveRestoreProblem, val detail: String) : BackupScreenProblem
     data class DriveFailed(val detail: String) : BackupScreenProblem
 
     /** Disconnected in the app, but Google couldn't be told to take back the access. */
@@ -104,6 +133,8 @@ data class BackupUiState(
     val driveConsent: PendingIntent? = null,
     /** "Disconnect Google Drive?" is open. */
     val driveDisconnectAsked: Boolean = false,
+    /** The list of backups in Drive to restore from, while it is open. */
+    val driveBackups: DriveBackupsUi? = null,
 )
 
 /** What the backup screen can do; its view model does it. Nothing by default (for screenshot tests). */
@@ -124,6 +155,17 @@ interface BackupActions {
     fun reconnectDrive() {}
     fun backUpToDriveNow() {}
     fun driveFolderNoticeRead() {}
+
+    /** "Restore from Google Drive…": the list of backups there; Drive is connected first if it isn't. */
+    fun restoreFromDrive() {}
+    fun reloadDriveBackups() {}
+    fun closeDriveBackups() {}
+
+    /** A backup in the list: it is downloaded and checked, then I am asked. */
+    fun chooseDriveBackup(choice: DriveRestoreChoice) {}
+
+    /** The list says Google asks again: reconnect, then the list again. */
+    fun reconnectForDriveBackups() {}
 }
 
 /** The Drive part of the screen, from four sources. */
@@ -146,10 +188,15 @@ class BackupViewModel @Inject constructor(
     private val backups: BackupRepository,
     private val automatic: AutomaticBackups,
     private val drive: DriveConnection,
+    private val driveRestore: DriveRestore,
     network: NetworkWatch,
-    savedState: SavedStateHandle,
+    private val savedState: SavedStateHandle,
 ) : ViewModel(), BackupActions {
     private val mutableState = MutableStateFlow(BackupUiState(driveFolder = drive.folderName))
+
+    /** Set while Drive is connected for the list of backups: once connected, the list opens. */
+    private var listAfterConnect = false
+    private var listing: Job? = null
 
     private val driveUi = combine(drive.state, drive.status, drive.work, network.now) { state, status, work, now ->
         DriveUi(state, status, driveActivity(work, now))
@@ -170,6 +217,18 @@ class BackupViewModel @Inject constructor(
             savedState[ReconnectStartedKey] = true
             reconnectDrive()
         }
+        // Opened from Home's offer on a new installation: the backups in Drive at once (once).
+        if (savedState.get<Boolean>(RestoreFromDriveKey) == true && savedState.get<Boolean>(RestoreFromDriveStartedKey) != true) {
+            savedState[RestoreFromDriveStartedKey] = true
+            restoreFromDrive()
+        }
+    }
+
+    /** Opened from Home's offer to restore from a file: true once, so the screen opens the system file picker. */
+    fun takeRestoreFromFileRequest(): Boolean {
+        if (savedState.get<Boolean>(RestoreFromFileKey) != true || savedState.get<Boolean>(RestoreFromFileStartedKey) == true) return false
+        savedState[RestoreFromFileStartedKey] = true
+        return true
     }
 
     override fun setDailyBackups(on: Boolean) {
@@ -206,7 +265,7 @@ class BackupViewModel @Inject constructor(
         mutableState.update { it.copy(candidate = null) }
         work(BackupWork.Restoring) {
             try {
-                backups.stageRestore(candidate.backup)
+                backups.stageRestore(candidate.backup, candidate.store)
                 mutableState.update { it.copy(restarting = true) }
             } catch (e: NotEnoughSpaceException) {
                 mutableState.update { it.copy(problem = BackupScreenProblem.NotEnoughSpace(e.neededBytes, e.freeBytes)) }
@@ -226,7 +285,10 @@ class BackupViewModel @Inject constructor(
     /** "Connect Google Drive": first the app's own notice of what it will do in Drive. */
     override fun connectDrive() = mutableState.update { it.copy(driveNotice = true) }
 
-    override fun cancelConnectDrive() = mutableState.update { it.copy(driveNotice = false) }
+    override fun cancelConnectDrive() {
+        listAfterConnect = false
+        mutableState.update { it.copy(driveNotice = false) }
+    }
 
     override fun continueConnectDrive() {
         mutableState.update { it.copy(driveNotice = false) }
@@ -238,7 +300,15 @@ class BackupViewModel @Inject constructor(
 
     fun finishConnectDrive(resultCode: Int, data: Intent?) = work(BackupWork.ConnectingDrive) { show(drive.finishConnect(resultCode, data)) }
 
-    private fun show(step: DriveConnectStep) = mutableState.update {
+    private fun show(step: DriveConnectStep) {
+        if (step !is DriveConnectStep.AskGoogle && listAfterConnect) {
+            listAfterConnect = false
+            if (step is DriveConnectStep.Connected) loadDriveBackups()
+        }
+        showStep(step)
+    }
+
+    private fun showStep(step: DriveConnectStep) = mutableState.update {
         when (step) {
             is DriveConnectStep.AskGoogle -> it.copy(driveConsent = step.consent)
             is DriveConnectStep.Connected, DriveConnectStep.Cancelled -> it
@@ -263,6 +333,60 @@ class BackupViewModel @Inject constructor(
         viewModelScope.launch { drive.folderNoticeRead() }
     }
 
+    override fun restoreFromDrive() {
+        if (mutableState.value.work != null) return
+        viewModelScope.launch {
+            if (drive.state.first() is DriveState.Connected) {
+                loadDriveBackups()
+            } else {
+                closeDriveBackups()
+                listAfterConnect = true
+                connectDrive() // the app's notice first, then Google's screen
+            }
+        }
+    }
+
+    override fun reloadDriveBackups() = loadDriveBackups()
+
+    private fun loadDriveBackups() {
+        listing?.cancel()
+        mutableState.update { it.copy(driveBackups = DriveBackupsUi.Loading) }
+        listing = viewModelScope.launch {
+            val found = when (val list = driveRestore.list()) {
+                is DriveBackupList.Found -> DriveBackupsUi.Found(list.backups)
+                is DriveBackupList.Problem -> DriveBackupsUi.Problem(list.problem, list.detail)
+            }
+            mutableState.update { if (it.driveBackups != null) it.copy(driveBackups = found) else it }
+        }
+    }
+
+    override fun closeDriveBackups() {
+        listing?.cancel()
+        mutableState.update { it.copy(driveBackups = null) }
+    }
+
+    override fun reconnectForDriveBackups() {
+        closeDriveBackups()
+        listAfterConnect = true
+        reconnectDrive()
+    }
+
+    /** Download first, change later: only a backup that arrived whole and passed every check is offered for restore. */
+    override fun chooseDriveBackup(choice: DriveRestoreChoice) {
+        closeDriveBackups()
+        work(BackupWork.DownloadingFromDrive) {
+            when (val fetch = driveRestore.fetch(choice)) {
+                is DriveFetch.Ready -> {
+                    val now = backups.currentCounts()
+                    mutableState.update { it.copy(candidate = RestoreCandidate(fetch.check, now, choice, fetch.store)) }
+                }
+                is DriveFetch.Invalid -> mutableState.update { it.copy(problem = BackupScreenProblem.CantRestore(fetch.problem)) }
+                is DriveFetch.NotEnoughSpace -> mutableState.update { it.copy(problem = BackupScreenProblem.NotEnoughSpace(fetch.neededBytes, fetch.freeBytes)) }
+                is DriveFetch.Problem -> mutableState.update { it.copy(problem = BackupScreenProblem.DriveRestoreFailed(fetch.problem, fetch.detail)) }
+            }
+        }
+    }
+
     override fun disconnectDrive() = mutableState.update { it.copy(driveDisconnectAsked = true) }
 
     override fun cancelDisconnectDrive() = mutableState.update { it.copy(driveDisconnectAsked = false) }
@@ -285,6 +409,14 @@ class BackupViewModel @Inject constructor(
         /** The argument of the backup screen's route: opened to reconnect Drive. */
         const val ReconnectKey = "reconnect"
         private const val ReconnectStartedKey = "reconnect-started"
+
+        /** The argument of the backup screen's route: opened to restore from Drive (Home's offer on a new installation). */
+        const val RestoreFromDriveKey = "restoreFromDrive"
+        private const val RestoreFromDriveStartedKey = "restore-from-drive-started"
+
+        /** The argument of the backup screen's route: opened to restore from a file (Home's offer). */
+        const val RestoreFromFileKey = "restoreFromFile"
+        private const val RestoreFromFileStartedKey = "restore-from-file-started"
     }
 
     private fun work(kind: BackupWork, block: suspend () -> Unit) {

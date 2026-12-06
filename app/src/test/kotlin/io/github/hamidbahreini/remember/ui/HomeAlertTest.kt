@@ -63,6 +63,17 @@ class HomeAlertTest {
     }
 
     @Test
+    fun `the offer to restore that comes while Home is open is seen at the top`() = runComposeUiTest {
+        var state by mutableStateOf(HomeUiState(decks = decks, presets = HomeSamples.presets))
+        setContent { RememberTheme { Home(state) } }
+        onNodeWithText(app.getString(R.string.exam_set_title)).assertIsDisplayed()
+
+        state = state.copy(offerRestore = true) // the last note was deleted
+
+        onNodeWithText(app.getString(R.string.home_restore_offer_title)).assertIsDisplayed()
+    }
+
+    @Test
     fun `an alert doesn't move a list I scrolled down`() = runComposeUiTest {
         var state by mutableStateOf(HomeUiState(decks = decks, presets = HomeSamples.presets))
         setContent { RememberTheme { Home(state) } }

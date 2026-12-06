@@ -28,6 +28,8 @@ fun HomeDestination(
     onOpenDeckOptions: (deckId: Long) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenBackup: (reconnect: Boolean) -> Unit,
+    /** Home's offer on a new installation: restore from Drive (true) or from a file (false). */
+    onRestore: (fromDrive: Boolean) -> Unit,
     onOpenNoteTypes: () -> Unit,
     onOpenStats: () -> Unit,
     onAddNote: (deckId: Long) -> Unit,
@@ -62,6 +64,8 @@ fun HomeDestination(
         onOptions = { onOpenDeckOptions(it.id) },
         onDelete = { deck -> scope.launch { dialog = HomeDialog.Delete(deck, viewModel.deletionPreview(deck.id)) } },
         onExamDate = { dialog = HomeDialog.ExamDate },
+        onRestore = onRestore,
+        onDismissRestoreOffer = viewModel::dismissRestoreOffer,
     )
 
     when (val open = dialog) {

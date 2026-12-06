@@ -119,7 +119,7 @@ object BackupVerifier {
         for (expected in separate) {
             if (!expected.path.startsWith(BackupFormat.MediaFolder) || !BackupFormat.isAllowedPath(expected.path)) return invalid(BackupProblem.Unexpected(expected.path))
             if (!BackupMediaStore.isSha256(expected.sha256)) return invalid(BackupProblem.NotABackup)
-            val stored = store?.file(expected.sha256)?.takeIf { it.isFile } ?: return invalid(BackupProblem.Missing(expected.path))
+            val stored = store?.find(expected.sha256) ?: return invalid(BackupProblem.Missing(expected.path))
             val matches = try {
                 stored.inputStream().use { it.hasSizeAndHash(expected.size, expected.sha256) }
             } catch (e: IOException) {

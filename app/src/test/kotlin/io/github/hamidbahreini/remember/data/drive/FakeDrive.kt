@@ -21,9 +21,9 @@ import mockwebserver3.SocketEffect
  * app relies on them: a resumable upload creates its file only when all of it arrived; checksums and sizes are
  * Drive's own; lists come in pages; the trash hides a file and everything in a folder that is in the trash.
  *
- * It can also misbehave: lose the network ([offline], or after some uploads, [cutAfterUploads]), lose the answer to
- * an upload that did arrive ([loseAnswerOfUpload]), report no SHA-256 ([reportSha256]), change what arrives
- * ([corruptUploads]), or answer anything else ([override]).
+ * It can also misbehave: lose the network ([offline], or after some uploads or downloads, [cutAfterUploads],
+ * [cutAfterDownloads]), lose the answer to an upload that did arrive ([loseAnswerOfUpload]), report no SHA-256
+ * ([reportSha256]), change what arrives ([corruptUploads], [corruptDownloads]), or answer anything else ([override]).
  */
 class FakeDrive(var now: Instant = Instant.parse("2026-12-05T18:00:00Z")) : Dispatcher() {
     class Item(
@@ -31,7 +31,7 @@ class FakeDrive(var now: Instant = Instant.parse("2026-12-05T18:00:00Z")) : Disp
         var name: String,
         val mimeType: String,
         var parents: List<String>,
-        val content: ByteArray?,
+        var content: ByteArray?,
         val createdTime: Instant,
         var trashed: Boolean = false,
         val appProperties: Map<String, String> = emptyMap(),
@@ -53,12 +53,21 @@ class FakeDrive(var now: Instant = Instant.parse("2026-12-05T18:00:00Z")) : Disp
     var loseAnswerOfUpload: Int? = null
     var corruptUploads = false
 
+    /** After this many more downloads arrived whole, the next one breaks off halfway and the network goes away. */
+    var cutAfterDownloads: Int? = null
+
+    /** Downloads arrive changed on the way (Drive itself still reports the right checksums). */
+    var corruptDownloads = false
+
     /** Whether the answer to an upload has the file's checksums (later answers always have them). */
     var checksumsInUploadAnswer = true
     var override: ((RecordedRequest) -> MockResponse?)? = null
 
     /** The names of the files that arrived, in order. */
     val uploaded = mutableListOf<String>()
+
+    /** The names of the files downloaded whole, in order. */
+    val downloaded = mutableListOf<String>()
 
     /** Every request, as "METHOD /path". */
     val requests = mutableListOf<String>()
@@ -77,6 +86,9 @@ class FakeDrive(var now: Instant = Instant.parse("2026-12-05T18:00:00Z")) : Disp
         synchronized(lock) { add(name, "application/octet-stream", listOf(parent), content, appProperties).id }
 
     fun trash(id: String) = synchronized(lock) { items.getValue(id).trashed = true }
+
+    /** The file now holds [content]: Drive's size and checksums follow, its name and properties stay. */
+    fun replace(id: String, content: ByteArray) = synchronized(lock) { items.getValue(id).content = content }
 
     /** Moved by me to the folder [parent] (Drive's "Move to"). */
     fun move(id: String, parent: String) = synchronized(lock) { items.getValue(id).parents = listOf(parent) }
@@ -114,7 +126,7 @@ class FakeDrive(var now: Instant = Instant.parse("2026-12-05T18:00:00Z")) : Disp
                 val item = items[segments[3]] ?: return error(404, "notFound")
                 when (request.method) {
                     "GET" -> if (request.url.queryParameter("alt") == "media") {
-                        MockResponse.Builder().code(200).body(okio.Buffer().write(item.content ?: ByteArray(0))).build()
+                        download(item)
                     } else {
                         json(describe(item))
                     }
@@ -157,6 +169,21 @@ class FakeDrive(var now: Instant = Instant.parse("2026-12-05T18:00:00Z")) : Disp
             }
             else -> error(404, "notFound")
         }
+    }
+
+    private fun download(item: Item): MockResponse {
+        var content = item.content ?: ByteArray(0)
+        if (corruptDownloads && content.isNotEmpty()) content = content.copyOf().also { it[it.lastIndex] = (it[it.lastIndex] + 1).toByte() }
+        val response = MockResponse.Builder().code(200).body(okio.Buffer().write(content))
+        cutAfterDownloads?.let { left ->
+            cutAfterDownloads = left - 1
+            if (left - 1 < 0) {
+                offline = true
+                return response.onResponseBody(SocketEffect.ShutdownConnection).build() // part of it, then nothing
+            }
+        }
+        downloaded += item.name
+        return response.build()
     }
 
     private fun list(request: RecordedRequest): MockResponse {

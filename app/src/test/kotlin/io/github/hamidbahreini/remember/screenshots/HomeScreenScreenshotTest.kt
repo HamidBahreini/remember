@@ -87,6 +87,15 @@ class HomeScreenScreenshotTest(private val variant: ScreenshotVariant) {
     )
 
     @Test
+    fun `a fresh install offers to restore a backup`() = home(
+        "home_restore_offer",
+        HomeUiState(
+            decks = HomeSamples.decks.take(2).map { it.copy(counts = DeckCounts(0, 0, 0, 0)) }, presets = HomeSamples.presets,
+            goal = GoalStatus(DailyGoal(), met = false, cardsLeft = 0, answersToday = 0, millisToday = 0, streak = 0), offerRestore = true,
+        ),
+    )
+
+    @Test
     fun `home after the exam date`() =
         home("home_exam_passed", HomeUiState(decks = HomeSamples.decks.take(2), presets = HomeSamples.presets, exam = ExamCountdown.until(today.minusDays(3), today)))
 

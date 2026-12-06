@@ -121,7 +121,7 @@ class DriveUploadTest {
     )
 
     private fun uploader(settings: AppSettings = this.settings, automatic: AutomaticBackups = automatic(settings)) =
-        DriveUploader(settings, authorizer, api, DriveBackupReader(api), DriveConfig("Remember Test backups", "Test phone"), automatic, folders, clock)
+        DriveUploader(settings, DriveTokens(authorizer), api, DriveBackupReader(api), DriveConfig("Remember Test backups", "Test phone"), automatic, folders, clock)
 
     /** A new Drive for a new try, with the backup folder the app connected. */
     private fun freshDrive() = runBlocking {
@@ -459,7 +459,7 @@ class DriveUploadTest {
         val contents = contents()
         val newest = DriveRetention.complete(contents).first()
         val zip = File(context.cacheDir, "from-drive-${System.nanoTime()}.zip")
-        DriveBackupReader(api).download("t", newest, contents, zip, store)
+        DriveBackupReader(api).download("t", newest, contents.media, zip, store)
 
         val check = BackupVerifier.check(zip, File(context.cacheDir, "check-${System.nanoTime()}"), store) as BackupCheck.Valid
         assertEquals(newest.content.manifest, check.manifest)
@@ -486,7 +486,7 @@ class DriveUploadTest {
         val damaged = newest.copy(content = newest.content.copy(backup = newest.content.backup.copy(sha256 = "0".repeat(64))))
         val zip = File(context.cacheDir, "from-drive-${System.nanoTime()}.zip")
         try {
-            DriveBackupReader(api).download("t", damaged, contents, zip, BackupMediaStore(File(context.cacheDir, "s-${System.nanoTime()}")))
+            DriveBackupReader(api).download("t", damaged, contents.media, zip, BackupMediaStore(File(context.cacheDir, "s-${System.nanoTime()}")))
             throw AssertionError("a file that is not the one its record names must be refused")
         } catch (e: java.io.IOException) {
             assertFalse(zip.exists())

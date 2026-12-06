@@ -31,6 +31,12 @@ sealed interface DriveUploadResult {
     /** Drive is not connected. */
     data object NotConnected : DriveUploadResult
 
+    /**
+     * The app holds no notes yet (a new installation), so there is nothing to protect: no upload. A new phone then
+     * never puts an empty backup at the top of the list I restore from.
+     */
+    data object NothingToUpload : DriveUploadResult
+
     /** The network went away, or Drive is busy: tried again later by itself, without a word. */
     data class TryLater(val detail: String) : DriveUploadResult
 
@@ -40,9 +46,6 @@ sealed interface DriveUploadResult {
 
 /** Something on the phone was not as the upload expected (the backup or a picture changed meanwhile): try again later. */
 private class LocalChanged(message: String) : IOException(message)
-
-/** Google wants me to connect again before the app may use my Drive. */
-private class AccessRemoved(message: String) : IOException(message)
 
 /**
  * Copies the newest daily backup to my Google Drive (SPEC §9.1), complete or not at all:
@@ -57,7 +60,7 @@ private class AccessRemoved(message: String) : IOException(message)
 @Singleton
 class DriveUploader @Inject constructor(
     private val settings: AppSettings,
-    private val authorizer: DriveAuthorizer,
+    private val tokens: DriveTokens,
     private val api: DriveApi,
     private val reader: DriveBackupReader,
     private val config: DriveConfig,
@@ -72,10 +75,10 @@ class DriveUploader @Inject constructor(
             val account = settings.driveAccount.first() ?: return@withLock DriveUploadResult.NotConnected
             val work = File(folders.work, "drive-${System.nanoTime()}")
             try {
-                withToken(account) { token -> uploadNewest(token, work) }
+                tokens.withToken(account) { token -> uploadNewest(token, work) }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: AccessRemoved) {
+            } catch (e: DriveAccessRemoved) {
                 problem(DriveProblemKind.Reconnect, e.message.orEmpty())
             } catch (e: DriveException) {
                 when {
@@ -104,26 +107,6 @@ class DriveUploader @Inject constructor(
         return DriveUploadResult.Problem(problem)
     }
 
-    /** Runs [block] with a token; a token Drive refuses is forgotten and the block runs once more with a fresh one. */
-    private suspend fun withToken(account: DriveAccount, block: suspend (String) -> DriveUploadResult): DriveUploadResult {
-        val first = token(account.email)
-        return try {
-            block(first)
-        } catch (e: DriveException) {
-            if (e.code != 401) throw e
-            authorizer.clearToken(first)
-            block(token(account.email))
-        }
-    }
-
-    private suspend fun token(account: String): String = when (val answer = authorizer.authorize(account)) {
-        is DriveAuthorization.Granted -> answer.token
-        is DriveAuthorization.NeedsConsent, DriveAuthorization.Cancelled -> throw AccessRemoved("Google asks to allow access again")
-        is DriveAuthorization.NotSetUp -> throw DriveException(403, "accessNotConfigured", answer.detail)
-        DriveAuthorization.Offline -> throw IOException("Google can't be reached")
-        is DriveAuthorization.Failed -> throw IOException("Google Play services: ${answer.detail}")
-    }
-
     private suspend fun uploadNewest(token: String, work: File): DriveUploadResult {
         // The account and folder may have changed while this ran (a reconnect); always the latest.
         val account = settings.driveAccount.first() ?: return DriveUploadResult.NotConnected
@@ -138,6 +121,10 @@ class DriveUploader @Inject constructor(
         }
         val manifest = BackupFormat.manifestOf(zip) ?: throw LocalChanged("the daily backup can't be read")
         require(manifest.formatVersion == BackupFormat.SeparateMediaFormatVersion) { "not a daily backup: ${zip.name}" }
+        if (manifest.counts.notes == 0) {
+            Log.i(Tag, "nothing to upload: the app holds no notes yet")
+            return DriveUploadResult.NothingToUpload
+        }
         val device = DriveDevice(settings.installationId(), config.deviceName)
         val stem = DriveBackupLayout.stem(zip.name, device)
 

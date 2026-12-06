@@ -23,7 +23,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * What differs between the apps (real, dev, UI test): the name of the backup folder in Drive; and the phone's name
- * ([deviceName], e.g. "samsung SM-S926B"), written into each backup's record so a list of backups can say which phone
+ * ([deviceName], e.g. "Google Pixel 8"), written into each backup's record so a list of backups can say which phone
  * made it.
  */
 data class DriveConfig(val folderName: String, val deviceName: String = "")

@@ -42,6 +42,8 @@ data class HomeUiState(
     val goal: GoalStatus? = null,
     /** A backup problem I must act on, or one that lasted more than 2 days (SPEC §9.1). */
     val backupAlert: BackupAlert? = null,
+    /** A new installation (no notes yet): Home offers to restore a backup, until I say "Not now" (SPEC §9.1). */
+    val offerRestore: Boolean = false,
 )
 
 /** @property daysLeft 0 on the exam day, negative after it */
@@ -79,14 +81,23 @@ class HomeViewModel @Inject constructor(
             )
         }
 
+    private val restoreOffer = combine(decks.observeNoteCount(), settings.restoreOfferDismissed) { notes, dismissed -> notes == 0 && !dismissed }
+
     val state: StateFlow<HomeUiState> =
         // The alert is looked at again whenever the screen comes back: "more than 2 days" may have passed meanwhile.
-        combine(decksAndGoal, alerts.health, refreshes) { home, health, _ -> home.copy(backupAlert = BackupAlerts.alert(health, clock.instant())) }
+        combine(decksAndGoal, alerts.health, refreshes, restoreOffer) { home, health, _, offer ->
+            home.copy(backupAlert = BackupAlerts.alert(health, clock.instant()), offerRestore = offer)
+        }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     fun refresh() {
         refreshes.value++
+    }
+
+    /** "Not now" on the offer to restore a backup: it doesn't come back on this installation. */
+    fun dismissRestoreOffer() {
+        viewModelScope.launch { settings.setRestoreOfferDismissed() }
     }
 
     /** Stores my exam date; null removes it. */

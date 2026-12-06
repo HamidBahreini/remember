@@ -18,6 +18,12 @@ class BackupFolders(val filesDir: File, val cacheDir: File) {
     /** A file chosen for a restore, copied here while it is checked and until it is restored or let go. */
     val picked = File(cacheDir, "restore")
 
+    /**
+     * A backup brought from Drive for a restore: its zip and the pictures and recordings the app didn't have. Nothing
+     * else changes until it is checked and I confirm; then it is restored and removed, or removed when I cancel.
+     */
+    val fromDrive = File(cacheDir, "restore-drive")
+
     /** The backups the app makes of my data just before a restore replaces it ("Saved before a restore"). */
     val safety = File(filesDir, "backups/safety")
 

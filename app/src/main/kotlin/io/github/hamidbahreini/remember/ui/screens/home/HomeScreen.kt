@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -96,6 +97,9 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     /** The button of a backup alert: "Reconnect" (true) or "Open backups" (false). */
     onBackupAlert: (reconnect: Boolean) -> Unit = {},
+    /** The offer on a new installation: restore from Drive (true) or from a file (false); or "Not now". */
+    onRestore: (fromDrive: Boolean) -> Unit = {},
+    onDismissRestoreOffer: () -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
@@ -122,7 +126,7 @@ fun HomeScreen(
     ) { innerPadding ->
         val decks = state.decks ?: return@Scaffold // still loading: an empty screen for a moment
         val listState = rememberLazyListState()
-        KeepAlertInSight(state.backupAlert != null, listState)
+        KeepTopCardsInSight(listOfNotNull(state.backupAlert, state.offerRestore.takeIf { it }).size, listState)
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().padding(innerPadding),
@@ -130,6 +134,7 @@ fun HomeScreen(
             contentPadding = PaddingValues(bottom = 96.dp),
         ) {
             state.backupAlert?.let { alert -> item(key = "backup-alert") { BackupAlertCard(alert, onBackupAlert) } }
+            if (state.offerRestore) item(key = "restore-offer") { RestoreOfferCard(onRestore, onDismissRestoreOffer) }
             item(key = "exam") { ExamCard(state.exam, onExamDate) }
             state.goal?.let { goal -> item(key = "goal") { GoalLine(goal, onOpenStats) } }
             item(key = "header") { DeckListHeader() }
@@ -155,17 +160,18 @@ fun HomeScreen(
  * A list keeps its first visible item in place when an item comes above it, so a backup alert that comes while Home
  * is open would land above the screen, unseen. That is the usual case: opening the app lets an upload that waited
  * (Battery Saver, no network) run at once, and it finds the problem a second later (seen on the phone). A list at its
- * top stays at its top, so the alert is seen; a list I scrolled down stays where it is.
+ * top stays at its top, so the alert is seen; a list I scrolled down stays where it is. The same for the offer to
+ * restore a backup, which can come while Home is open (the last note deleted).
  */
 @Composable
-private fun KeepAlertInSight(alertShown: Boolean, listState: LazyListState) {
-    val shownBefore = remember { BooleanArray(1) } // not state: only this effect reads it
+private fun KeepTopCardsInSight(topCards: Int, listState: LazyListState) {
+    val before = remember { IntArray(1) } // not state: only this effect reads it
     SideEffect {
         // Runs before the list is measured with the new item, so the list's position is still the one I see.
-        if (alertShown && !shownBefore[0] && listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
+        if (topCards > before[0] && listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
             listState.requestScrollToItem(0)
         }
-        shownBefore[0] = alertShown
+        before[0] = topCards
     }
 }
 
@@ -208,6 +214,28 @@ private fun BackupAlertCard(alert: BackupAlert, onAction: (reconnect: Boolean) -
             Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer)
             TextButton(onClick = { onAction(reconnect) }, modifier = Modifier.align(Alignment.End)) {
                 Text(stringResource(if (reconnect) R.string.backup_drive_reconnect else R.string.home_backup_open))
+            }
+        }
+    }
+}
+
+/**
+ * On a new installation (no notes yet): bring my data from another phone (SPEC §9.1). From Google Drive opens the list
+ * of backups there (connecting Drive first); from a file opens the system file picker.
+ */
+@Composable
+private fun RestoreOfferCard(onRestore: (fromDrive: Boolean) -> Unit, onDismiss: () -> Unit) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 16.dp, end = 16.dp),
+    ) {
+        Column(modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.home_restore_offer_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            Text(stringResource(R.string.home_restore_offer_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            FlowRow(modifier = Modifier.align(Alignment.End), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.home_restore_offer_not_now)) }
+                TextButton(onClick = { onRestore(false) }) { Text(stringResource(R.string.home_restore_offer_file)) }
+                TextButton(onClick = { onRestore(true) }) { Text(stringResource(R.string.home_restore_offer_drive)) }
             }
         }
     }

@@ -44,6 +44,16 @@ class AppSettings(private val store: DataStore<Preferences>) {
         }
     }
 
+    /**
+     * I closed Home's offer to restore a backup on this new installation ("Not now"). It belongs to this installation:
+     * a backup never carries it, and a restore keeps it.
+     */
+    val restoreOfferDismissed: Flow<Boolean> = store.data.map { it[RestoreOfferDismissedKey] == true }
+
+    suspend fun setRestoreOfferDismissed() {
+        store.edit { it[RestoreOfferDismissedKey] = true }
+    }
+
     suspend fun setExamDate(date: LocalDate?) {
         store.edit { preferences ->
             if (date == null) preferences.remove(ExamDate) else preferences[ExamDate] = date.toString()
@@ -373,6 +383,7 @@ class AppSettings(private val store: DataStore<Preferences>) {
         private val InstallationIdKey = stringPreferencesKey("installation_id")
         private val InstallationIdPattern = Regex("[0-9a-f]{32}")
         private val AutomaticBackupAtKey = longPreferencesKey("automatic_backup_at")
+        private val RestoreOfferDismissedKey = booleanPreferencesKey("restore_offer_dismissed")
 
         /** What a disconnect forgets with the account. */
         private val DriveStatusKeys = listOf(DriveConnectedAtKey, DriveUploadedAtKey, DriveProblemKey, DriveProblemAtKey, DriveProblemDetailKey, DriveFolderRenewedKey)
@@ -380,7 +391,7 @@ class AppSettings(private val store: DataStore<Preferences>) {
         /** Settings that describe this installation, not my study: a backup leaves them out, a restore keeps them. */
         private val InstallationOnly = setOf(
             LastBackupAt.name, AutomaticBackupFailedAt.name, AutomaticBackupFailureDetail.name, DriveAccountKey.name, DriveFolderKey.name,
-            InstallationIdKey.name, AutomaticBackupAtKey.name,
+            InstallationIdKey.name, AutomaticBackupAtKey.name, RestoreOfferDismissedKey.name,
         ) + DriveStatusKeys.map { it.name }
 
         // One store per file: DataStore refuses to open the same file twice.

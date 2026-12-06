@@ -28,13 +28,16 @@ fun BackupDestination(onBack: () -> Unit, viewModel: BackupViewModel = hiltViewM
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         viewModel.finishConnectDrive(result.resultCode, result.data)
     }
+    val chooseFile = { open.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }
     BackupScreen(
         state = state,
         actions = viewModel,
         onBackUp = { create.launch(viewModel.suggestedName()) },
-        onChooseFile = { open.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) },
+        onChooseFile = chooseFile,
         onBack = onBack,
     )
+    // Opened from Home's offer to restore from a file: the file picker at once.
+    LaunchedEffect(Unit) { if (viewModel.takeRestoreFromFileRequest()) chooseFile() }
     LaunchedEffect(state.driveConsent) {
         state.driveConsent?.let { pending ->
             viewModel.driveConsentShown()

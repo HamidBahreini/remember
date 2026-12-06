@@ -51,7 +51,7 @@ object RestoreStager {
             }
             for (file in backup.manifest.separateMedia) {
                 if (!file.path.startsWith(BackupFormat.MediaFolder) || !BackupFormat.isAllowedPath(file.path)) throw IOException("${file.path} may not be restored")
-                val stored = store?.file(file.sha256)?.takeIf { it.isFile } ?: throw IOException("${file.path} is missing")
+                val stored = store?.find(file.sha256) ?: throw IOException("${file.path} is missing")
                 val copied = stored.inputStream().use { input -> File(partial, file.path).outputStream().use { input.copyWithHash(it) } }
                 if (copied.first != file.size || copied.second != file.sha256) throw IOException("${file.path} changed since it was checked")
             }

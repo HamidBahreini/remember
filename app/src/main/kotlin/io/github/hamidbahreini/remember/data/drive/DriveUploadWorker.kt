@@ -73,7 +73,7 @@ class DriveUploadWorker(context: Context, parameters: WorkerParameters) : Corout
         val result = uploader.upload()
         Log.i(DriveLogTag, "try ${runAttemptCount + 1}: $result")
         return when (result) {
-            is DriveUploadResult.Done, DriveUploadResult.NotConnected -> Result.success()
+            is DriveUploadResult.Done, DriveUploadResult.NotConnected, DriveUploadResult.NothingToUpload -> Result.success()
             // No network or Drive busy: again later, quietly, as often as needed.
             is DriveUploadResult.TryLater -> Result.retry()
             // Connect again, free space, set up: nothing to retry until I act; the next daily backup tries again.

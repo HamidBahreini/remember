@@ -45,9 +45,13 @@ data class NoteEditorRoute(val noteId: Long = 0, val deckId: Long = 0)
 @Serializable
 data object SettingsRoute
 
-/** Backup and restore (SPEC §9); [reconnect]: opened from Home's "Reconnect", so Google's screen comes at once. */
+/**
+ * Backup and restore (SPEC §9). Opened from Home: [reconnect] for "Reconnect" (Google's screen comes at once);
+ * [restoreFromDrive] and [restoreFromFile] for the offer on a new installation (the list of backups in Drive, or the
+ * system file picker, at once).
+ */
 @Serializable
-data class BackupRoute(val reconnect: Boolean = false)
+data class BackupRoute(val reconnect: Boolean = false, val restoreFromDrive: Boolean = false, val restoreFromFile: Boolean = false)
 
 /** The list of note types. */
 @Serializable
@@ -80,6 +84,7 @@ fun RememberNavHost(
                 onOpenDeckOptions = { deckId -> navController.navigate(DeckOptionsRoute(deckId)) },
                 onOpenSettings = { navController.navigate(SettingsRoute) },
                 onOpenBackup = { reconnect -> navController.navigate(BackupRoute(reconnect)) },
+                onRestore = { fromDrive -> navController.navigate(BackupRoute(restoreFromDrive = fromDrive, restoreFromFile = !fromDrive)) },
                 onOpenNoteTypes = { navController.navigate(NoteTypesRoute) },
                 onOpenStats = { navController.navigate(StatsRoute) },
                 onAddNote = { deckId -> navController.navigate(NoteEditorRoute(deckId = deckId)) },

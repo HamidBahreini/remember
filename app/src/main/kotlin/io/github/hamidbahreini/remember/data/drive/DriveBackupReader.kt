@@ -47,18 +47,20 @@ class DriveBackupReader @Inject constructor(private val api: DriveApi) {
     }
 
     /**
-     * Brings [backup] to the phone: its zip to [target], and the pictures and recordings it needs into [store] (those
-     * it holds already are not downloaded again). Each file must be exactly the one the record names; then the zip
-     * can be checked and restored like a daily backup of this phone ([io.github.hamidbahreini.remember.data.backup.BackupVerifier]).
+     * Brings [backup] to the phone: its zip to [target], and the pictures and recordings it needs (from [media], the
+     * files of the media folder in Drive) into [store]; those the store already has (or its fallback) are not
+     * downloaded again. Each file must be exactly the one the record names; then the zip can be checked and restored
+     * like a daily backup of this phone ([io.github.hamidbahreini.remember.data.backup.BackupVerifier]).
      *
-     * @throws IOException if a file can't be downloaded or is not the one the record names
+     * @throws DriveFileMismatch if a file in Drive is missing or is not the one the record names
+     * @throws IOException if a file can't be downloaded (the connection broke off) or saved
      */
-    suspend fun download(token: String, backup: DriveBackup, contents: DriveContents, target: File, store: BackupMediaStore) {
+    suspend fun download(token: String, backup: DriveBackup, media: List<DriveItem>, target: File, store: BackupMediaStore) {
         val partial = File(target.path + ".partial")
         try {
             api.download(token, backup.zip.id, partial)
             val sum = sums(partial)
-            if (sum.size != backup.content.backup.size || sum.sha256 != backup.content.backup.sha256) throw IOException("${backup.zip.name} is not the file its record names")
+            if (sum.size != backup.content.backup.size || sum.sha256 != backup.content.backup.sha256) throw DriveFileMismatch("${backup.zip.name} is not the file its record names")
             if (target.exists() && !target.delete()) throw IOException("Could not replace $target")
             if (!partial.renameTo(target)) throw IOException("Could not keep $target")
         } finally {
@@ -66,15 +68,20 @@ class DriveBackupReader @Inject constructor(private val api: DriveApi) {
         }
         for (needed in backup.content.media) {
             if (store.has(needed.sha256, needed.size)) continue
-            val item = contents.media.firstOrNull { it.name == needed.name && it.matches(needed.size, needed.sha256, needed.md5) }
-                ?: throw IOException("${needed.name} is missing in Drive")
+            val item = media.firstOrNull { it.name == needed.name && it.matches(needed.size, needed.sha256, needed.md5) }
+                ?: throw DriveFileMismatch("${needed.name} is missing in Drive")
             val download = File(target.parentFile, "media-${needed.sha256}.partial")
             try {
                 api.download(token, item.id, download)
-                store.put(download, needed.sha256, needed.size) // checks the SHA-256 while it copies
+                val sum = sums(download)
+                if (sum.size != needed.size || sum.sha256 != needed.sha256) throw DriveFileMismatch("${needed.name} is not the file its record names")
+                store.put(download, needed.sha256, needed.size) // checks the SHA-256 again while it copies
             } finally {
                 download.delete()
             }
         }
     }
 }
+
+/** A file of a backup in Drive is missing, or is not the file its record names: the backup can't be brought back. */
+class DriveFileMismatch(message: String) : IOException(message)

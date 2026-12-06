@@ -8,19 +8,25 @@ import java.security.MessageDigest
  * The pictures and recordings that backups keep apart from their zip ([BackupManifest.separateMedia]): one copy of
  * each, named by its SHA-256 (SPEC §9). The daily backups in the app keep theirs here, so seventeen backups don't
  * hold seventeen copies, and a kept backup stays restorable whatever happens to the media folder later.
+ *
+ * A store with a [fallback] also finds what the fallback holds: a backup brought from Drive keeps the files it
+ * downloaded in a store of its own, and the ones the app had already come from the app's store.
  */
-class BackupMediaStore(val folder: File) {
+class BackupMediaStore(val folder: File, private val fallback: BackupMediaStore? = null) {
     /** Where the file with this SHA-256 is (or would be). */
     fun file(sha256: String): File {
         require(isSha256(sha256)) { "Not a SHA-256: $sha256" }
         return File(folder, sha256)
     }
 
-    /** Whether the file with this SHA-256 and size is here. Its content is checked when it is used. */
-    fun has(sha256: String, size: Long): Boolean = file(sha256).let { it.isFile && it.length() == size }
+    /** Whether the file with this SHA-256 and size is here (or in the fallback). Its content is checked when it is used. */
+    fun has(sha256: String, size: Long): Boolean = file(sha256).let { it.isFile && it.length() == size } || fallback?.has(sha256, size) == true
+
+    /** The file with this SHA-256, here or in the fallback; null if neither has it. Its content is checked when it is used. */
+    fun find(sha256: String): File? = file(sha256).takeIf { it.isFile } ?: fallback?.find(sha256)
 
     /**
-     * Puts a copy of [source] here, unless the store already has it. The copy is checked against [sha256] while it is
+     * Puts a copy of [source] here, unless the store (or its fallback) already has it. The copy is checked against [sha256] while it is
      * written and only gets its name once it is complete.
      *
      * @throws IOException if [source] can't be read or is not the file with this SHA-256 (any more)

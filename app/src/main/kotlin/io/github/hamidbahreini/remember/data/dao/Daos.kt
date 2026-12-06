@@ -65,6 +65,7 @@ interface NoteDao {
     @Query("SELECT * FROM note WHERE id = :id") suspend fun byId(id: Long): NoteEntity?
     @Query("SELECT * FROM note WHERE guid = :guid") suspend fun byGuid(guid: String): NoteEntity?
     @Query("SELECT COUNT(*) FROM note") suspend fun count(): Int
+    @Query("SELECT COUNT(*) FROM note") fun observeCount(): Flow<Int>
 
     /** Notes that have all their cards in [deckIds]. Deleting those decks deletes these notes. */
     @Query(
