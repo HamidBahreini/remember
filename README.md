@@ -4,7 +4,9 @@ Remember (in Persian: یاد) is an Android app for learning French and English.
 
 It is built for one learner on one phone: no account, no server, no ads, no tracking.
 
-> **Status: early development.** Phase 1 of 8 (the offline study core) is in progress. You can already study the two built-in French lessons with audio and pictures, create decks, and add, edit and browse your own notes with pictures and recordings. The remaining settings come next. See [`docs/PROGRESS.md`](docs/PROGRESS.md) and the full plan in [`SPEC.md`](SPEC.md).
+Website: [hamidbahreini.github.io/remember](https://hamidbahreini.github.io/remember/) · [Privacy policy](https://hamidbahreini.github.io/remember/privacy.html) · [Terms of service](https://hamidbahreini.github.io/remember/terms.html)
+
+> **Status: early development.** Phase 1 of 8 (the offline study core) is done. Phase 2 (data safety) is in progress: backup files, restore and daily backups in the app work; backups to your own Google Drive come next. See [`docs/PROGRESS.md`](docs/PROGRESS.md) and the full plan in [`SPEC.md`](SPEC.md).
 
 ## Screenshots
 
@@ -32,12 +34,13 @@ Taken on the Android emulator with fresh app data.
 - **TEF Canada exam-date countdown** on the home screen.
 
 **Planned** (see SPEC §10)
-- **Backups to your own Google Drive** (Phase 2): "Back up now", automatic daily backups, and restore on a new phone, with all cards, review history, media and settings (never API keys). Your data goes only to your own Drive. Plus backups to any folder you choose, CSV/JSON import and export, later Anki `.apkg`.
+- **Backups to your own Google Drive** (Phase 2): automatic daily backups and restore on a new phone, with all cards, review history, media and settings (never API keys). Your data goes only to your own Drive, and the app sees only the files it created there. (Backup files you save yourself and daily backups in the app already work.) Later: CSV/JSON import and export, and Anki `.apkg`.
 - Ask AI about a card (Claude or Gemini), AI-suggested cards that wait in an inbox for your approval, AI pictures.
 - A voice tutor that writes down your mistakes and turns them into cards.
 - TEF Canada practice for all four skills, with a mock exam and unofficial level estimates.
 
 ## Privacy
+The full [privacy policy](https://hamidbahreini.github.io/remember/privacy.html) is on the website.
 - **Your study data stays on your phone.** Cards, review history, pictures and recordings are stored only in the app's private storage. Android's cloud backup and device-to-device transfer are turned off for the app. Backups (Phase 2) are files that you create yourself, in a place you choose, or in your own Google Drive; they never go to the developer or to any other server.
 - **No account, no server, no analytics, no telemetry, no ads.**
 - **AI features (planned) talk directly to the provider** (Anthropic or Google) from your phone, using your own API key. Nothing goes through any other server. Only the text that a request needs is sent.

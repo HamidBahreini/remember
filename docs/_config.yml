@@ -1,0 +1,5 @@
+# GitHub Pages serves this folder as the project's website: https://hamidbahreini.github.io/remember/
+# Only the pages below are part of it; the rest of docs/ stays in the repository.
+exclude:
+  - PROGRESS.md
+  - lessons

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remember: privacy policy</title>
+<meta name="description" content="How the Remember app handles your data: no server, no analytics, your data on your phone and in your own Google Drive.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<h1>Privacy policy</h1>
+<p class="lead">Remember, the flashcard app for French and English</p>
+<p class="muted">Last updated: December 5, 2026</p>
+<nav>
+  <a href="./">Remember home</a>
+  <a href="terms.html">Terms of service</a>
+  <a href="https://github.com/HamidBahreini/remember">Source code</a>
+</nav>
+
+<div class="box">
+<h2>In short</h2>
+<ul>
+  <li>Remember has <strong>no server, no account, no analytics, no ads and no tracking</strong>. The developer receives none of your data.</li>
+  <li>Your study data is stored <strong>on your phone</strong>.</li>
+  <li>If you turn on Google Drive backups, your backups go to <strong>your own Google Drive</strong>. The app can see only the files it created there.</li>
+  <li>When AI features arrive (not yet), your requests will go <strong>directly from your phone</strong> to the AI provider you choose, with your own API key.</li>
+</ul>
+</div>
+
+<h2>What the app stores, and where</h2>
+<p>Remember keeps everything you create in its private storage on your phone, where other apps can't read it:</p>
+<ul>
+  <li>your decks, notes and cards, the history of your answers, and your statistics, daily goal and streak;</li>
+  <li>pictures you add from the camera, the gallery or the clipboard. Each picture is re-encoded from its pixels, so its location, camera model and other metadata are never stored;</li>
+  <li>recordings you make in the app. The microphone is used only while you record. The recordings you make to compare yourself with a card are deleted when the study session ends;</li>
+  <li>your settings, including an optional learner profile (for example your native language and your level), which stays on the phone.</li>
+</ul>
+<p>Android's own cloud backup and device-to-device transfer are turned off for the app. The app keeps a daily backup in its private storage, and you can save a backup file wherever you choose. Uninstalling the app deletes everything it stored on the phone.</p>
+
+<h2>Google Drive backups (optional)</h2>
+<p>You can connect the app to your Google account so that it backs up your data to your own Google Drive. If you never connect it, the app does not contact Google for backups.</p>
+<ul>
+  <li><strong>Permission.</strong> The app asks Google only for the permission called <code>drive.file</code>: “See, edit, create, and delete only the specific Google Drive files you use with this app.” It <strong>cannot see, read or change any other file</strong> in your Drive.</li>
+  <li><strong>What it uploads.</strong> Your backups: your decks, notes, cards and answer history, your settings, and your pictures and recordings. They go into a folder named “Remember backups” in your Drive, where you can see, download or delete them yourself.</li>
+  <li><strong>What it reads and deletes.</strong> The app reads only the backups it made, to list them and to restore one on your phone when you ask. It deletes only its own older backups, to keep 7 daily, 4 weekly and 6 monthly ones; Drive keeps deleted files in its trash for 30 days.</li>
+  <li><strong>Your account.</strong> The app may read the email address of the Google account you connect, only to show you which account it backs up to. It stays on your phone.</li>
+  <li><strong>The path of your data.</strong> Sign-in happens through Google on your phone, and the access Google gives the app stays on your phone. Your backups travel directly between your phone and Google. Nothing goes to the developer or to any other server. Google gives the developer only usage statistics for the app, such as the number of requests, and never the content of your files.</li>
+  <li><strong>No other use.</strong> Data from your Google account is used only to back up and restore your own data. It is never sold, never used for advertising, never shared with anyone, never used to train AI models, and never read by people.</li>
+  <li><strong>Stopping.</strong> Use “Disconnect” in the app, or remove Remember's access at any time on <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>. Your backups stay in your Drive until you delete them.</li>
+</ul>
+<p>Remember's use and transfer of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. Google's own <a href="https://policies.google.com/privacy">privacy policy</a> applies to what is stored in your Google account.</p>
+
+<h2>AI features (planned, not in the app yet)</h2>
+<p>Later versions will let you ask an AI about a card, get suggested cards, and practise speaking with a voice tutor, using Claude (Anthropic) or Gemini (Google). When they arrive:</p>
+<ul>
+  <li>requests go <strong>directly from your phone to the provider you choose</strong>, using an API key that you create with that provider and type into the app. No other server is involved;</li>
+  <li>only what a request needs is sent, for example the text of a card and your question, or your speech while you talk to the tutor. The provider's own terms and privacy policy apply to it;</li>
+  <li>your API keys are stored on your phone, encrypted with Android Keystore. They are never put in backups, never logged, and never sent to the developer.</li>
+</ul>
+
+<h2>Internet and permissions</h2>
+<ul>
+  <li><strong>Internet:</strong> used only to reach Google Drive when you connect it, and later the AI provider you set up. Studying works offline. Cards themselves can't reach the internet.</li>
+  <li><strong>Microphone:</strong> only while you record.</li>
+  <li>The app has <strong>no camera permission</strong> (your camera app takes the photo) and sees only the pictures you pick in the gallery.</li>
+  <li>Text-to-speech uses the voices installed on your phone.</li>
+</ul>
+
+<h2>This website</h2>
+<p>This website is hosted by GitHub Pages. It uses no cookies, no analytics and no third-party scripts. GitHub may keep technical logs of visits, such as IP addresses; see <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</p>
+
+<h2>Changes</h2>
+<p>If this policy changes, the new version is published on this page with a new date. Every earlier version is kept in the <a href="https://github.com/HamidBahreini/remember/commits/main/docs/privacy.html">history of the source code</a>.</p>
+
+<h2>Contact</h2>
+<p>For questions about privacy, open an issue on <a href="https://github.com/HamidBahreini/remember/issues">GitHub</a>. Issues are public, so please don't include personal information in them.</p>
+
+<footer>
+  <a href="./">Remember</a> · <a href="terms.html">Terms of service</a> · <a href="https://github.com/HamidBahreini/remember">Source code</a>
+</footer>
+</main>
+</body>
+</html>
