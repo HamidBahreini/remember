@@ -7,6 +7,7 @@ import androidx.room.Room
 import androidx.sqlite.db.SupportSQLiteDatabase
 import io.github.hamidbahreini.remember.data.backup.AutomaticBackups
 import io.github.hamidbahreini.remember.data.backup.BackupFolders
+import io.github.hamidbahreini.remember.data.backup.BackupFormat
 import io.github.hamidbahreini.remember.data.backup.BackupMediaStore
 import io.github.hamidbahreini.remember.data.backup.BackupRepository
 import io.github.hamidbahreini.remember.data.backup.BackupVerifier
@@ -20,6 +21,9 @@ import io.github.hamidbahreini.remember.data.entities.MediaEntity
 import io.github.hamidbahreini.remember.data.entities.MediaOrigin
 import io.github.hamidbahreini.remember.data.entities.ReviewLogEntity
 import io.github.hamidbahreini.remember.data.insertFixture
+import io.github.hamidbahreini.remember.data.repositories.DeckRepository
+import io.github.hamidbahreini.remember.data.repositories.LessonInstaller
+import io.github.hamidbahreini.remember.data.repositories.NoteRepository
 import io.github.hamidbahreini.remember.data.testDatabase
 import io.github.hamidbahreini.remember.media.MediaFiles
 import io.github.hamidbahreini.remember.settings.AppLanguageManager
@@ -421,18 +425,59 @@ class DriveRestoreTest {
         assertEquals(listOf("New phone", "Old phone"), listed(restore(newPhone, newAutomatic)).map { it.phone }.distinct())
     }
 
-    @Test
-    fun `an app with no notes uploads nothing, so a new phone never puts an empty backup at the top of the list`() = runBlocking {
-        db.close()
-        db = testDatabase(starterContent = true) // a fresh install: presets and decks, no notes
-        val automatic = automatic()
-        assertTrue(automatic.backUpNow() is DailyBackupResult.Made)
+    /** A new installation's database: the starter content and every built-in lesson, no study of mine. */
+    private fun newInstallation(): RememberDatabase = runBlocking {
+        testDatabase(starterContent = true).also { fresh ->
+            LessonInstaller(fresh, DeckRepository(fresh, clock), NoteRepository(fresh, clock), newSettings()).installMissing()
+        }
+    }
 
+    @Test
+    fun `a new installation with only the built-in lessons uploads nothing, so it never puts an empty backup at the top of the list`() = runBlocking {
+        val studied = db
+        db = newInstallation()
+        try {
+            assertTrue(db.noteDao().count() > 0)
+            val automatic = automatic()
+            assertTrue(automatic.backUpNow() is DailyBackupResult.Made)
+            assertEquals(false, automatic.list().single().file.let { BackupFormat.manifestOf(it)!!.holdsMyStudy })
+
+            assertEquals(DriveUploadResult.NothingToUpload, uploader(settings, automatic).upload())
+            assertTrue(drive.uploaded.isEmpty())
+            assertEquals(listOf(folderId), drive.all().map { it.id })
+            assertNull(settings.driveStatus.first().problem)
+            assertNull(settings.driveStatus.first().lastUploadAt)
+
+            // Connecting asks for an upload at once; with no daily backup yet, one is made, and still nothing is sent.
+            folders.daily.deleteRecursively()
+            assertEquals(DriveUploadResult.NothingToUpload, uploader(settings, automatic).upload())
+            assertEquals(1, automatic.list().size)
+            assertTrue(drive.uploaded.isEmpty())
+        } finally {
+            db.close()
+            db = studied
+        }
+    }
+
+    @Test
+    fun `after a restore on a new phone, the first upload carries the restored study, not the backup made before it`() = runBlocking {
+        val studied = db
+        db = newInstallation() // the new phone, connected to Drive before the restore
+        val automatic = automatic()
         assertEquals(DriveUploadResult.NothingToUpload, uploader(settings, automatic).upload())
-        assertTrue(drive.uploaded.isEmpty())
-        assertEquals(listOf(folderId), drive.all().map { it.id })
-        assertNull(settings.driveStatus.first().problem)
-        assertNull(settings.driveStatus.first().lastUploadAt)
+        val before = automatic.list().single()
+        db.close()
+
+        db = studied // what the restore brought
+        later(Duration.ofMinutes(5))
+        val done = uploader(settings, automatic).upload()
+
+        assertTrue(done.toString(), done is DriveUploadResult.Done)
+        val uploaded = listed().single()
+        assertTrue(uploaded.thisPhone)
+        assertEquals(true, uploaded.backup.content.manifest.holdsMyStudy)
+        assertEquals(1, uploaded.counts.reviewLogs)
+        assertNotEquals(before.file.name, automatic.list().first().file.name) // a fresh daily backup, made for this upload
     }
 
     private fun SupportSQLiteDatabase.rows(table: String): List<String> = query("SELECT * FROM $table ORDER BY id").use { cursor ->

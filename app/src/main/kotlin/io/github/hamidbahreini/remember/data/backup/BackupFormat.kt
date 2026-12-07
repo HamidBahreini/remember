@@ -101,6 +101,12 @@ data class BackupManifest(
      * each as `media/<name>` with its size and SHA-256: a [BackupMediaStore] holds them by their SHA-256.
      */
     val separateMedia: List<BackupFile> = emptyList(),
+    /**
+     * Whether the backup holds study of mine (an answer, a note of my own, a change), not only the built-in lessons of
+     * a new installation. Null in backups made before it was written (task 2.16). Not a count: a restore checks only
+     * the counts.
+     */
+    val holdsMyStudy: Boolean? = null,
 ) {
     val created: Instant get() = Instant.parse(createdAt)
 }

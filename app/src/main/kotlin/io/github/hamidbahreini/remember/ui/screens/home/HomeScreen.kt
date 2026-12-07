@@ -97,7 +97,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     /** The button of a backup alert: "Reconnect" (true) or "Open backups" (false). */
     onBackupAlert: (reconnect: Boolean) -> Unit = {},
-    /** The offer on a new installation: restore from Drive (true) or from a file (false); or "Not now". */
+    /** The offer on a new installation (no study of mine yet): restore from Drive (true) or from a file (false); or "Not now". */
     onRestore: (fromDrive: Boolean) -> Unit = {},
     onDismissRestoreOffer: () -> Unit = {},
 ) {
@@ -220,7 +220,7 @@ private fun BackupAlertCard(alert: BackupAlert, onAction: (reconnect: Boolean) -
 }
 
 /**
- * On a new installation (no notes yet): bring my data from another phone (SPEC §9.1). From Google Drive opens the list
+ * On a new installation (only the built-in lessons, no study of mine): bring my data from another phone (SPEC §9.1). From Google Drive opens the list
  * of backups there (connecting Drive first); from a file opens the system file picker.
  */
 @Composable

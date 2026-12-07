@@ -2,6 +2,7 @@ package io.github.hamidbahreini.remember.data.backup
 
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
+import io.github.hamidbahreini.remember.data.dao.HoldsMyStudySql
 import io.github.hamidbahreini.remember.data.db.PreMigrationBackup
 import java.io.File
 
@@ -13,6 +14,8 @@ data class DatabaseInspection(
     val intact: Boolean,
     /** The row counts; media files are counted elsewhere, so [BackupCounts.mediaFiles] is 0. */
     val counts: BackupCounts,
+    /** Whether it holds study of mine ([HoldsMyStudySql]); null if its schema can't tell. */
+    val holdsMyStudy: Boolean? = null,
 )
 
 object BackupDatabase {
@@ -26,7 +29,12 @@ object BackupDatabase {
     fun inspect(file: File): DatabaseInspection? = try {
         SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS, PreMigrationBackup.KeepTheFile).use { db ->
             val intact = db.rawQuery("PRAGMA integrity_check", null).use { it.moveToFirst() && it.getString(0) == "ok" && !it.moveToNext() }
-            DatabaseInspection(db.version, intact, counts { sql -> db.rawQuery(sql, null).use { if (it.moveToFirst()) it.getInt(0) else 0 } })
+            val mine = try {
+                db.rawQuery(HoldsMyStudySql, null).use { it.moveToFirst() && it.getInt(0) != 0 }
+            } catch (e: SQLiteException) {
+                null // an older schema without these columns
+            }
+            DatabaseInspection(db.version, intact, counts { sql -> db.rawQuery(sql, null).use { if (it.moveToFirst()) it.getInt(0) else 0 } }, mine)
         }
     } catch (e: SQLiteException) {
         null

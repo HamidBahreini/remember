@@ -16,6 +16,16 @@ import io.github.hamidbahreini.remember.data.entities.ReviewLogEntity
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
 
+/**
+ * Whether the database holds study of mine (SPEC §9.1): an answer, a note that is not one of the built-in lessons'
+ * (they come as imports tagged "lesson-…"), or a note changed by me or the AI. A new installation holds only the
+ * built-in lessons, so this is false there; it decides Home's offer to restore and whether a backup is worth uploading.
+ */
+const val HoldsMyStudySql =
+    "SELECT EXISTS(SELECT 1 FROM review_log)" +
+        " OR EXISTS(SELECT 1 FROM note WHERE source != 'import' OR tags NOT LIKE '% lesson-%')" +
+        " OR EXISTS(SELECT 1 FROM note_version WHERE changedBy != 'import')"
+
 @Dao
 interface DeckConfigDao {
     @Insert suspend fun insert(config: DeckConfigEntity): Long
@@ -65,7 +75,7 @@ interface NoteDao {
     @Query("SELECT * FROM note WHERE id = :id") suspend fun byId(id: Long): NoteEntity?
     @Query("SELECT * FROM note WHERE guid = :guid") suspend fun byGuid(guid: String): NoteEntity?
     @Query("SELECT COUNT(*) FROM note") suspend fun count(): Int
-    @Query("SELECT COUNT(*) FROM note") fun observeCount(): Flow<Int>
+    @Query(HoldsMyStudySql) fun observeHoldsMyStudy(): Flow<Boolean>
 
     /** Notes that have all their cards in [deckIds]. Deleting those decks deletes these notes. */
     @Query(

@@ -32,8 +32,8 @@ sealed interface DriveUploadResult {
     data object NotConnected : DriveUploadResult
 
     /**
-     * The app holds no notes yet (a new installation), so there is nothing to protect: no upload. A new phone then
-     * never puts an empty backup at the top of the list I restore from.
+     * The app holds no study of mine yet (a new installation, with only the built-in lessons), so there is nothing to
+     * protect: no upload. A new phone then never puts an empty backup at the top of the list I restore from.
      */
     data object NothingToUpload : DriveUploadResult
 
@@ -107,6 +107,12 @@ class DriveUploader @Inject constructor(
         return DriveUploadResult.Problem(problem)
     }
 
+    /** A copy of the newest daily backup in [work], taken while no daily backup thins them out. */
+    private suspend fun newestDailyBackup(work: File): File = automatic.lock.withLock {
+        val newest = automatic.list().firstOrNull() ?: throw LocalChanged("no daily backup")
+        File(work, newest.file.name).also { newest.file.copyTo(it, overwrite = true) }
+    }
+
     private suspend fun uploadNewest(token: String, work: File): DriveUploadResult {
         // The account and folder may have changed while this ran (a reconnect); always the latest.
         val account = settings.driveAccount.first() ?: return DriveUploadResult.NotConnected
@@ -114,15 +120,22 @@ class DriveUploader @Inject constructor(
 
         // The newest daily backup, copied while no daily backup thins them out, so it can't vanish during the upload.
         // Without one (Drive just connected, no daily backup yet), one is made now.
-        if (automatic.list().isEmpty() && automatic.backUpNow() is DailyBackupResult.Failed) throw LocalChanged("no daily backup could be made")
-        val zip = automatic.lock.withLock {
-            val newest = automatic.list().firstOrNull() ?: throw LocalChanged("no daily backup")
-            File(work, newest.file.name).also { newest.file.copyTo(it, overwrite = true) }
+        var madeNow = false
+        if (automatic.list().isEmpty()) {
+            if (automatic.backUpNow() is DailyBackupResult.Failed) throw LocalChanged("no daily backup could be made")
+            madeNow = true
         }
-        val manifest = BackupFormat.manifestOf(zip) ?: throw LocalChanged("the daily backup can't be read")
+        var zip = newestDailyBackup(work)
+        var manifest = BackupFormat.manifestOf(zip) ?: throw LocalChanged("the daily backup can't be read")
+        if (manifest.holdsMyStudy == false && !madeNow) {
+            // Made before my study came, for example on a new phone before a restore: a fresh one says what is there now.
+            if (automatic.backUpNow() is DailyBackupResult.Failed) throw LocalChanged("no daily backup could be made")
+            zip = newestDailyBackup(work)
+            manifest = BackupFormat.manifestOf(zip) ?: throw LocalChanged("the daily backup can't be read")
+        }
         require(manifest.formatVersion == BackupFormat.SeparateMediaFormatVersion) { "not a daily backup: ${zip.name}" }
-        if (manifest.counts.notes == 0) {
-            Log.i(Tag, "nothing to upload: the app holds no notes yet")
+        if (manifest.holdsMyStudy == false) {
+            Log.i(Tag, "nothing to upload: the app holds no study of mine yet, only the built-in lessons")
             return DriveUploadResult.NothingToUpload
         }
         val device = DriveDevice(settings.installationId(), config.deviceName)

@@ -42,7 +42,7 @@ data class HomeUiState(
     val goal: GoalStatus? = null,
     /** A backup problem I must act on, or one that lasted more than 2 days (SPEC §9.1). */
     val backupAlert: BackupAlert? = null,
-    /** A new installation (no notes yet): Home offers to restore a backup, until I say "Not now" (SPEC §9.1). */
+    /** A new installation (no study of mine yet): Home offers to restore a backup, until I say "Not now" (SPEC §9.1). */
     val offerRestore: Boolean = false,
 )
 
@@ -81,7 +81,7 @@ class HomeViewModel @Inject constructor(
             )
         }
 
-    private val restoreOffer = combine(decks.observeNoteCount(), settings.restoreOfferDismissed) { notes, dismissed -> notes == 0 && !dismissed }
+    private val restoreOffer = combine(decks.observeHoldsMyStudy(), settings.restoreOfferDismissed) { mine, dismissed -> !mine && !dismissed }
 
     val state: StateFlow<HomeUiState> =
         // The alert is looked at again whenever the screen comes back: "more than 2 days" may have passed meanwhile.

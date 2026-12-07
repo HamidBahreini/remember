@@ -39,8 +39,8 @@ class DeckRepository @Inject constructor(
 
     fun observePresets(): Flow<List<DeckConfigEntity>> = presets.observeAll()
 
-    /** How many notes the app holds; none on a new installation. */
-    fun observeNoteCount(): Flow<Int> = database.noteDao().observeCount()
+    /** Whether the app holds study of mine; not on a new installation, which has only the built-in lessons. */
+    fun observeHoldsMyStudy(): Flow<Boolean> = database.noteDao().observeHoldsMyStudy()
 
     suspend fun preset(id: Long): DeckConfigEntity? = presets.byId(id)
 

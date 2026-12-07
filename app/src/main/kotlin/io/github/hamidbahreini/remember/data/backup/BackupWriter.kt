@@ -66,6 +66,7 @@ class BackupWriter @Inject constructor(
                 counts = inspection.counts.copy(mediaFiles = mediaFiles.size),
                 files = sources.map { (path, file) -> BackupFile(path, file.length(), file.sha256()) },
                 separateMedia = separate,
+                holdsMyStudy = inspection.holdsMyStudy,
             )
 
             target.parentFile?.mkdirs()

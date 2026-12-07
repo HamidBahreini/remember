@@ -2,6 +2,10 @@ package io.github.hamidbahreini.remember.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import io.github.hamidbahreini.remember.data.db.RememberDatabase
+import io.github.hamidbahreini.remember.data.entities.NoteSource
+import io.github.hamidbahreini.remember.data.entities.ReviewLogEntity
+import io.github.hamidbahreini.remember.data.entities.Tags
+import io.github.hamidbahreini.remember.srs.Rating
 import io.github.hamidbahreini.remember.data.repositories.DeckRepository
 import io.github.hamidbahreini.remember.data.repositories.LessonInstaller
 import io.github.hamidbahreini.remember.data.repositories.NoteRepository
@@ -327,6 +331,44 @@ class BuiltInLessonsTest {
         assertEquals(before, db.cardDao().countInDeck(lessonDeck()!!.id))
         assertNotNull(lessonDeck())
     }
+
+    @Test
+    fun `the built-in lessons alone are no study of mine - an answer, a note of my own or an edit is`() = runTest {
+        /** A new installation: the starter content and every built-in lesson, as after the first start. */
+        suspend fun newInstallation(): RememberDatabase = testDatabase(starterContent = true).also { fresh ->
+            LessonInstaller(fresh, DeckRepository(fresh, TestClock), NoteRepository(fresh, TestClock), newSettings()).installMissing()
+        }
+        suspend fun RememberDatabase.holdsMyStudy() = DeckRepository(this, TestClock).observeHoldsMyStudy().first()
+
+        val fresh = newInstallation()
+        assertTrue(fresh.noteDao().count() > 0)
+        assertFalse("only the built-in lessons", fresh.holdsMyStudy())
+        fresh.close()
+
+        val answered = newInstallation()
+        val card = answered.cardDao().ofNote(answered.noteDao().byId(1)!!.id).first()
+        answered.reviewLogDao().insert(
+            ReviewLogEntity(cardId = card.id, rating = Rating.Good, reviewedAt = TestNow, durationMs = 4200, stateBefore = CardState.New, stabilityAfter = 2.0, difficultyAfter = 5.0, scheduledDays = 1),
+        )
+        assertTrue("an answer", answered.holdsMyStudy())
+        answered.close()
+
+        for (source in listOf(NoteSource.Manual, NoteSource.Ai, NoteSource.Import)) {
+            val added = newInstallation()
+            val lessonNote = added.noteDao().byId(1)!!
+            val deckId = added.cardDao().ofNote(lessonNote.id).first().deckId
+            NoteRepository(added, TestClock).addNote(lessonNote.noteTypeId, deckId, lessonNote.fields, source = source) // no lesson tag
+            assertTrue("a note of my own: $source", added.holdsMyStudy())
+            added.close()
+        }
+
+        val edited = newInstallation()
+        val lessonNote = edited.noteDao().byId(1)!!
+        NoteRepository(edited, TestClock).updateNote(lessonNote.id, lessonNote.fields.mapValues { (_, value) -> "$value!" }, Tags.decode(lessonNote.tags))
+        assertTrue("a lesson note I changed", edited.holdsMyStudy())
+        edited.close()
+    }
+
 }
 
 /**
