@@ -167,6 +167,7 @@ dependencies {
     implementation(libs.androidx.work.runtime)
     implementation(libs.play.services.auth)
     implementation(libs.okhttp)
+    implementation(libs.commonmark)
 
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)

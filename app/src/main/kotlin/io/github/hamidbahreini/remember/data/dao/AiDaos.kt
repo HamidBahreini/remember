@@ -1,6 +1,7 @@
 package io.github.hamidbahreini.remember.data.dao
 
 import androidx.room.Dao
+import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
@@ -31,6 +32,13 @@ interface ChatDao {
     @Query("SELECT * FROM chat_message WHERE id = :id") suspend fun messageById(id: Long): ChatMessageEntity?
     @Query("SELECT * FROM chat_message WHERE threadId = :threadId ORDER BY id") suspend fun messagesOf(threadId: Long): List<ChatMessageEntity>
     @Query("SELECT * FROM chat_message WHERE threadId = :threadId ORDER BY id") fun observeMessages(threadId: Long): Flow<List<ChatMessageEntity>>
+
+    /** The messages of a thread with the estimated cost of each answer (from its usage record), oldest first. */
+    @Query(
+        "SELECT chat_message.*, usage_record.estCostMicroUsd AS costMicroUsd, usage_record.paidTier AS paidTier FROM chat_message " +
+            "LEFT JOIN usage_record ON usage_record.id = chat_message.usageId WHERE chat_message.threadId = :threadId ORDER BY chat_message.id",
+    )
+    fun observeMessagesWithCost(threadId: Long): Flow<List<ChatMessageWithCost>>
 }
 
 @Dao
@@ -48,3 +56,10 @@ interface PromptOverrideDao {
     @Query("SELECT * FROM prompt_override ORDER BY name") fun observeAll(): Flow<List<PromptOverrideEntity>>
     @Query("DELETE FROM prompt_override WHERE name = :name") suspend fun delete(name: String): Int
 }
+
+/** A chat message, and for an answer with a usage record its estimated cost and whether the key was marked as paid. */
+data class ChatMessageWithCost(
+    @Embedded val message: ChatMessageEntity,
+    val costMicroUsd: Long?,
+    val paidTier: Boolean?,
+)

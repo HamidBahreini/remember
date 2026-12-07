@@ -43,9 +43,10 @@ SOFTWARE.
 
 ## 2. Libraries that ship inside the app
 
-The release app contains 156 library artifacts. 155 of them are published under the **Apache License,
-Version 2.0**; one is under the **BSD 3-Clause License** (Protocol Buffers, see below). This comes from each
-library's own published metadata (its POM file), checked on 2026-11-29.
+The release app contains 171 library artifacts. 162 of them are published under the **Apache License,
+Version 2.0**; one is under the **BSD 3-Clause License** (Protocol Buffers), one under the **BSD 2-Clause
+License** (commonmark-java), and seven are Google Play services, under Google's own terms (all three below).
+This comes from each library's own published metadata (its POM file), checked on 2026-12-07.
 
 | Libraries | From |
 |---|---|
@@ -53,6 +54,7 @@ library's own published metadata (its POM file), checked on 2026-11-29.
 | Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, JetBrains annotations | JetBrains and contributors |
 | Dagger and Hilt (`com.google.dagger`) | The Dagger Authors |
 | `javax.inject`, `jakarta.inject`, JSpecify, JSR-305 annotations, Guava `listenablefuture` | their respective authors |
+| OkHttp and Okio (`com.squareup.*`): the connections to Google Drive and the Gemini API | Square, Inc. and contributors |
 
 License text: <https://www.apache.org/licenses/LICENSE-2.0>
 
@@ -98,6 +100,47 @@ of the input file used when generating it.  This code is not
 standalone and requires a support library to be linked with it.  This
 support library is itself covered by the above license.
 ```
+
+### commonmark-java (Ask AI's answers)
+
+- **What:** `org.commonmark:commonmark`, which reads the Markdown of Ask AI's answers. It is a library
+  dependency; none of its code is copied into this repository. It has no dependencies of its own.
+- **Source:** <https://github.com/commonmark/commonmark-java>
+- **License:** BSD 2-Clause. The text below is the one inside the library's own file (`META-INF/LICENSE.txt`).
+
+```text
+Copyright (c) 2015, Atlassian Pty Ltd
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+### Google Play services (signing in for Google Drive)
+
+- **What:** `com.google.android.gms`: `play-services-auth` and the six artifacts it brings (`auth-base`,
+  `auth-api-phone`, `base`, `basement`, `fido`, `tasks`). They let the app ask for access to its own Drive
+  folder (SPEC §9.1). They are library dependencies; none of their code is copied into this repository.
+- **License:** not open source. Their POM files name the **Android Software Development Kit License**
+  (<https://developer.android.com/studio/terms.html>), Google's terms for using them in Android apps.
 
 To refresh this section after adding or updating a library:
 `./gradlew :app:dependencies --configuration releaseRuntimeClasspath`, then read the license of each new
@@ -167,5 +210,6 @@ These are not part of the installed app.
 Today the app is only installed on my own phone. Before giving the app or its code to anyone:
 
 - add the full Apache-2.0 license text to the project, and show it, the py-fsrs license, the
-  Protocol Buffers license and the Fluent UI Emoji license above on an "Open-source licenses" screen inside the app;
+  Protocol Buffers license, the commonmark-java license and the Fluent UI Emoji license above on an
+  "Open-source licenses" screen inside the app, with a link to Google's terms for Play services;
 - check this file against the dependency list again.
