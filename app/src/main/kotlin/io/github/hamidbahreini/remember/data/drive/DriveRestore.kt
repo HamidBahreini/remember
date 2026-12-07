@@ -1,6 +1,7 @@
 package io.github.hamidbahreini.remember.data.drive
 
 import android.content.Context
+import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.hamidbahreini.remember.data.backup.AutomaticBackups
 import io.github.hamidbahreini.remember.data.backup.BackupCheck
@@ -137,12 +138,16 @@ class DriveRestore @Inject constructor(
         letGo()
         folders.fromDrive.mkdirs()
         val store = BackupMediaStore(File(folders.fromDrive, "media"), fallback = automatic.store)
-        val needed = choice.backup.content.backup.size + choice.backup.content.media.filterNot { store.has(it.sha256, it.size) }.sumOf { it.size } + SpareBytes
+        val toDownload = choice.backup.content.media.filterNot { store.has(it.sha256, it.size) }
+        val needed = choice.backup.content.backup.size + toDownload.sumOf { it.size } + SpareBytes
         val free = PreMigrationBackup.freeBytes(context)
         if (free < needed) {
             letGo()
             return@withContext DriveFetch.NotEnoughSpace(needed, free)
         }
+        val stem = choice.backup.stem
+        val media = choice.backup.content.media.size
+        Log.i(Tag, "restore of $stem: downloading the zip (${choice.backup.content.backup.size} bytes) and ${toDownload.size} of $media pictures and recordings; ${media - toDownload.size} are in the app already")
         var ready = false
         try {
             val zip = File(folders.fromDrive, "backup.zip")
@@ -150,9 +155,9 @@ class DriveRestore @Inject constructor(
             when (val check = BackupVerifier.check(zip, File(folders.work, "check-${System.nanoTime()}"), store)) {
                 is BackupCheck.Valid -> DriveFetch.Ready(check, store).also { ready = true }
                 is BackupCheck.Invalid -> DriveFetch.Invalid(check.problem)
-            }
+            }.also { Log.i(Tag, "restore of $stem: ${if (ready) "downloaded and checked, ready to restore" else "the check refused it: $it"}") }
         } catch (e: IOException) {
-            problem(e).let { (problem, detail) -> DriveFetch.Problem(problem, detail) }
+            problem(e).let { (problem, detail) -> DriveFetch.Problem(problem, detail) }.also { Log.i(Tag, "restore of $stem stopped: ${it.problem}") }
         } finally {
             if (!ready) letGo()
         }
@@ -173,6 +178,8 @@ class DriveRestore @Inject constructor(
     } to (e.message ?: e.javaClass.simpleName)
 
     private companion object {
+        const val Tag = DriveLogTag
+
         /** Room to spare on top of what the download writes. */
         const val SpareBytes = 20L * 1024 * 1024
     }

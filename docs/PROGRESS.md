@@ -8,7 +8,7 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
 - **Phase 0 (setup):** done.
 - **Phase 1 (offline study core):** done; approved by the owner on 2026-12-05 (the last checklist items are checked on the next phone).
 - **Phase 2 (data safety):** part 1 done: local backup and restore, and the study data moved into the real app on the owner's phone (2026-12-05). Part 2 (automatic backups, also to Google Drive) approved on 2026-12-05 and in progress.
-- **Tests:** 58 in `:srs`, 630 in `:app` (292 of them compare screenshots in English/Persian × light/dark).
+- **Tests:** 58 in `:srs`, 631 in `:app` (292 of them compare screenshots in English/Persian × light/dark; one checks a backup file and runs only when asked).
 
 ## Phase 0 — Setup
 - [x] 0.1 Toolchain (JDK 21, Android command-line tools, SDK packages).

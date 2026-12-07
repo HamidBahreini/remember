@@ -141,7 +141,8 @@ class DriveUploader @Inject constructor(
         val device = DriveDevice(settings.installationId(), config.deviceName)
         val stem = DriveBackupLayout.stem(zip.name, device)
 
-        Log.i(Tag, "upload of $stem: ${zip.length()} bytes, ${manifest.separateMedia.size} pictures and recordings")
+        val counts = manifest.counts
+        Log.i(Tag, "upload of $stem: ${zip.length()} bytes; ${counts.notes} notes, ${counts.cards} cards, ${counts.reviewLogs} answers, ${manifest.separateMedia.size} pictures and recordings")
         val (folderId, renewed) = folder(token, account)
         if (renewed) Log.i(Tag, "the backup folder was gone; a new one was made")
         val mediaFolderId = api.findFolder(token, DriveBackupLayout.MediaFolderName, parent = folderId)
