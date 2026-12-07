@@ -4,12 +4,15 @@ import android.content.Context
 import io.github.hamidbahreini.remember.data.backup.BackupSchedule
 import io.github.hamidbahreini.remember.data.backup.WorkManagerBackupSchedule
 import io.github.hamidbahreini.remember.data.dao.CardDao
+import io.github.hamidbahreini.remember.data.dao.ChatDao
 import io.github.hamidbahreini.remember.data.dao.DeckConfigDao
 import io.github.hamidbahreini.remember.data.dao.DeckDao
 import io.github.hamidbahreini.remember.data.dao.MediaDao
 import io.github.hamidbahreini.remember.data.dao.NoteDao
 import io.github.hamidbahreini.remember.data.dao.NoteTypeDao
+import io.github.hamidbahreini.remember.data.dao.PromptOverrideDao
 import io.github.hamidbahreini.remember.data.dao.ReviewLogDao
+import io.github.hamidbahreini.remember.data.dao.UsageDao
 import io.github.hamidbahreini.remember.data.db.DatabaseGate
 import io.github.hamidbahreini.remember.data.db.RememberDatabase
 import io.github.hamidbahreini.remember.media.sound.AndroidSoundPlayer
@@ -77,4 +80,7 @@ object DataModule {
     @Provides fun cardDao(database: RememberDatabase): CardDao = database.cardDao()
     @Provides fun reviewLogDao(database: RememberDatabase): ReviewLogDao = database.reviewLogDao()
     @Provides fun mediaDao(database: RememberDatabase): MediaDao = database.mediaDao()
+    @Provides fun chatDao(database: RememberDatabase): ChatDao = database.chatDao()
+    @Provides fun usageDao(database: RememberDatabase): UsageDao = database.usageDao()
+    @Provides fun promptOverrideDao(database: RememberDatabase): PromptOverrideDao = database.promptOverrideDao()
 }

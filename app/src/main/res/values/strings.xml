@@ -817,4 +817,24 @@
     <string name="ai_price_until_label">Until (YYYY-MM-DD, optional)</string>
     <string name="ai_price_invalid">Check the numbers and dates.</string>
     <string name="usd_value">$%1$s</string>
+    <!-- Test connection and the messages when an AI answer doesn't come (task 3.4, SPEC §6.1) -->
+    <string name="ai_test_connection">Test connection</string>
+    <string name="ai_testing">Testing the connection…</string>
+    <string name="ai_test_ok">Connected: %1$s answered.</string>
+    <string name="ai_problem_detail">Gemini says: %1$s</string>
+    <string name="ai_problem_no_key">Add your Gemini key in Settings → AI first.</string>
+    <string name="ai_problem_wrong_key">Gemini didn\'t accept the key. Check it, or make a new one in Google AI Studio.</string>
+    <string name="ai_problem_daily_limit_free">Today\'s free Gemini limit is used up. It starts again at midnight Pacific time (%1$s here).</string>
+    <string name="ai_problem_daily_limit_paid">Today\'s Gemini limit for your key is used up. It starts again at midnight Pacific time (%1$s here).</string>
+    <string name="ai_problem_busy">Gemini is busy. Try again in a minute.</string>
+    <string name="ai_problem_no_credit">Your Gemini prepaid credit is used up. Add credit in Google AI Studio, then try again.</string>
+    <string name="ai_problem_billing_off">Gemini refused: something your key\'s project needs is missing, for example billing is off.</string>
+    <string name="ai_problem_permission">Gemini refused this key: its project may be restricted or need to be verified.</string>
+    <string name="ai_problem_unknown_model">Gemini doesn\'t know the model %1$s. Check its name in Settings → AI.</string>
+    <string name="ai_problem_blocked">Gemini didn\'t answer this because of its safety rules.</string>
+    <string name="ai_problem_bad_request">Gemini refused the question as the app sent it.</string>
+    <string name="ai_problem_server">Gemini has a problem on its side. Try again later.</string>
+    <string name="ai_problem_offline">No internet connection. The AI needs the internet; studying doesn\'t.</string>
+    <string name="ai_problem_timeout">Gemini took too long to answer. Try again.</string>
+    <string name="ai_problem_bad_answer">Gemini\'s answer broke off or couldn\'t be read. Try again.</string>
 </resources>

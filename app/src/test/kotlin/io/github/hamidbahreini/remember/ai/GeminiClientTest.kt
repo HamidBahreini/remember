@@ -1,0 +1,298 @@
+package io.github.hamidbahreini.remember.ai
+
+import io.github.hamidbahreini.remember.settings.ThinkingLevel
+import kotlin.random.Random
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import okhttp3.OkHttpClient
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/** The Gemini client (SPEC §6.1) against a fake server: what it sends, how it reads the stream, retries and refusals. */
+class GeminiClientTest {
+    private val server = MockWebServer()
+    private val logs = mutableListOf<String>()
+    private val pauses = mutableListOf<Long>()
+    private lateinit var client: GeminiClient
+
+    /** Not a real key. */
+    private val key = "AIzaTEST-not-a-real-key-WXYZ"
+
+    private val question = AiRequest(
+        model = "gemini-3.8-flash",
+        system = "Explain briefly, in English.",
+        turns = listOf(AiTurn.User("Que veut dire « bref » ?")),
+        thinking = ThinkingLevel.Low,
+    )
+
+    @Before
+    fun start() {
+        server.start()
+        client = GeminiClient(OkHttpClient(), server.url("/"), pause = { pauses += it }, random = Random(7), log = { logs += it })
+    }
+
+    @After
+    fun stop() = server.close()
+
+    private fun stream(vararg events: String, done: Boolean = true) = server.enqueue(
+        MockResponse.Builder().code(200).addHeader("Content-Type", "text/event-stream")
+            .body(events.joinToString("") { "event: e\ndata: $it\n\n" } + if (done) "event: done\ndata: [DONE]\n\n" else "")
+            .build(),
+    )
+
+    private fun refuse(status: Int, code: String, message: String = "Refused by the fake server.") =
+        server.enqueue(MockResponse.Builder().code(status).body("""{"error":{"code":"$code","message":"$message"}}""").build())
+
+    private fun text(index: Int, text: String) = """{"index":$index,"delta":{"type":"text","text":${JsonPrimitive(text)}},"event_type":"step.delta"}"""
+
+    private val created = """{"interaction":{"id":"v1_1","status":"in_progress","object":"interaction","model":"gemini-3.8-flash"},"event_type":"interaction.created"}"""
+
+    private fun completed(status: String = "completed", steps: String? = null) =
+        """{"interaction":{"id":"v1_1","status":"$status","usage":{"total_tokens":346,"total_input_tokens":11,"total_output_tokens":90,"total_thought_tokens":245,"total_cached_tokens":4}${steps?.let { ""","steps":$it""" }.orEmpty()}},"event_type":"interaction.completed"}"""
+
+    /** A whole answer the way Google's docs show one: a thought step with its signature, then the text in pieces. */
+    private fun answer(vararg pieces: String, status: String = "completed") = arrayOf(
+        created,
+        """{"index":0,"step":{"type":"thought","signature":""},"event_type":"step.start"}""",
+        """{"index":0,"delta":{"signature":"sig-abc","type":"thought_signature"},"event_type":"step.delta"}""",
+        """{"index":0,"event_type":"step.stop"}""",
+        """{"index":1,"step":{"type":"model_output"},"event_type":"step.start"}""",
+        *pieces.map { text(1, it) }.toTypedArray(),
+        """{"index":1,"event_type":"step.stop"}""",
+        completed(status),
+    )
+
+    private fun failure(block: suspend () -> Unit): AiException = runBlocking {
+        try {
+            block()
+            throw AssertionError("no failure")
+        } catch (e: AiException) {
+            e
+        }
+    }
+
+    private fun bodyOfNextRequest(): JsonObject = Json.parseToJsonElement(server.takeRequest().body!!.utf8()).jsonObject
+
+    private fun JsonObject.text(name: String) = get(name)!!.jsonPrimitive.content
+
+    @Test
+    fun `the request carries the conversation as steps, the key in a header, store false and no sampling settings`() = runBlocking {
+        stream(*answer("OK"))
+        val saved = """[{"type":"thought","signature":"s1"},{"type":"model_output","content":[{"type":"text","text":"Salut !"}]}]"""
+        val conversation = question.copy(
+            turns = listOf(
+                AiTurn.User("Bonjour"),
+                AiTurn.Model("Salut !", providerData = saved),
+                AiTurn.Model("An answer kept without steps."),
+                AiTurn.User("Et « bref » ?"),
+            ),
+            maxOutputTokens = 512,
+        )
+        client.stream(key, conversation).toList()
+
+        val request = server.takeRequest()
+        assertEquals("/v1beta/interactions", request.url.encodedPath)
+        assertEquals(key, request.headers["x-goog-api-key"])
+        assertEquals(GeminiClient.ApiRevision, request.headers["Api-Revision"])
+        assertNull("the key is never in the address", request.url.queryParameter("key"))
+        val body = Json.parseToJsonElement(request.body!!.utf8()).jsonObject
+        assertEquals("gemini-3.8-flash", body.text("model"))
+        assertEquals("false", body.text("store"))
+        assertEquals("true", body.text("stream"))
+        assertEquals("Explain briefly, in English.", body.text("system_instruction"))
+        val config = body["generation_config"]!!.jsonObject
+        assertEquals("low", config.text("thinking_level"))
+        assertEquals("none", config.text("thinking_summaries"))
+        assertEquals("512", config.text("max_output_tokens"))
+        listOf("temperature", "top_p", "top_k").forEach { assertFalse(it, request.body!!.utf8().contains(it)) }
+        val expected = Json.parseToJsonElement(
+            """[
+              {"type":"user_input","content":[{"type":"text","text":"Bonjour"}]},
+              {"type":"thought","signature":"s1"},
+              {"type":"model_output","content":[{"type":"text","text":"Salut !"}]},
+              {"type":"model_output","content":[{"type":"text","text":"An answer kept without steps."}]},
+              {"type":"user_input","content":[{"type":"text","text":"Et « bref » ?"}]}
+            ]""",
+        )
+        assertEquals(expected, body["input"])
+    }
+
+    @Test
+    fun `the answer streams in pieces and ends with Gemini's token counts and the steps to send back`() = runBlocking {
+        stream(*answer("« Bref » veut dire ", "*court*."))
+        val events = client.stream(key, question).toList()
+
+        assertEquals(listOf("« Bref » veut dire ", "*court*."), events.filterIsInstance<AiEvent.Text>().map { it.text })
+        val done = events.last() as AiEvent.Done
+        assertEquals("« Bref » veut dire *court*.", done.answer.text)
+        assertEquals("gemini-3.8-flash", done.answer.model)
+        assertEquals(AiUsage(input = 11, output = 90, thinking = 245, cached = 4), done.answer.usage)
+        assertFalse(done.answer.cutShort)
+        val steps = Json.parseToJsonElement(done.answer.providerData!!)
+        assertEquals(
+            Json.parseToJsonElement("""[{"type":"thought","signature":"sig-abc"},{"type":"model_output","content":[{"type":"text","text":"« Bref » veut dire *court*."}]}]"""),
+            steps,
+        )
+
+        // The next turn sends those steps back exactly as they are.
+        stream(*answer("OK"))
+        server.takeRequest()
+        client.stream(key, question.copy(turns = question.turns + AiTurn.Model(done.answer.text, done.answer.providerData) + AiTurn.User("Merci"))).toList()
+        val input = bodyOfNextRequest()["input"]!!.jsonArray
+        assertEquals(steps, JsonArray(input.subList(1, 3)))
+    }
+
+    @Test
+    fun `steps sent with the completed event are used as they are`() = runBlocking {
+        val steps = """[{"type":"user_input","content":[{"type":"text","text":"Que veut dire « bref » ?"}]},{"type":"thought","signature":"from-completed"},{"type":"model_output","content":[{"type":"text","text":"Court."}]}]"""
+        stream(created, """{"index":0,"step":{"type":"model_output"},"event_type":"step.start"}""", text(0, "Court."), completed(steps = steps))
+        val done = client.stream(key, question).toList().last() as AiEvent.Done
+        // The question's own step is not part of the answer.
+        assertEquals(
+            Json.parseToJsonElement("""[{"type":"thought","signature":"from-completed"},{"type":"model_output","content":[{"type":"text","text":"Court."}]}]"""),
+            Json.parseToJsonElement(done.answer.providerData!!),
+        )
+    }
+
+    @Test
+    fun `an answer cut short by the length limit is marked`() = runBlocking {
+        stream(*answer("Le début", status = "incomplete"))
+        val done = client.stream(key, question).toList().last() as AiEvent.Done
+        assertTrue(done.answer.cutShort)
+        assertEquals("Le début", done.answer.text)
+    }
+
+    @Test
+    fun `the daily limit is never retried`() {
+        refuse(429, "quota_exceeded", "You have exceeded your daily quota.")
+        val e = failure { client.stream(key, question).toList() }
+        assertEquals(AiProblem.DailyLimit, e.problem)
+        assertEquals(429, e.status)
+        assertEquals("You have exceeded your daily quota.", e.detail)
+        assertEquals(1, server.requestCount)
+        assertTrue(pauses.isEmpty())
+    }
+
+    @Test
+    fun `per-minute limits and problems on Google's side are retried with growing pauses, then the answer comes`() = runBlocking {
+        refuse(429, "rate_limit_exceeded")
+        refuse(503, "service_unavailable")
+        stream(*answer("Enfin."))
+        val done = client.stream(key, question).toList().last() as AiEvent.Done
+        assertEquals("Enfin.", done.answer.text)
+        assertEquals(3, server.requestCount)
+        assertEquals(2, pauses.size)
+        assertTrue(pauses[0] in 500L..1500L)
+        assertTrue(pauses[1] in 1000L..3000L)
+    }
+
+    @Test
+    fun `after three retries the app gives up`() {
+        repeat(4) { refuse(500, "api_error") }
+        val e = failure { client.stream(key, question).toList() }
+        assertEquals(AiProblem.ServerError, e.problem)
+        assertEquals(4, server.requestCount)
+        assertEquals(3, pauses.size)
+        assertTrue(pauses[2] in 2000L..6000L)
+    }
+
+    @Test
+    fun `a wrong key, an empty balance, billing that is off, a refused key and an unknown model are not retried`() {
+        val cases = listOf(
+            Triple(401, "authentication", AiProblem.WrongKey),
+            Triple(402, "payment_required", AiProblem.NoCredit),
+            Triple(400, "failed_precondition", AiProblem.BillingOff),
+            Triple(403, "permission_denied", AiProblem.PermissionDenied),
+            Triple(404, "model_not_found", AiProblem.UnknownModel),
+            Triple(400, "invalid_request", AiProblem.BadRequest),
+        )
+        cases.forEachIndexed { done, (status, code, problem) ->
+            refuse(status, code, "Message for $code.")
+            val e = failure { client.stream(key, question).toList() }
+            assertEquals(code, problem, e.problem)
+            assertEquals(code, e.code)
+            assertEquals("Message for $code.", e.detail)
+            assertEquals(done + 1, server.requestCount)
+        }
+        assertTrue(pauses.isEmpty())
+    }
+
+    @Test
+    fun `an error event before any text is retried, one after part of the answer is not`() = runBlocking {
+        stream(created, """{"error":{"code":"rate_limit_exceeded","message":"Slow down."},"event_type":"error"}""")
+        stream(*answer("Voilà."))
+        assertEquals("Voilà.", (client.stream(key, question).toList().last() as AiEvent.Done).answer.text)
+        assertEquals(2, server.requestCount)
+
+        stream(created, """{"index":0,"step":{"type":"model_output"},"event_type":"step.start"}""", text(0, "Le début"), """{"error":{"code":"service_unavailable","message":"Gone."},"event_type":"error"}""")
+        val received = mutableListOf<AiEvent>()
+        val e = failure { client.stream(key, question).collect { received += it } }
+        assertEquals(AiProblem.ServerError, e.problem)
+        assertEquals(listOf<AiEvent>(AiEvent.Text("Le début")), received)
+        assertEquals(3, server.requestCount)
+    }
+
+    @Test
+    fun `a stream that ends before Gemini says the answer is complete can't be read`() {
+        stream(created, """{"index":0,"step":{"type":"model_output"},"event_type":"step.start"}""", text(0, "Le début"), done = false)
+        val e = failure { client.stream(key, question).toList() }
+        assertEquals(AiProblem.BadAnswer, e.problem)
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `a safety block is its own problem`() {
+        stream(created, """{"error":{"code":"safety","message":"Blocked."},"event_type":"error"}""")
+        assertEquals(AiProblem.Blocked, failure { client.stream(key, question).toList() }.problem)
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `without a connection the problem is "offline"`() {
+        val url = server.url("/")
+        server.close()
+        val offline = GeminiClient(OkHttpClient(), url, pause = { pauses += it }, log = { logs += it })
+        assertEquals(AiProblem.Offline, failure { offline.stream(key, question).toList() }.problem)
+        assertTrue(pauses.isEmpty())
+    }
+
+    @Test
+    fun `the log has steps and counts but never the key, the question or the answer`() = runBlocking {
+        stream(*answer("« Bref » veut dire court."))
+        client.stream(key, question).toList()
+        refuse(401, "authentication", "API key not valid: AIzaTEST")
+        failure { client.stream(key, question).toList() }
+
+        assertTrue(logs.any { "tokens in 11" in it })
+        assertTrue(logs.any { "WrongKey" in it })
+        val all = logs.joinToString("\n")
+        listOf(key, "AIzaTEST", "bref", "Bref", "Explain briefly", "court").forEach { assertFalse(it, all.contains(it)) }
+    }
+
+    @Test
+    fun `a Gemini code decides the problem, and without one the HTTP status does`() {
+        assertEquals(AiProblem.DailyLimit, GeminiClient.problemOf(429, "quota_exceeded"))
+        assertEquals(AiProblem.Busy, GeminiClient.problemOf(429, "too_many_requests"))
+        assertEquals(AiProblem.Busy, GeminiClient.problemOf(429, null))
+        assertEquals(AiProblem.ServerError, GeminiClient.problemOf(null, "gateway_timeout"))
+        assertEquals(AiProblem.ServerError, GeminiClient.problemOf(502, null))
+        assertEquals(AiProblem.WrongKey, GeminiClient.problemOf(401, null))
+        assertEquals(AiProblem.BadAnswer, GeminiClient.problemOf(null, "something_new"))
+        // The older API sends a number as the code; then the status decides.
+        assertEquals(AiProblem.Busy, GeminiClient.errorOf(Json.parseToJsonElement("""{"code":429,"message":"x","status":"RESOURCE_EXHAUSTED"}""").jsonObject, 429).problem)
+    }
+}

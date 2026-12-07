@@ -1,5 +1,7 @@
 package io.github.hamidbahreini.remember.screenshots
 
+import io.github.hamidbahreini.remember.ai.AiProblem
+import io.github.hamidbahreini.remember.ai.ConnectionResult
 import io.github.hamidbahreini.remember.ai.PriceTable
 import io.github.hamidbahreini.remember.data.entities.AiFeature
 import io.github.hamidbahreini.remember.settings.AiFeatureSettings
@@ -8,6 +10,10 @@ import io.github.hamidbahreini.remember.ui.screens.ai.AiSettingsActions
 import io.github.hamidbahreini.remember.ui.screens.ai.AiSettingsDialog
 import io.github.hamidbahreini.remember.ui.screens.ai.AiSettingsScreen
 import io.github.hamidbahreini.remember.ui.screens.ai.AiSettingsUiState
+import io.github.hamidbahreini.remember.ui.screens.ai.ConnectionTest
+import java.time.Instant
+import java.util.TimeZone
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
@@ -19,6 +25,11 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w411dp-h1900dp-420dpi")
 class AiSettingsScreenshotTest(private val variant: ScreenshotVariant) {
+
+    @Before
+    fun zone() {
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC")) // the daily limit's reset is shown in the phone's time zone
+    }
 
     private fun screen(name: String, state: AiSettingsUiState, dialog: AiSettingsDialog? = null) = captureScreen(name, variant) {
         AiSettingsScreen(state = state, actions = object : AiSettingsActions {}, onBack = {}, initialDialog = dialog)
@@ -45,6 +56,25 @@ class AiSettingsScreenshotTest(private val variant: ScreenshotVariant) {
 
     @Test
     fun `typing a key`() = screen("ai_settings_key", fresh.copy(freeTierNoticeSeen = true), AiSettingsDialog.Key)
+
+    @Test
+    fun `the connection works`() = screen(
+        "ai_settings_test_ok",
+        paid.copy(test = ConnectionTest.Finished(ConnectionResult.Connected("gemini-3.8-flash"), Instant.parse("2026-12-07T15:00:00Z"))),
+    )
+
+    @Test
+    fun `the free daily limit is used up`() = screen(
+        "ai_settings_test_limit",
+        fresh.copy(
+            keyHint = "WXYZ",
+            freeTierNoticeSeen = true,
+            test = ConnectionTest.Finished(
+                ConnectionResult.Failed(AiProblem.DailyLimit, "gemini-3.8-flash", "You have exceeded your daily quota."),
+                Instant.parse("2026-12-07T15:00:00Z"),
+            ),
+        ),
+    )
 
     @Test
     fun `editing a price`() = screen("ai_settings_price", paid, AiSettingsDialog.Price(1))

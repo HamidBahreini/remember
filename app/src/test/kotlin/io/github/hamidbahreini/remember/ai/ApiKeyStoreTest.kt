@@ -23,16 +23,7 @@ class ApiKeyStoreTest {
     private val folder get() = File(context.noBackupFilesDir, ApiKeyStore.FolderName)
     private val key = "AIzaTestKey-0123456789abcdWXYZ"
 
-    /** Android Keystore isn't there in host tests, so a stand-in that still changes every byte. */
-    private object FakeCipher : SecretCipher {
-        override fun seal(plain: ByteArray) = byteArrayOf(42) + plain.map { (it.toInt() xor 0x5A).toByte() }
-        override fun open(sealed: ByteArray): ByteArray {
-            if (sealed.firstOrNull() != 42.toByte()) throw GeneralSecurityException("not sealed by this cipher")
-            return sealed.drop(1).map { (it.toInt() xor 0x5A).toByte() }.toByteArray()
-        }
-    }
-
-    private fun store() = ApiKeyStore(folder, FakeCipher)
+    private fun store() = ApiKeyStore(folder, TestCipher)
 
     @Test
     fun `a key is saved sealed, read back, shown only by its last four characters, and removed`() = runBlocking {

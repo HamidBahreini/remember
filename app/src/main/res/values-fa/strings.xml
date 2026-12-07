@@ -807,4 +807,24 @@
     <string name="ai_price_until_label">تا (YYYY-MM-DD، اختیاری)</string>
     <string name="ai_price_invalid">عددها و تاریخ‌ها را بررسی کنید.</string>
     <string name="usd_value">%1$s دلار</string>
+    <!-- Test connection and the messages when an AI answer doesn't come (task 3.4, SPEC §6.1) -->
+    <string name="ai_test_connection">آزمایش اتصال</string>
+    <string name="ai_testing">در حال آزمایش اتصال…</string>
+    <string name="ai_test_ok">وصل است: %1$s پاسخ داد.</string>
+    <string name="ai_problem_detail">پیام Gemini: %1$s</string>
+    <string name="ai_problem_no_key">اول کلید Gemini را در تنظیمات ← هوش مصنوعی وارد کنید.</string>
+    <string name="ai_problem_wrong_key">Gemini این کلید را نپذیرفت. آن را بررسی کنید یا در Google AI Studio کلید تازه‌ای بسازید.</string>
+    <string name="ai_problem_daily_limit_free">سهمیهٔ رایگان امروز Gemini تمام شده است. نیمه‌شب به وقت اقیانوس آرام (ساعت %1$s اینجا) دوباره شروع می‌شود.</string>
+    <string name="ai_problem_daily_limit_paid">سهمیهٔ امروز کلید شما در Gemini تمام شده است. نیمه‌شب به وقت اقیانوس آرام (ساعت %1$s اینجا) دوباره شروع می‌شود.</string>
+    <string name="ai_problem_busy">Gemini الان سرش شلوغ است. یک دقیقهٔ دیگر دوباره امتحان کنید.</string>
+    <string name="ai_problem_no_credit">اعتبار پیش‌پرداخت Gemini شما تمام شده است. در Google AI Studio اعتبار اضافه کنید و دوباره امتحان کنید.</string>
+    <string name="ai_problem_billing_off">Gemini نپذیرفت: چیزی که پروژهٔ کلیدتان لازم دارد فراهم نیست، مثلاً صورت‌حساب خاموش است.</string>
+    <string name="ai_problem_permission">Gemini این کلید را نپذیرفت: شاید پروژهٔ آن محدود شده باشد یا باید تأیید شود.</string>
+    <string name="ai_problem_unknown_model">Gemini مدل %1$s را نمی‌شناسد. نامش را در تنظیمات ← هوش مصنوعی بررسی کنید.</string>
+    <string name="ai_problem_blocked">Gemini به‌خاطر قواعد ایمنی‌اش به این پاسخ نداد.</string>
+    <string name="ai_problem_bad_request">Gemini پرسش را آن‌طور که برنامه فرستاد نپذیرفت.</string>
+    <string name="ai_problem_server">Gemini در سمت خودش مشکلی دارد. بعداً دوباره امتحان کنید.</string>
+    <string name="ai_problem_offline">اتصال اینترنت نیست. هوش مصنوعی به اینترنت نیاز دارد؛ مطالعه نه.</string>
+    <string name="ai_problem_timeout">پاسخ Gemini بیش از حد طول کشید. دوباره امتحان کنید.</string>
+    <string name="ai_problem_bad_answer">پاسخ Gemini نیمه‌کاره ماند یا خوانده نشد. دوباره امتحان کنید.</string>
 </resources>

@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -20,6 +22,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -36,11 +40,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import io.github.hamidbahreini.remember.R
+import io.github.hamidbahreini.remember.ai.ConnectionResult
 import io.github.hamidbahreini.remember.ai.ModelPrice
 import io.github.hamidbahreini.remember.ai.PriceTable
 import io.github.hamidbahreini.remember.data.entities.AiFeature
@@ -53,6 +56,7 @@ import io.github.hamidbahreini.remember.ui.screens.settings.SectionTitle
 import io.github.hamidbahreini.remember.ui.screens.settings.SwitchLine
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
+import java.time.Instant
 
 /** What Settings → AI can do; its view model does it. Nothing by default (for screenshot tests). */
 interface AiSettingsActions {
@@ -64,12 +68,14 @@ interface AiSettingsActions {
     fun setBudget(usd: Int) {}
     fun setPrice(index: Int, price: ModelPrice) {}
     fun resetPrices() {}
+    fun testConnection() {}
 }
 
 /**
  * Settings → AI (SPEC §6.1): what the screen shows.
  *
  * @property keyHint the last four characters of the saved Gemini key, or null when there is none
+ * @property test the last connection test since the screen opened, or null
  */
 data class AiSettingsUiState(
     val loaded: Boolean = false,
@@ -80,9 +86,18 @@ data class AiSettingsUiState(
     val budgetUsd: Int = AiFeatureSettings.DefaultMonthlyBudgetUsd,
     val prices: PriceTable = PriceTable.Default,
     val pricesChanged: Boolean = false,
+    val test: ConnectionTest? = null,
 ) {
     /** The free-tier notice is due once: a key is saved, it isn't marked as paid, and I haven't read the notice. */
     val freeTierNoticeDue: Boolean get() = loaded && keyHint != null && !paidTier && !freeTierNoticeSeen
+}
+
+/** "Test connection" in Settings → AI. */
+sealed interface ConnectionTest {
+    data object Running : ConnectionTest
+
+    /** The test made at [at] found [result]. */
+    data class Finished(val result: ConnectionResult, val at: Instant) : ConnectionTest
 }
 
 /** A dialog of Settings → AI that a screenshot test can open. */
@@ -123,6 +138,7 @@ fun AiSettingsScreen(
             SectionTitle(stringResource(R.string.ai_gemini))
             Help(stringResource(R.string.ai_gemini_help))
             KeyLine(state.keyHint, onAdd = { dialog = AiSettingsDialog.Key }, onRemove = { dialog = AiSettingsDialog.RemoveKey })
+            if (state.keyHint != null) TestLine(state.test, state.paidTier, actions::testConnection)
             SwitchLine(stringResource(R.string.ai_paid_tier), stringResource(R.string.ai_paid_tier_help), state.paidTier, actions::setPaidTier)
             Divider()
 
@@ -185,6 +201,43 @@ private fun Help(text: String) {
 @Composable
 private fun Divider() = HorizontalDivider(modifier = Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
 
+/** "Test connection", and what the last test found. */
+@Composable
+private fun TestLine(test: ConnectionTest?, paidTier: Boolean, onTest: () -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        val running = test == ConnectionTest.Running
+        OutlinedButton(onClick = onTest, enabled = !running) {
+            Text(stringResource(if (running) R.string.ai_testing else R.string.ai_test_connection))
+        }
+        val finished = test as? ConnectionTest.Finished ?: return@Column
+        when (val result = finished.result) {
+            is ConnectionResult.Connected -> Text(
+                stringResource(R.string.ai_test_ok, "\u2066${result.model}\u2069"),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            is ConnectionResult.Failed -> {
+                Text(
+                    aiProblemText(result.problem, result.model, paidTier, finished.at),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                result.detail?.let {
+                    Text(
+                        // Google's message keeps its own direction (usually English) inside Persian text.
+                        stringResource(R.string.ai_problem_detail, "\u2068$it\u2069"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun KeyLine(hint: String?, onAdd: () -> Unit, onRemove: () -> Unit) {
     // A filled button needs the full margin; text buttons bring their own padding.
@@ -206,7 +259,7 @@ private fun KeyLine(hint: String?, onAdd: () -> Unit, onRemove: () -> Unit) {
 
 @Composable
 private fun KeyDialog(onSave: (String) -> Unit, onDismiss: () -> Unit) {
-    var key by remember { mutableStateOf("") }
+    val key = rememberTextFieldState()
     var visible by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -214,12 +267,11 @@ private fun KeyDialog(onSave: (String) -> Unit, onDismiss: () -> Unit) {
         text = {
             Column {
                 Text(stringResource(R.string.ai_key_dialog_help), style = MaterialTheme.typography.bodyMedium)
-                OutlinedTextField(
-                    value = key,
-                    onValueChange = { key = it },
+                OutlinedSecureTextField(
+                    state = key,
                     label = { Text(stringResource(R.string.ai_key_label)) },
-                    singleLine = true,
-                    visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+                    // Hidden: not even the last character typed shows.
+                    textObfuscationMode = if (visible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
                     textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -229,7 +281,9 @@ private fun KeyDialog(onSave: (String) -> Unit, onDismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(key) }, enabled = key.isNotBlank()) { Text(stringResource(R.string.action_save)) } },
+        confirmButton = {
+            TextButton(onClick = { onSave(key.text.toString()) }, enabled = key.text.isNotBlank()) { Text(stringResource(R.string.action_save)) }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

@@ -3,13 +3,16 @@ package io.github.hamidbahreini.remember.ui.screens.ai
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.hamidbahreini.remember.ai.AiAssistant
 import io.github.hamidbahreini.remember.ai.ApiKeyStore
 import io.github.hamidbahreini.remember.ai.ModelPrice
 import io.github.hamidbahreini.remember.data.entities.AiFeature
 import io.github.hamidbahreini.remember.data.entities.AiProvider
 import io.github.hamidbahreini.remember.settings.AiFeatureSettings
 import io.github.hamidbahreini.remember.settings.AppSettings
+import java.time.Clock
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -21,15 +24,19 @@ import kotlinx.coroutines.launch
 class AiSettingsViewModel @Inject constructor(
     private val settings: AppSettings,
     private val keys: ApiKeyStore,
+    private val assistant: AiAssistant,
+    private val clock: Clock,
 ) : ViewModel(), AiSettingsActions {
 
+    private val test = MutableStateFlow<ConnectionTest?>(null)
+
     val state: StateFlow<AiSettingsUiState> = combine(
-        keys.keyHints,
+        combine(keys.keyHints, test, ::Pair),
         settings.aiPaidTier,
         settings.aiFreeTierNoticeSeen,
         combine(AiFeatureSettings.Adjustable.map { settings.aiFeature(it) }) { values -> AiFeatureSettings.Adjustable.zip(values.toList()).toMap() },
         combine(settings.aiMonthlyBudgetUsd, settings.aiPrices, settings.aiPricesChanged, ::Triple),
-    ) { hints, paid, noticeSeen, features, (budget, prices, changed) ->
+    ) { (hints, testing), paid, noticeSeen, features, (budget, prices, changed) ->
         AiSettingsUiState(
             loaded = hints != null,
             keyHint = hints?.get(AiProvider.Gemini),
@@ -39,6 +46,7 @@ class AiSettingsViewModel @Inject constructor(
             budgetUsd = budget,
             prices = prices,
             pricesChanged = changed,
+            test = testing,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AiSettingsUiState())
 
@@ -47,10 +55,12 @@ class AiSettingsViewModel @Inject constructor(
     }
 
     override fun saveKey(key: String) {
+        test.value = null
         viewModelScope.launch { keys.save(AiProvider.Gemini, key) }
     }
 
     override fun removeKey() {
+        test.value = null
         viewModelScope.launch { keys.remove(AiProvider.Gemini) }
     }
 
@@ -80,5 +90,11 @@ class AiSettingsViewModel @Inject constructor(
 
     override fun resetPrices() {
         viewModelScope.launch { settings.setAiPrices(null) }
+    }
+
+    override fun testConnection() {
+        if (test.value == ConnectionTest.Running) return
+        test.value = ConnectionTest.Running
+        viewModelScope.launch { test.value = ConnectionTest.Finished(assistant.testConnection(), clock.instant()) }
     }
 }
