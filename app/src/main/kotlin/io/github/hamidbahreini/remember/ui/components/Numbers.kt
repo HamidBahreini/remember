@@ -32,3 +32,14 @@ fun speedText(percent: Int): String {
     }
     return stringResource(R.string.speed_value, format.format(percent / 100.0))
 }
+
+/** An amount in US dollars as the app shows it: "$0.75", or "۰٫۷۵ دلار" in Persian; up to three decimals for small prices. */
+@Composable
+@ReadOnlyComposable
+fun usdText(amount: Double): String {
+    val format = NumberFormat.getNumberInstance(currentLocale).apply {
+        minimumFractionDigits = 2
+        maximumFractionDigits = 3
+    }
+    return stringResource(R.string.usd_value, format.format(amount))
+}

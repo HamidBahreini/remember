@@ -754,4 +754,57 @@
         <item quantity="one">%1$s فایل رسانه</item>
         <item quantity="other">%1$s فایل رسانه</item>
     </plurals>
+    <!-- Settings → AI (Phase 3, SPEC §6.1) -->
+    <string name="settings_ai">هوش مصنوعی</string>
+    <string name="settings_ai_entry">کلید Gemini، مدل‌ها، بودجه و قیمت‌ها</string>
+    <string name="ai_settings_title">هوش مصنوعی</string>
+    <string name="ai_gemini">Gemini</string>
+    <string name="ai_gemini_help">Gemini در «از هوش مصنوعی بپرس» به پرسش‌هایتان پاسخ می‌دهد. کلیدتان رمزگذاری‌شده فقط روی همین گوشی می‌ماند و در هیچ پشتیبانی نیست.</string>
+    <string name="ai_key_none">هنوز کلیدی نیست.</string>
+    <string name="ai_key_saved">کلید ذخیره شد، با پایان %1$s</string>
+    <string name="ai_key_add">افزودن کلید</string>
+    <string name="ai_key_change">تغییر</string>
+    <string name="ai_key_remove">حذف</string>
+    <string name="ai_key_dialog_title">کلید API برای Gemini</string>
+    <string name="ai_key_dialog_help">کلیدی را که در Google AI Studio ساخته‌اید اینجا بچسبانید.</string>
+    <string name="ai_key_label">کلید API</string>
+    <string name="ai_key_show">نشان دادن کلید</string>
+    <string name="ai_key_hide">پنهان کردن کلید</string>
+    <string name="ai_key_remove_title">کلید حذف شود؟</string>
+    <string name="ai_key_remove_body">تا دوباره کلیدی نگذارید، «از هوش مصنوعی بپرس» کار نمی‌کند. گفت‌وگوهایتان می‌مانند.</string>
+    <string name="ai_paid_tier">کلید من در ردهٔ پولی است</string>
+    <string name="ai_paid_tier_help">اگر پروژهٔ کلیدتان صورت‌حساب ابری (Cloud Billing) دارد، این را روشن کنید. در ردهٔ رایگان هزینه‌ای نیست، اما Google ممکن است از پرسش‌ها و پاسخ‌هایتان برای بهتر کردن محصولاتش استفاده کند و افرادی آن‌ها را بخوانند.</string>
+    <string name="ai_free_notice_title">ردهٔ رایگان: ممکن است افرادی پرسش‌هایتان را بخوانند</string>
+    <string name="ai_free_notice_body">در ردهٔ رایگان Gemini، Google از آنچه برنامه می‌فرستد (پرسش‌هایتان، یادداشت‌هایی که دربارهٔ آن‌ها می‌پرسید و نمایه‌تان) و از پاسخ‌های Gemini برای بهتر کردن محصولاتش استفاده می‌کند و ممکن است افرادی آن‌ها را بخوانند. اطلاعات شخصی در پرسش‌هایتان ننویسید.\n\nاگر پروژهٔ کلیدتان صورت‌حساب ابری دارد (ردهٔ پولی)، Google از آن‌ها استفاده نمی‌کند: کلیدتان را پولی علامت بزنید.</string>
+    <string name="ai_free_notice_ok">متوجه شدم</string>
+    <string name="ai_free_notice_paid">کلیدم پولی است</string>
+    <string name="ai_models">مدل‌ها</string>
+    <string name="ai_feature_ask_ai">از هوش مصنوعی بپرس</string>
+    <string name="ai_feature_check_sentence">«جمله‌ام درست است؟»</string>
+    <string name="ai_model_label">مدل</string>
+    <string name="ai_thinking">فکر کردن</string>
+    <string name="ai_thinking_low">کم</string>
+    <string name="ai_thinking_medium">متوسط</string>
+    <string name="ai_thinking_high">زیاد</string>
+    <string name="ai_thinking_help">فکر بیشتر کندتر و گران‌تر است و اغلب دقیق‌تر.</string>
+    <string name="ai_budget">بودجهٔ ماهانه</string>
+    <string name="ai_budget_label">دلار آمریکا در ماه</string>
+    <string name="ai_budget_help" formatted="false">در ردهٔ پولی، برنامه در ۸۰٪ بودجه هشدار می‌دهد و پیش از گذشتن از آن می‌پرسد. هزینه‌ها تخمینی‌اند.</string>
+    <string name="ai_prices">قیمت‌ها</string>
+    <string name="ai_prices_help">فقط برای تخمین هزینه، به دلار آمریکا برای هر یک میلیون توکن. فکر کردن جزو خروجی حساب می‌شود. Google گاهی قیمت‌هایش را تغییر می‌دهد.</string>
+    <string name="ai_price_line">ورودی %1$s · خروجی %2$s</string>
+    <string name="ai_price_always">همیشه</string>
+    <string name="ai_price_until">تا %1$s</string>
+    <string name="ai_price_from">از %1$s</string>
+    <string name="ai_price_between">%1$s تا %2$s</string>
+    <string name="ai_prices_reset">قیمت‌های خود برنامه</string>
+    <string name="ai_price_edit">ویرایش قیمت %1$s</string>
+    <string name="ai_price_edit_title">قیمت %1$s</string>
+    <string name="ai_price_input">ورودی</string>
+    <string name="ai_price_output">خروجی (با فکر کردن)</string>
+    <string name="ai_price_cached">ورودی ذخیره‌شده (اختیاری)</string>
+    <string name="ai_price_from_label">از (YYYY-MM-DD، اختیاری)</string>
+    <string name="ai_price_until_label">تا (YYYY-MM-DD، اختیاری)</string>
+    <string name="ai_price_invalid">عددها و تاریخ‌ها را بررسی کنید.</string>
+    <string name="usd_value">%1$s دلار</string>
 </resources>

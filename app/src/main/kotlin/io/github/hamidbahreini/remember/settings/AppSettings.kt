@@ -13,6 +13,8 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
+import io.github.hamidbahreini.remember.ai.PriceTable
+import io.github.hamidbahreini.remember.data.entities.AiFeature
 import io.github.hamidbahreini.remember.data.entities.DeckLanguage
 import io.github.hamidbahreini.remember.media.ImageImport
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -27,7 +29,7 @@ import kotlinx.coroutines.flow.map
 
 /**
  * My settings that are not secret (SPEC §3). They are stored in the file `settings` and belong in backups.
- * API keys never go here: they get their own, encrypted file in Phase 3.
+ * API keys never go here: they have their own, encrypted file (`ApiKeyStore`).
  */
 @Singleton
 class AppSettings(private val store: DataStore<Preferences>) {
@@ -339,6 +341,57 @@ class AppSettings(private val store: DataStore<Preferences>) {
         }
     }
 
+    /** The model and thinking level of an AI [feature] (SPEC §6.1). */
+    fun aiFeature(feature: AiFeature): Flow<AiFeatureSettings> = store.data.map { preferences ->
+        val default = AiFeatureSettings.defaultFor(feature)
+        AiFeatureSettings(
+            model = preferences[aiModelKey(feature)]?.takeIf { it.isNotBlank() } ?: default.model,
+            thinking = ThinkingLevel.of(preferences[aiThinkingKey(feature)]) ?: default.thinking,
+        )
+    }
+
+    suspend fun setAiFeature(feature: AiFeature, settings: AiFeatureSettings) {
+        store.edit {
+            it[aiModelKey(feature)] = settings.model.trim()
+            it[aiThinkingKey(feature)] = settings.thinking.code
+        }
+    }
+
+    /** My monthly AI budget for Gemini, in whole US dollars (SPEC §6.2). */
+    val aiMonthlyBudgetUsd: Flow<Int> = store.data.map { (it[AiBudgetKey] ?: AiFeatureSettings.DefaultMonthlyBudgetUsd).coerceIn(0, MaxBudgetUsd) }
+
+    suspend fun setAiMonthlyBudgetUsd(usd: Int) {
+        store.edit { it[AiBudgetKey] = usd.coerceIn(0, MaxBudgetUsd) }
+    }
+
+    /** The prices costs are estimated with: mine if I changed them, else the app's ([PriceTable.Default]). */
+    val aiPrices: Flow<PriceTable> = store.data.map { preferences -> preferences[AiPricesKey]?.let(PriceTable::fromJson) ?: PriceTable.Default }
+
+    /** Whether I changed the prices. */
+    val aiPricesChanged: Flow<Boolean> = store.data.map { it[AiPricesKey] != null }
+
+    /** Saves my prices; null goes back to the app's. */
+    suspend fun setAiPrices(table: PriceTable?) {
+        store.edit { if (table == null) it.remove(AiPricesKey) else it[AiPricesKey] = table.toJson() }
+    }
+
+    /**
+     * I marked my Gemini key as on the paid tier (a project with Cloud Billing). The API doesn't say, so I do. It goes
+     * with the key, which belongs to this installation: a backup never carries it.
+     */
+    val aiPaidTier: Flow<Boolean> = store.data.map { it[AiPaidTierKey] == true }
+
+    suspend fun setAiPaidTier(paid: Boolean) {
+        store.edit { it[AiPaidTierKey] = paid }
+    }
+
+    /** I have read the free-tier notice (shown once, SPEC §6.1). This installation's only, like the key. */
+    val aiFreeTierNoticeSeen: Flow<Boolean> = store.data.map { it[AiFreeTierNoticeKey] == true }
+
+    suspend fun setAiFreeTierNoticeSeen() {
+        store.edit { it[AiFreeTierNoticeKey] = true }
+    }
+
     /** The order of the list in Browse, as a key of `BrowseSort` (null: the default, newest first). */
     val browseSort: Flow<String?> = store.data.map { it[BrowseSortKey] }
 
@@ -384,6 +437,13 @@ class AppSettings(private val store: DataStore<Preferences>) {
         private val InstallationIdPattern = Regex("[0-9a-f]{32}")
         private val AutomaticBackupAtKey = longPreferencesKey("automatic_backup_at")
         private val RestoreOfferDismissedKey = booleanPreferencesKey("restore_offer_dismissed")
+        private fun aiModelKey(feature: AiFeature) = stringPreferencesKey("ai_model_${feature.code}") // e.g. ai_model_ask_ai
+        private fun aiThinkingKey(feature: AiFeature) = stringPreferencesKey("ai_thinking_${feature.code}") // a ThinkingLevel code
+        private val AiBudgetKey = intPreferencesKey("ai_budget_gemini_usd")
+        private val AiPricesKey = stringPreferencesKey("ai_prices") // a PriceTable as JSON; absent: the app's prices
+        private val AiPaidTierKey = booleanPreferencesKey("ai_gemini_paid_tier")
+        private val AiFreeTierNoticeKey = booleanPreferencesKey("ai_free_tier_notice_seen")
+        private const val MaxBudgetUsd = 10_000
 
         /** What a disconnect forgets with the account. */
         private val DriveStatusKeys = listOf(DriveConnectedAtKey, DriveUploadedAtKey, DriveProblemKey, DriveProblemAtKey, DriveProblemDetailKey, DriveFolderRenewedKey)
@@ -391,7 +451,7 @@ class AppSettings(private val store: DataStore<Preferences>) {
         /** Settings that describe this installation, not my study: a backup leaves them out, a restore keeps them. */
         private val InstallationOnly = setOf(
             LastBackupAt.name, AutomaticBackupFailedAt.name, AutomaticBackupFailureDetail.name, DriveAccountKey.name, DriveFolderKey.name,
-            InstallationIdKey.name, AutomaticBackupAtKey.name, RestoreOfferDismissedKey.name,
+            InstallationIdKey.name, AutomaticBackupAtKey.name, RestoreOfferDismissedKey.name, AiPaidTierKey.name, AiFreeTierNoticeKey.name,
         ) + DriveStatusKeys.map { it.name }
 
         // One store per file: DataStore refuses to open the same file twice.

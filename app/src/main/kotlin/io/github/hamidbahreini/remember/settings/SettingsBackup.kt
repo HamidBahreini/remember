@@ -10,7 +10,7 @@ import kotlinx.serialization.SerializationException
  * The settings as `settings.json` in a backup (SPEC §9), and back.
  *
  * It holds every setting of [AppSettings] with its type, and the app language (which Android keeps, not the
- * settings file). API keys are never in it: they live in a separate, encrypted file (Phase 3) that backups don't read.
+ * settings file). API keys are never in it: they live in a separate, encrypted file (`ApiKeyStore`) that backups don't read.
  */
 @Singleton
 class SettingsBackup @Inject constructor(

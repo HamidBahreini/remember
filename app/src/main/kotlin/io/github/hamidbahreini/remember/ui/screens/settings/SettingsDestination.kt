@@ -14,7 +14,13 @@ import io.github.hamidbahreini.remember.settings.AppLanguage
 
 /** The Settings screen connected to its data. */
 @Composable
-fun SettingsDestination(language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsDestination(
+    language: AppLanguage,
+    onLanguageChange: (AppLanguage) -> Unit,
+    onOpenAi: () -> Unit,
+    onBack: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // Back from the phone's settings: a voice may have been installed.
@@ -28,6 +34,7 @@ fun SettingsDestination(language: AppLanguage, onLanguageChange: (AppLanguage) -
         actions = viewModel,
         onLanguageChange = onLanguageChange,
         onOpenVoiceSettings = { openVoiceSettings(context) },
+        onOpenAi = onOpenAi,
         onBack = onBack,
     )
 }

@@ -5,6 +5,7 @@ import android.text.BidiFormatter
 import android.text.TextDirectionHeuristics
 import android.text.format.Formatter
 import android.view.View
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -81,7 +83,7 @@ interface SettingsActions {
 
 /**
  * The app's settings (SPEC §3): language and theme, the daily goal, studying (autoplay, the start of the
- * study day), voices and speech speed, pictures and recordings, and my profile.
+ * study day), voices and speech speed, pictures and recordings, the way to Settings → AI, and my profile.
  *
  * @param language the language of the app's screens; Android keeps it, not the app's settings file
  */
@@ -95,6 +97,7 @@ fun SettingsScreen(
     onOpenVoiceSettings: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenAi: () -> Unit = {},
     initiallyAskingToRemove: Boolean = false,
 ) {
     var askToRemove by remember { mutableStateOf(initiallyAskingToRemove) }
@@ -157,6 +160,8 @@ fun SettingsScreen(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             MediaSection(state, onRemove = { askToRemove = true })
             HorizontalDivider(modifier = Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            AiEntry(onOpenAi)
+            HorizontalDivider(modifier = Modifier.padding(top = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
             if (state.loaded) ProfileSection(state.profile, actions::setProfile)
         }
     }
@@ -330,4 +335,17 @@ private fun fileSize(context: Context, bytes: Long): String {
     val size = Formatter.formatShortFileSize(context, bytes).replace(' ', '\u00A0')
     val rtl = context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
     return BidiFormatter.getInstance(rtl).unicodeWrap(size, TextDirectionHeuristics.LTR)
+}
+
+/** The way to Settings → AI (SPEC §6.1). */
+@Composable
+private fun AiEntry(onOpen: () -> Unit) {
+    SectionTitle(stringResource(R.string.settings_ai))
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.settings_ai_entry), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+    }
 }

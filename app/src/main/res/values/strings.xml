@@ -764,4 +764,57 @@
         <item quantity="one">%1$s media file</item>
         <item quantity="other">%1$s media files</item>
     </plurals>
+    <!-- Settings → AI (Phase 3, SPEC §6.1) -->
+    <string name="settings_ai">AI</string>
+    <string name="settings_ai_entry">Gemini key, models, budget and prices</string>
+    <string name="ai_settings_title">AI</string>
+    <string name="ai_gemini">Gemini</string>
+    <string name="ai_gemini_help">Gemini answers your questions in Ask AI. Your key stays on this phone, encrypted; backups never contain it.</string>
+    <string name="ai_key_none">No key yet.</string>
+    <string name="ai_key_saved">Key saved, ending in %1$s</string>
+    <string name="ai_key_add">Add key</string>
+    <string name="ai_key_change">Change</string>
+    <string name="ai_key_remove">Remove</string>
+    <string name="ai_key_dialog_title">Gemini API key</string>
+    <string name="ai_key_dialog_help">Paste the key you made in Google AI Studio.</string>
+    <string name="ai_key_label">API key</string>
+    <string name="ai_key_show">Show the key</string>
+    <string name="ai_key_hide">Hide the key</string>
+    <string name="ai_key_remove_title">Remove the key?</string>
+    <string name="ai_key_remove_body">Ask AI stops working until you add a key again. Your chats stay.</string>
+    <string name="ai_paid_tier">My key is on the paid tier</string>
+    <string name="ai_paid_tier_help">Turn this on if your key\'s project has Cloud Billing. On the free tier there is no charge, but Google may use your questions and answers to improve its products, and people may read them.</string>
+    <string name="ai_free_notice_title">Free tier: people may read your questions</string>
+    <string name="ai_free_notice_body">On Gemini\'s free tier, Google uses what the app sends (your questions, the notes you ask about and your profile) and Gemini\'s answers to improve its products, and people may read them. Don\'t put personal information in your questions.\n\nIf your key\'s project has Cloud Billing (the paid tier), Google doesn\'t use them: mark your key as paid.</string>
+    <string name="ai_free_notice_ok">I understand</string>
+    <string name="ai_free_notice_paid">My key is paid</string>
+    <string name="ai_models">Models</string>
+    <string name="ai_feature_ask_ai">Ask AI</string>
+    <string name="ai_feature_check_sentence">“Is my sentence correct?”</string>
+    <string name="ai_model_label">Model</string>
+    <string name="ai_thinking">Thinking</string>
+    <string name="ai_thinking_low">Low</string>
+    <string name="ai_thinking_medium">Medium</string>
+    <string name="ai_thinking_high">High</string>
+    <string name="ai_thinking_help">More thinking is slower and costs more, and is often more accurate.</string>
+    <string name="ai_budget">Monthly budget</string>
+    <string name="ai_budget_label">US dollars per month</string>
+    <string name="ai_budget_help" formatted="false">On the paid tier, the app warns you at 80% of it and asks before going past it. Costs are estimates.</string>
+    <string name="ai_prices">Prices</string>
+    <string name="ai_prices_help">Used only to estimate costs, in US dollars per million tokens. Thinking counts as output. Google changes its prices from time to time.</string>
+    <string name="ai_price_line">%1$s in · %2$s out</string>
+    <string name="ai_price_always">Always</string>
+    <string name="ai_price_until">Until %1$s</string>
+    <string name="ai_price_from">From %1$s</string>
+    <string name="ai_price_between">%1$s to %2$s</string>
+    <string name="ai_prices_reset">Use the app\'s prices</string>
+    <string name="ai_price_edit">Edit the price of %1$s</string>
+    <string name="ai_price_edit_title">Price of %1$s</string>
+    <string name="ai_price_input">Input</string>
+    <string name="ai_price_output">Output (thinking included)</string>
+    <string name="ai_price_cached">Cached input (optional)</string>
+    <string name="ai_price_from_label">From (YYYY-MM-DD, optional)</string>
+    <string name="ai_price_until_label">Until (YYYY-MM-DD, optional)</string>
+    <string name="ai_price_invalid">Check the numbers and dates.</string>
+    <string name="usd_value">$%1$s</string>
 </resources>

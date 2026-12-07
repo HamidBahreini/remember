@@ -7,6 +7,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.github.hamidbahreini.remember.settings.AppLanguage
+import io.github.hamidbahreini.remember.ui.screens.ai.AiSettingsDestination
 import io.github.hamidbahreini.remember.ui.screens.browse.BrowseDestination
 import io.github.hamidbahreini.remember.ui.screens.deck.DeckIntroDestination
 import io.github.hamidbahreini.remember.ui.screens.deckoptions.DeckOptionsDestination
@@ -44,6 +45,10 @@ data class NoteEditorRoute(val noteId: Long = 0, val deckId: Long = 0)
 /** The app's settings. */
 @Serializable
 data object SettingsRoute
+
+/** Settings → AI: the Gemini key, models, budget and prices (SPEC §6.1). */
+@Serializable
+data object AiSettingsRoute
 
 /**
  * Backup and restore (SPEC §9). Opened from Home: [reconnect] for "Reconnect" (Google's screen comes at once);
@@ -130,7 +135,15 @@ fun RememberNavHost(
             StatsDestination(onBack = { navController.popBackStack() })
         }
         composable<SettingsRoute> {
-            SettingsDestination(language = language, onLanguageChange = onLanguageChange, onBack = { navController.popBackStack() })
+            SettingsDestination(
+                language = language,
+                onLanguageChange = onLanguageChange,
+                onOpenAi = { navController.navigate(AiSettingsRoute) },
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable<AiSettingsRoute> {
+            AiSettingsDestination(onBack = { navController.popBackStack() })
         }
         composable<BackupRoute> {
             BackupDestination(onBack = { navController.popBackStack() })
