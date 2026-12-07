@@ -135,22 +135,22 @@ The other tables are added in their own phases, each through a Migration with a 
 - `NoteType(id, name, fields: List<FieldDef(name, dir ltr|rtl, kind text|image|audio)>, templates: List<CardTemplate(ord, name, front, back, enabled)>, css, kind standard|cloze, builtInKey?, builtInVersion)`. A disabled template creates no cards; this is how "Word → Meaning" is off by default (§5.1).
   - `kind` says how cards are made: one per enabled template, or one per cloze number. `builtInKey` marks a built-in type; the app can update a built-in type when a newer `builtInVersion` ships. Built-in types are read-only: I duplicate one to change it (§5.1).
 - `Note(id, guid /* stable, random, unique */, noteTypeId, fieldsJson, tags, source manual|ai|import, createdAt, updatedAt)`
-- `NoteVersion(id, noteId, fieldsJson, changedBy user|ai|import, at)`: history for undo.
+- `NoteVersion(id, noteId, fieldsJson, changedBy user|ai|import, at, aiModel?)`: history for undo. `aiModel` (from version 4) names the AI model when the text came from AI.
 - `Card(id, noteId, ord, deckId, state new|learning|review|relearning, step, due, stability, difficulty, lastReview, reps, lapses, suspended, buriedUntil, flag)`
 - `ReviewLog(id, cardId?, rating 1–4, reviewedAt, durationMs, stateBefore, stabilityAfter, difficultyAfter, scheduledDays)` The history stays when a card is deleted (`cardId` becomes empty), so statistics and the streak don't change afterwards.
 - `Media(id, fileName, sha256, mime, width, height, origin camera|gallery|ai|import|tts|recording, aiModel?, aiPrompt?, createdAt)`
-- `ChatThread(id, title, contextType card|deck|general, contextId?, provider, createdAt)` and `ChatMessage(id, threadId, role, content, provider, model, tokensIn, tokensOut, createdAt)`
+- `ChatThread(id, title, context note|general, noteId?, createdAt, updatedAt, summary?, summaryThroughId?)` and `ChatMessage(id, threadId, role user|model, text, feature, provider?, model?, providerData?, outcome complete|stopped|failed, usageId?, createdAt)`. Added in version 4 (Phase 3). A thread stays when its note is deleted (`noteId` becomes null). `providerData` is the provider's own record of an answer (Gemini: its steps, thinking included), sent back unchanged with the next question; token counts live in the answer's `UsageRecord`.
 - `TutorSession(id, language, mode, provider, startedAt, endedAt, debriefJson?, metricsJson?)` and `TutorTurn(id, sessionId, speaker, text, audioFile?, startedAt, durationMs)`
 - `ErrorEntry(id, language, original, corrected, explanation /* in the support language */, category gender|article|conjugation|tense|agreement|preposition|word-choice|word-order|pronunciation|style|other, severity, sessionId?, status pending|accepted|dismissed, noteId?, createdAt)`
 - `AiSuggestion(id, kind newNote|editNote|tag|image|deckMove, payloadJson, reason, sourceType, sourceId, status pending|accepted|rejected|edited, createdAt, decidedAt)`
-- `UsageRecord(id, provider, model, feature, tokensIn, tokensOut, images, audioSeconds, estCostUsd, at)`
+- `UsageRecord(id, provider, model, feature, tokensIn, tokensOut, tokensThinking, tokensCached, images, audioSeconds, estCostMicroUsd, paidTier, outcome, at)`. Added in version 4. `tokensOut` includes thinking; the cost is an estimate at the price of the call's date, in millionths of a dollar. It stays when its chat is deleted.
 - Practice and exam tables (from Phase 5, §7.5 and §7.7). This is a sketch; it is finalized in that phase:
   - `Exercise(id, skill co|ce|ee|eo|en_speaking, format, source ai|imported|pasted, level, contentJson, mediaId?, createdAt)`
   - `ExerciseAttempt(id, exerciseId, mode practice|exam|mock, mockId?, startedAt, durationMs, answersJson, rawScore?, estLevel?, feedbackJson?)`
   - `MockExam(id, startedAt, endedAt, resultsJson)`
   - `SkillEstimate(id, skill, estLevel, basis practice|mock|official, at)`
   - `NclcBand(id, test co|ce|ee|eo, nclc, minScore, maxScore, sourceUrl, sourceDate)`: the editable IRCC table (§7.5), seeded from SPEC.
-- `PromptOverride(name /* PK, e.g. "tutor_system" */, baseVersion, content, updatedAt)`, added in Phase 3 (§6.3).
+- `PromptOverride(name /* PK, e.g. "tutor_system" */, baseVersion, content, updatedAt)`, added in Phase 3 (§6.3), database version 4.
   - Deleting the row = "reset to default".
   - `baseVersion` lets the app warn when the default prompt in `assets/prompts/` is newer than my override.
 - The user-editable tables above are app data, so they go into backups. Secrets never do.

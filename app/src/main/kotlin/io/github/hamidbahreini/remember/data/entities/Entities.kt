@@ -11,7 +11,8 @@ import io.github.hamidbahreini.remember.srs.Rating
 import java.time.Duration
 import java.time.Instant
 
-// The study-core tables of SPEC §4. The other tables are added in their own phases, each with a Migration.
+// The study-core tables of SPEC §4. The other tables are added in their own phases, each with a Migration
+// (the AI tables of version 4 are in AiEntities.kt).
 //
 // Before changing anything here, read CLAUDE.md rule 1: every schema change needs a Migration,
 // a migration test and a version bump in RememberDatabase.
@@ -115,6 +116,8 @@ data class NoteVersionEntity(
     @ColumnInfo(name = "fieldsJson") val fields: Map<String, String>,
     val changedBy: ChangedBy,
     val at: Instant,
+    /** The AI model the change's text came from, when [changedBy] is [ChangedBy.Ai]; for example "Save to card" in Ask AI. Added in version 4. */
+    val aiModel: String? = null,
 )
 
 /**

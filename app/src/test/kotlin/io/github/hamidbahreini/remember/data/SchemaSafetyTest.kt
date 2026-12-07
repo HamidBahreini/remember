@@ -35,11 +35,15 @@ class SchemaSafetyTest {
      * French Word notes ("MyPhoto" moves into "Picture"), so the hash is the same.
      *
      * Version 3 (2026-12-01) adds one column to the presets: "mix new cards from sub-decks".
+     *
+     * Version 4 (2026-12-07, Phase 3) adds the AI tables and a note version's AI model. Frozen from the start, because
+     * the dev app on my phone is treated like the real one (CLAUDE.md): a later change needs version 5.
      */
     private val SchemasOnMyPhone: Map<Int, String> = mapOf(
         1 to "3279ef34c5e919979e1d030c3d05d94a",
         2 to "3279ef34c5e919979e1d030c3d05d94a",
         3 to "ef199b6b8d6e03481d57b8c22552c944",
+        4 to "133a3dfbd9414c22cdde24bfef407cdf",
     )
 
     @get:Rule

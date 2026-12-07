@@ -1,7 +1,12 @@
 package io.github.hamidbahreini.remember.data.db
 
 import androidx.room.TypeConverter
+import io.github.hamidbahreini.remember.data.entities.AiFeature
+import io.github.hamidbahreini.remember.data.entities.AiOutcome
+import io.github.hamidbahreini.remember.data.entities.AiProvider
 import io.github.hamidbahreini.remember.data.entities.CardTemplate
+import io.github.hamidbahreini.remember.data.entities.ChatContext
+import io.github.hamidbahreini.remember.data.entities.ChatRole
 import io.github.hamidbahreini.remember.data.entities.ChangedBy
 import io.github.hamidbahreini.remember.data.entities.DeckLanguage
 import io.github.hamidbahreini.remember.data.entities.FieldDef
@@ -76,6 +81,21 @@ class Converters {
 
     @TypeConverter fun mediaOriginToCode(value: MediaOrigin): String = value.code
     @TypeConverter fun codeToMediaOrigin(value: String): MediaOrigin = codedValueOf(value)
+
+    @TypeConverter fun aiProviderToCode(value: AiProvider): String = value.code
+    @TypeConverter fun codeToAiProvider(value: String): AiProvider = codedValueOf(value)
+
+    @TypeConverter fun aiFeatureToCode(value: AiFeature): String = value.code
+    @TypeConverter fun codeToAiFeature(value: String): AiFeature = codedValueOf(value)
+
+    @TypeConverter fun chatRoleToCode(value: ChatRole): String = value.code
+    @TypeConverter fun codeToChatRole(value: String): ChatRole = codedValueOf(value)
+
+    @TypeConverter fun aiOutcomeToCode(value: AiOutcome): String = value.code
+    @TypeConverter fun codeToAiOutcome(value: String): AiOutcome = codedValueOf(value)
+
+    @TypeConverter fun chatContextToCode(value: ChatContext): String = value.code
+    @TypeConverter fun codeToChatContext(value: String): ChatContext = codedValueOf(value)
 
     companion object {
         /** Unknown keys are ignored, so a newer app can add optional keys to the JSON columns. */

@@ -357,41 +357,90 @@ class BackupTest {
 
     // ---------- older backups and the settings file
 
-    @Test
-    fun `a backup made with an older database version restores and is brought up to date`() {
-        // A version 2 database as the dev app had it, with one preset (before "mix new cards from sub-decks").
-        val old = helper.createDatabase("old-v2.db", 2).use { v2 ->
-            v2.execSQL(
-                "INSERT INTO deck_config (id, name, newPerDay, reviewsPerDay, desiredRetention, learningSteps, relearningSteps, maxIntervalDays, fuzz, burySiblings, leechThreshold, leechSuspend, newCardOrder) " +
-                    "VALUES (1, 'Français', 15, 200, 0.9, '[60,600]', '[600]', 36500, 1, 1, 8, 0, 'added')",
-            )
-            v2.execSQL("INSERT INTO deck (id, name, language, configId, description, createdAt) VALUES (1, 'Français', 'fr', 1, '', 1790000000000)")
-            context.getDatabasePath("old-v2.db")
+    /**
+     * A backup file as an older app made it: a database of [version] filled by [fill], with the settings and a manifest.
+     * Returns the file.
+     */
+    private fun olderBackup(version: Int, fill: (SupportSQLiteDatabase) -> Unit): File {
+        val name = "old-v$version.db"
+        val old = helper.createDatabase(name, version).use { db ->
+            fill(db)
+            context.getDatabasePath(name)
         }
         val settingsBytes = """{"appLanguage": "en", "settings": [{"key": "day_start_hour", "type": "int", "value": "5"}]}""".toByteArray()
         val counts = BackupDatabase.inspect(old)!!.counts
-        val file = File(context.cacheDir, "old-backup.zip")
-        fun entry(path: String, bytes: ByteArray) = BackupFile(path, bytes.size.toLong(), java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) })
+        val file = File(context.cacheDir, "old-backup-v$version.zip")
+        fun entry(path: String, bytes: ByteArray) = BackupFile(path, bytes.size.toLong(), sha256(bytes))
         val database = old.readBytes()
-        val manifest = BackupManifest(createdAt = "2026-12-01T22:00:00Z", appVersion = "0.1.0-dev", schemaVersion = 2, counts = counts, files = listOf(entry(BackupFormat.SettingsPath, settingsBytes), entry(BackupFormat.DatabasePath, database)))
+        val manifest = BackupManifest(createdAt = "2026-12-01T22:00:00Z", appVersion = "0.1.0-dev", schemaVersion = version, counts = counts, files = listOf(entry(BackupFormat.SettingsPath, settingsBytes), entry(BackupFormat.DatabasePath, database)))
         ZipOutputStream(file.outputStream()).use { zip ->
             for ((path, bytes) in listOf(BackupFormat.ManifestPath to BackupFormat.json.encodeToString(BackupManifest.serializer(), manifest).toByteArray(), BackupFormat.SettingsPath to settingsBytes, BackupFormat.DatabasePath to database)) {
                 zip.putNextEntry(ZipEntry(path)); zip.write(bytes); zip.closeEntry()
             }
         }
+        return file
+    }
 
+    /** Checks and stages [file], lets the gate put it in place under [databaseName] and opens the result with Room. */
+    private fun restoreOlder(file: File, fromVersion: Int, databaseName: String): RememberDatabase {
         val check = BackupVerifier.check(file, work) as BackupCheck.Valid
-        assertEquals(BackupCounts(decks = 1, presets = 1), check.manifest.counts)
+        assertEquals(fromVersion, check.manifest.schemaVersion)
         RestoreStager.stage(check, context.filesDir)
         // The gate puts it in place, then sees an older database and makes its usual safety copy before Room upgrades it.
-        assertEquals(DatabaseStartup.Ready, DatabaseGate(context, TestClock).prepare(databaseName = "restored-old.db"))
-        assertTrue(File(context.filesDir, "safety").listFiles()!!.single().name.startsWith("remember-v2-before-v${RememberDatabase.Version}"))
-        val restored = Room.databaseBuilder(context, RememberDatabase::class.java, "restored-old.db").addMigrations(*Migrations.All).allowMainThreadQueries().build()
+        assertEquals(DatabaseStartup.Ready, DatabaseGate(context, TestClock).prepare(databaseName = databaseName))
+        assertTrue(File(context.filesDir, "safety").listFiles()!!.single().name.startsWith("remember-v$fromVersion-before-v${RememberDatabase.Version}"))
+        return Room.databaseBuilder(context, RememberDatabase::class.java, databaseName).addMigrations(*Migrations.All).allowMainThreadQueries().build()
+    }
+
+    private fun SupportSQLiteDatabase.onePreset() {
+        execSQL(
+            "INSERT INTO deck_config (id, name, newPerDay, reviewsPerDay, desiredRetention, learningSteps, relearningSteps, maxIntervalDays, fuzz, burySiblings, leechThreshold, leechSuspend, newCardOrder) " +
+                "VALUES (1, 'Français', 15, 200, 0.9, '[60,600]', '[600]', 36500, 1, 1, 8, 0, 'added')",
+        )
+        execSQL("INSERT INTO deck (id, name, language, configId, description, createdAt) VALUES (1, 'Français', 'fr', 1, '', 1790000000000)")
+    }
+
+    @Test
+    fun `a backup made with an older database version restores and is brought up to date`() {
+        // A version 2 database as the dev app had it, with one preset (before "mix new cards from sub-decks").
+        val file = olderBackup(2) { it.onePreset() }
+        val restored = restoreOlder(file, fromVersion = 2, databaseName = "restored-old.db")
         try {
             val preset = runBlocking { restored.deckConfigDao().all() }.single()
             assertEquals("Français" to true, preset.name to preset.mixSubDecks)
             assertEquals(RememberDatabase.Version, restored.openHelper.readableDatabase.version)
             assertEquals(emptyList<String>(), media.directory.list()!!.toList()) // a backup without media leaves none
+        } finally {
+            restored.close()
+        }
+    }
+
+    @Test
+    fun `a version 3 backup with my study restores into version 4 with everything kept and the AI tables empty`() {
+        // Version 3 is what the real app had before Phase 3: a studied note with its history and an answer.
+        val file = olderBackup(3) { db ->
+            db.onePreset()
+            db.execSQL(
+                "INSERT INTO note_type (id, name, kind, fields, templates, css, builtInKey, builtInVersion) VALUES (1, 'Basic', 'standard', ?, ?, '', 'basic', 1)",
+                arrayOf<Any>("""[{"name":"Front"},{"name":"Back"}]""", """[{"ord":0,"name":"Front → Back","front":"{{Front}}","back":"{{Back}}","enabled":true}]"""),
+            )
+            db.execSQL("INSERT INTO note (id, guid, noteTypeId, fieldsJson, tags, source, createdAt, updatedAt) VALUES (1, 'g1', 1, '{\"Front\":\"le livre\",\"Back\":\"the book\"}', '', 'manual', 1790000000000, 1790000000000)")
+            db.execSQL("INSERT INTO note_version (noteId, fieldsJson, changedBy, at) VALUES (1, '{\"Front\":\"le livre\",\"Back\":\"the book\"}', 'user', 1790000000000)")
+            db.execSQL("INSERT INTO card (id, noteId, ord, deckId, state, step, due, stability, difficulty, lastReview, reps, lapses, suspended, flag) VALUES (1, 1, 0, 1, 2, NULL, 1790086400000, 3.5, 5.0, 1790000000000, 1, 0, 0, 0)")
+            db.execSQL("INSERT INTO review_log (cardId, rating, reviewedAt, durationMs, stateBefore, stabilityAfter, difficultyAfter, scheduledDays) VALUES (1, 3, 1790000000000, 3000, 0, 3.5, 5.0, 1)")
+        }
+        val restored = restoreOlder(file, fromVersion = 3, databaseName = "restored-v3.db")
+        try {
+            assertEquals(RememberDatabase.Version, restored.openHelper.readableDatabase.version)
+            val note = runBlocking { restored.noteDao().byId(1) }!!
+            assertEquals(mapOf("Front" to "le livre", "Back" to "the book"), note.fields)
+            val version = runBlocking { restored.noteDao().versionsOf(1) }.single()
+            assertEquals(ChangedBy.User to null, version.changedBy to version.aiModel)
+            assertEquals(1, runBlocking { restored.reviewLogDao().count() })
+            assertEquals(3.5, runBlocking { restored.cardDao().byId(1) }!!.stability!!, 0.0)
+            // The AI tables are there and empty, and they work.
+            assertEquals(emptyList<Any>(), runBlocking { restored.usageDao().since(Instant.EPOCH) })
+            assertEquals(null, runBlocking { restored.promptOverrideDao().byName("ask_ai") })
         } finally {
             restored.close()
         }
