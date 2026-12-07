@@ -289,8 +289,10 @@ Reviews per day, true retention (last 30 days), due forecast (next 14 days), str
 ## 6. AI features
 
 ### 6.1 Providers & settings
-- Providers: **Claude** (Anthropic Messages API) and **Gemini** (Gemini API `generateContent`; prefer stable APIs over beta ones). Docs in §12.
-- Settings → AI: API key per provider (masked, with "Test connection"), model per feature, provider per feature, monthly budget, editable price table (used only for estimates).
+- Providers: **Claude** (Anthropic Messages API) and **Gemini** (the Gemini Interactions API, Google's recommended interface since June 2026; `generateContent` is legacy; prefer stable APIs over beta ones). Docs in §12.
+- **For now Gemini is the only provider (my decision, 2026-12-07).** The provider layer is built so Claude can be added later; until then every feature uses Gemini, and the Claude client and its settings wait.
+- Settings → AI: API key per provider (masked, with "Test connection"), model and thinking level per feature, provider per feature, monthly budget, editable price table (used only for estimates; each price with the dates it applies, because providers change prices on a set date).
+- Gemini keys have a free tier (Google may use prompts and answers to improve its products, and people may read them) and a paid tier (a Cloud billing account). The API doesn't say which, so Settings shows the free-tier notice once and lets me mark my key as paid. Reaching the free daily limit is said clearly, with when it resets.
 - Default models at time of writing (Nov 2026). **Verify them in the docs and keep them configurable:**
   - Claude: chat and tutor `claude-sonnet-5-5`; quick/cheap tasks (live corrections, JSON extraction) `claude-haiku-5-5`; optional deep analysis `claude-opus-5-5`.
   - Gemini: the current Flash text model for chat and transcription. Images: the cheapest current "Nano Banana" image model (e.g. `gemini-3.1-flash-lite-image`). Realtime voice (Phase 8): the current native-audio Live model.
@@ -313,7 +315,8 @@ Reviews per day, true retention (last 30 days), due forecast (next 14 days), str
 ### 6.4 Ask AI (chat)
 - From any card (context = note fields + deck + profile) or as a general chat. Provider switch in the chat header. Streaming. Markdown rendering, with RTL/LTR handled per paragraph.
 - Quick actions: "Explain this", "More examples", "Compare with English" (and with Persian when "Also explain in Persian" is on), "Make a memory hook", "Is my sentence correct?".
-- "Save to card" appends the selected answer to the note's Notes field (through the Inbox if that setting is on).
+- "Save to card" appends the selected answer to the note's Notes field and never replaces what is there (through the Inbox if that setting is on, from Phase 4). The note's history records that the text came from AI, with the model and the time; it can be undone.
+- "Is my sentence correct?" first says where the problem is and what kind it is, with a hint, so I can try to fix it myself; "Show answer" gives the corrected sentence and a short explanation.
 - Threads are saved; long threads are summarized to stay within the context window.
 
 ### 6.5 Card generation
@@ -517,6 +520,8 @@ Official format: two role-plays with an examiner. Section A, 5 min: obtain infor
 6. Any score (CEFR, NCLC, CLB, TEF, IELTS, CELPIP, PTE) is an unofficial estimate.
 7. Don't invent facts (exam rules, grammar rules); say so when unsure.
 8. Stay in the target language during conversation unless I switch to English or Persian, or ask for an explanation.
+9. Point out English cognates (words that look alike and mean the same) and false friends (words that look alike but mean something else).
+10. Teach standard French, as used in TEF Canada; mention Québec usage when it differs.
 
 ---
 
@@ -619,7 +624,7 @@ Each phase ends with an APK on my phone, verified there by Claude, and a short c
 - **Phase 2 — Data safety:** §9 backup, restore, CSV and JSON, and §9.1 backup to my own Google Drive (decide between the options first). Local backup and restore come first, with the move of the study data from the dev app into the real app (§9) as their first real use.
   - ✅ I back up to a Drive folder, clear the app's data, restore, and everything (including review history) is identical.
 - **Phase 3 — AI foundation + Ask AI:** §6.1–6.4.
-  - ✅ I can ask about a card with both providers and see the usage/cost.
+  - ✅ I can ask about a card with both providers and see the usage/cost. (For now with Gemini only, §6.1; Claude when it is added.)
 - **Phase 4 — Inbox + card generation:** §6.5–6.6, plus undo of accepted AI edits. This reuses the NoteVersion history from Phase 1 (`changedBy = ai`).
 - **Phase 5 — AI images + TEF comprehension:**
   - §6.7 AI images;
