@@ -57,7 +57,8 @@ const val AiLogTag = "RememberAi"
  * the model's earlier steps exactly as they came (they carry the thought signatures Gemini needs back).
  *
  * Per-minute limits and problems on Google's side are retried with growing pauses and jitter, but only before any of
- * the answer arrived; the daily limit, a wrong key, an empty balance or billing that is off never are.
+ * the answer arrived and not when a second model waits ([AiRequest.retries]); the daily limit, a wrong key, an empty
+ * balance or billing that is off never are.
  */
 class GeminiClient(
     http: OkHttpClient,
@@ -74,11 +75,12 @@ class GeminiClient(
 
     override fun stream(key: String, request: AiRequest): Flow<AiEvent> = flow {
         val body = requestJson(request)
+        val maxRetries = if (request.retries) MaxRetries else 0
         var retries = 0
         while (true) {
             val answer = AnswerBuilder(request.model)
             try {
-                events(key, body).collect { event -> answer.take(event)?.let { emit(AiEvent.Text(it)) } }
+                events(key, body, request.startWithinMillis).collect { event -> answer.take(event)?.let { emit(AiEvent.Text(it)) } }
                 val done = answer.finish()
                 val usage = done.usage
                 log(
@@ -90,7 +92,7 @@ class GeminiClient(
                 emit(AiEvent.Done(done))
                 return@flow
             } catch (e: AiException) {
-                if (!e.retryable || answer.hasText || retries >= MaxRetries) {
+                if (!e.retryable || answer.hasText || retries >= maxRetries) {
                     log(
                         "Gemini: failed: ${e.message}${if (answer.hasText) ", after part of the answer" else ""}" +
                             (if (answer.ignoredText > 0) ", ${answer.ignoredText} characters outside the answer left out" else ""),
@@ -113,9 +115,10 @@ class GeminiClient(
      * [stallMillis] ends with [AiProblem.Timeout]. Google keeps a stream open with keep-alive comments, which reset
      * the read timeout, so without this a stream that never gets an answer would wait for ever (seen on the phone on
      * 2026-12-07 on the free tier: streams with nothing but keep-alives for 90 s and more, next to good answers that
-     * came 79 s after the headers).
+     * came 79 s after the headers). With [startWithinMillis], a try whose first event hasn't come that long after
+     * asking ends with [AiProblem.Timeout] too (code `slow_start`): a second model is waiting.
      */
-    private fun events(key: String, body: String): Flow<JsonObject> = callbackFlow {
+    private fun events(key: String, body: String, startWithinMillis: Long?): Flow<JsonObject> = callbackFlow {
         val asked = System.nanoTime()
         val heard = AtomicLong(asked)
         val firstEvent = AtomicLong()
@@ -172,13 +175,26 @@ class GeminiClient(
             }
         })
         val watchdog = launch {
+            val limit = minOf(stallMillis, startWithinMillis ?: stallMillis)
             while (true) {
-                delay((stallMillis / 4).coerceIn(1, 5_000)) // so a stall ends within 5 s of the limit
-                val quiet = (System.nanoTime() - heard.get()) / 1_000_000
-                if (quiet >= stallMillis) {
-                    log("Gemini: nothing heard for ${quiet / 1000} s after ${heardSoFar()}; stopped")
+                delay((limit / 4).coerceIn(1, 1_000)) // so a limit is noticed within a second
+                val now = System.nanoTime()
+                val waited = (now - asked) / 1_000_000
+                val quiet = (now - heard.get()) / 1_000_000
+                val stop = when {
+                    startWithinMillis != null && firstEvent.get() == 0L && waited >= startWithinMillis -> {
+                        log("Gemini: no answer started ${waited / 1000} s after asking (${heardSoFar()}); stopped")
+                        AiException(AiProblem.Timeout, code = "slow_start")
+                    }
+                    quiet >= stallMillis -> {
+                        log("Gemini: nothing heard for ${quiet / 1000} s after ${heardSoFar()}; stopped")
+                        AiException(AiProblem.Timeout)
+                    }
+                    else -> null
+                }
+                if (stop != null) {
                     stopping.set(true)
-                    close(AiException(AiProblem.Timeout))
+                    close(stop)
                     call.cancel()
                     break
                 }

@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,6 +33,16 @@ class AiSettingsTest {
         assertFalse(settings.aiPricesChanged.first())
         assertFalse(settings.aiPaidTier.first())
         assertFalse(settings.aiFreeTierNoticeSeen.first())
+        assertEquals("gemini-3.5-flash-lite", settings.aiSecondModel.first())
+    }
+
+    @Test
+    fun `a blank second model means none`() = runBlocking {
+        val settings = newSettings()
+        settings.setAiSecondModel(" gemini-3.1-flash-lite ")
+        assertEquals("gemini-3.1-flash-lite", settings.aiSecondModel.first())
+        settings.setAiSecondModel("  ")
+        assertNull(settings.aiSecondModel.first())
     }
 
     @Test
@@ -55,12 +66,13 @@ class AiSettingsTest {
         val settings = newSettings()
         settings.setAiFeature(AiFeature.CheckSentence, AiFeatureSettings("gemini-3.8-flash", ThinkingLevel.High))
         settings.setAiMonthlyBudgetUsd(20)
+        settings.setAiSecondModel("")
         settings.setAiPrices(PriceTable(PriceTable.Default.prices.take(1)))
         settings.setAiPaidTier(true)
         settings.setAiFreeTierNoticeSeen()
 
         val values = settings.backupValues()
-        assertTrue(values.keys.containsAll(listOf("ai_model_check_sentence", "ai_thinking_check_sentence", "ai_budget_gemini_usd", "ai_prices")))
+        assertTrue(values.keys.containsAll(listOf("ai_model_check_sentence", "ai_thinking_check_sentence", "ai_second_model_gemini", "ai_budget_gemini_usd", "ai_prices")))
         assertFalse("ai_gemini_paid_tier" in values)
         assertFalse("ai_free_tier_notice_seen" in values)
 
@@ -68,6 +80,7 @@ class AiSettingsTest {
         settings.restoreValues(emptyMap())
         assertEquals(ThinkingLevel.Medium, settings.aiFeature(AiFeature.CheckSentence).first().thinking)
         assertEquals(10, settings.aiMonthlyBudgetUsd.first())
+        assertEquals("gemini-3.5-flash-lite", settings.aiSecondModel.first())
         assertTrue(settings.aiPaidTier.first())
         assertTrue(settings.aiFreeTierNoticeSeen.first())
     }

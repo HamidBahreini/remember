@@ -34,15 +34,20 @@ class AiSettingsViewModel @Inject constructor(
         combine(keys.keyHints, test, ::Pair),
         settings.aiPaidTier,
         settings.aiFreeTierNoticeSeen,
-        combine(AiFeatureSettings.Adjustable.map { settings.aiFeature(it) }) { values -> AiFeatureSettings.Adjustable.zip(values.toList()).toMap() },
+        combine(
+            combine(AiFeatureSettings.Adjustable.map { settings.aiFeature(it) }) { values -> AiFeatureSettings.Adjustable.zip(values.toList()).toMap() },
+            settings.aiSecondModel,
+            ::Pair,
+        ),
         combine(settings.aiMonthlyBudgetUsd, settings.aiPrices, settings.aiPricesChanged, ::Triple),
-    ) { (hints, testing), paid, noticeSeen, features, (budget, prices, changed) ->
+    ) { (hints, testing), paid, noticeSeen, (features, second), (budget, prices, changed) ->
         AiSettingsUiState(
             loaded = hints != null,
             keyHint = hints?.get(AiProvider.Gemini),
             paidTier = paid,
             freeTierNoticeSeen = noticeSeen,
             features = features,
+            secondModel = second.orEmpty(),
             budgetUsd = budget,
             prices = prices,
             pricesChanged = changed,
@@ -74,6 +79,10 @@ class AiSettingsViewModel @Inject constructor(
 
     override fun setFeature(feature: AiFeature, settings: AiFeatureSettings) {
         viewModelScope.launch { this@AiSettingsViewModel.settings.setAiFeature(feature, settings) }
+    }
+
+    override fun setSecondModel(model: String) {
+        viewModelScope.launch { settings.setAiSecondModel(model) }
     }
 
     override fun setBudget(usd: Int) {

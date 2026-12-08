@@ -14,8 +14,8 @@ interface AiClient {
 
     /**
      * Streams the answer to [request], asked with [key]: [AiEvent.Text] for each piece of the answer as it arrives, then
-     * one [AiEvent.Done]. A refusal or a failure ends the flow with an [AiException]. Cancelling the collection stops the
-     * answer.
+     * one [AiEvent.Done] (never an [AiEvent.Switched]: a client asks only the model it is given). A refusal or a failure
+     * ends the flow with an [AiException]. Cancelling the collection stops the answer.
      */
     fun stream(key: String, request: AiRequest): Flow<AiEvent>
 }
@@ -31,6 +31,10 @@ class AiClients(private val all: List<AiClient>) {
  * @property system the instructions for the whole conversation (from the prompt templates), or null
  * @property turns the conversation so far, oldest first, ending with the new question
  * @property maxOutputTokens the most the answer may use, thinking included; null: the provider's own limit
+ * @property retries ask again by itself, after a pause, when the provider is busy or has a problem on its side; false
+ *   when a second model waits (SPEC §6.1)
+ * @property startWithinMillis the answer must start (the provider's first event arrive) this soon after asking, or the
+ *   question ends with [AiProblem.Timeout]; null: only the provider's own limits
  */
 data class AiRequest(
     val model: String,
@@ -38,6 +42,8 @@ data class AiRequest(
     val turns: List<AiTurn>,
     val thinking: ThinkingLevel,
     val maxOutputTokens: Int? = null,
+    val retries: Boolean = true,
+    val startWithinMillis: Long? = null,
 )
 
 /** One turn of a conversation. */
@@ -86,6 +92,12 @@ sealed interface AiEvent {
 
     /** The whole answer; [usageId] is its usage record, once the app wrote one. */
     data class Done(val answer: AiAnswer, val usageId: Long? = null) : AiEvent
+
+    /**
+     * [from] gave no answer because of [problem] (busy, a problem on its side, or no start in time), so the same
+     * question went to the second model, [to] (SPEC §6.1). Comes before any text.
+     */
+    data class Switched(val from: String, val to: String, val problem: AiProblem) : AiEvent
 }
 
 /** Why an answer didn't come. Each has its own message in the app (en/fa). */
@@ -150,4 +162,7 @@ class AiException(
 
     /** Worth asking again by itself after a pause (only before any of the answer arrived). */
     val retryable: Boolean get() = problem == AiProblem.Busy || problem == AiProblem.ServerError
+
+    /** Worth asking the second model instead (only before any of the answer arrived): the first is busy or slow. */
+    val anotherModelMayAnswer: Boolean get() = retryable || problem == AiProblem.Timeout
 }

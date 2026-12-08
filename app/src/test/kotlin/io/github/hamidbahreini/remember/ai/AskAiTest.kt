@@ -201,6 +201,29 @@ class AskAiTest {
     }
 
     @Test
+    fun `when the second model answers, the chat says so and the answer is saved with its model`() = runBlocking {
+        val threadId = ask(null, "One")
+        fun secondAnswers(answer: Flow<AiEvent>) {
+            client.answer = { request -> if (request.model == "gemini-3.8-flash") flow { throw AiException(AiProblem.Busy, 429, "too_many_requests") } else answer }
+        }
+
+        secondAnswers(flow { emit(AiEvent.Text("Le début")); awaitCancellation() })
+        val events = mutableListOf<AskEvent>()
+        askAi.ask(threadId, null, "Two", AskKind.Question).first { events += it; it is AskEvent.Text }
+        assertEquals(listOf(AskEvent.Switched("gemini-3.8-flash", "gemini-3.5-flash-lite")), events.filterIsInstance<AskEvent.Switched>())
+        val stopped = messages(threadId).last()
+        assertEquals(Triple("Le début", "gemini-3.5-flash-lite", AiOutcome.Stopped), Triple(stopped.text, stopped.model, stopped.outcome))
+        // The second model gets the history without the first one's steps.
+        assertEquals(listOf(AiTurn.User("One"), AiTurn.Model("Answer 1"), AiTurn.User("Two")), client.asked.last().turns)
+
+        secondAnswers(flow { emit(AiEvent.Done(AiAnswer("Answer B", "gemini-3.5-flash-lite", AiUsage(100, 20, 30), null))) })
+        ask(threadId, "Three")
+        val answer = messages(threadId).last()
+        assertEquals(Triple("Answer B", "gemini-3.5-flash-lite", AiOutcome.Complete), Triple(answer.text, answer.model, answer.outcome))
+        assertNotNull(answer.usageId)
+    }
+
+    @Test
     fun `a refusal keeps my question, and retry asks again`() = runBlocking {
         client.answer = { flow { throw AiException(AiProblem.DailyLimit, 429, "quota_exceeded") } }
         var threadId = 0L

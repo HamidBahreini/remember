@@ -358,6 +358,18 @@ class AppSettings(private val store: DataStore<Preferences>) {
     }
 
     /** My monthly AI budget for Gemini, in whole US dollars (SPEC §6.2). */
+    /**
+     * The second model (SPEC §6.1), asked once instead when the first model is busy or its answer doesn't start in
+     * time; null: none. Never set: [AiFeatureSettings.DefaultSecondModel]; set blank: none.
+     */
+    val aiSecondModel: Flow<String?> = store.data.map { preferences ->
+        (preferences[AiSecondModelKey] ?: AiFeatureSettings.DefaultSecondModel).trim().takeIf { it.isNotEmpty() }
+    }
+
+    suspend fun setAiSecondModel(model: String) {
+        store.edit { it[AiSecondModelKey] = model.trim() }
+    }
+
     val aiMonthlyBudgetUsd: Flow<Int> = store.data.map { (it[AiBudgetKey] ?: AiFeatureSettings.DefaultMonthlyBudgetUsd).coerceIn(0, MaxBudgetUsd) }
 
     suspend fun setAiMonthlyBudgetUsd(usd: Int) {
@@ -439,6 +451,7 @@ class AppSettings(private val store: DataStore<Preferences>) {
         private val RestoreOfferDismissedKey = booleanPreferencesKey("restore_offer_dismissed")
         private fun aiModelKey(feature: AiFeature) = stringPreferencesKey("ai_model_${feature.code}") // e.g. ai_model_ask_ai
         private fun aiThinkingKey(feature: AiFeature) = stringPreferencesKey("ai_thinking_${feature.code}") // a ThinkingLevel code
+        private val AiSecondModelKey = stringPreferencesKey("ai_second_model_gemini") // blank: none
         private val AiBudgetKey = intPreferencesKey("ai_budget_gemini_usd")
         private val AiPricesKey = stringPreferencesKey("ai_prices") // a PriceTable as JSON; absent: the app's prices
         private val AiPaidTierKey = booleanPreferencesKey("ai_gemini_paid_tier")

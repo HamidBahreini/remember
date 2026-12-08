@@ -328,6 +328,50 @@ class GeminiClientTest {
     }
 
     @Test
+    fun `while a second model waits, the first busy answer ends the question at once`() {
+        refuse(503, "service_unavailable", "This model is currently experiencing high demand.")
+        val e = failure { client.stream(key, question.copy(retries = false)).toList() }
+        assertEquals(AiProblem.ServerError, e.problem)
+        assertEquals(1, server.requestCount)
+        assertTrue(pauses.isEmpty())
+    }
+
+    @Test
+    fun `an answer that hasn't started in time ends with a timeout, though keep-alives come`() {
+        // No event at all, only keep-alive comments, slowly: about 6 s of them.
+        server.enqueue(
+            MockResponse.Builder().code(200).addHeader("Content-Type", "text/event-stream")
+                .body(": keep-alive\n".repeat(600)).throttleBody(64, 50, TimeUnit.MILLISECONDS).build(),
+        )
+
+        val started = System.nanoTime()
+        val e = failure { client.stream(key, question.copy(retries = false, startWithinMillis = 500)).toList() }
+        val tookMillis = (System.nanoTime() - started) / 1_000_000
+
+        assertEquals(AiProblem.Timeout, e.problem)
+        assertEquals("slow_start", e.code)
+        assertNull(e.detail)
+        assertTrue("took $tookMillis ms", tookMillis < 3_000)
+        assertEquals(1, server.requestCount)
+        assertTrue(logs.joinToString("\n"), logs.any { "no answer started" in it && "after asking (0 events (" in it && "comment" in it })
+    }
+
+    @Test
+    fun `an answer that started in time may take longer to finish`() = runBlocking {
+        // The first event comes at once, the rest of the answer in pieces over about two seconds.
+        server.enqueue(
+            MockResponse.Builder().code(200).addHeader("Content-Type", "text/event-stream")
+                .body(answer("Bref.").joinToString("") { "event: e\ndata: $it\n\n" } + "event: done\ndata: [DONE]\n\n")
+                .throttleBody(256, 600, TimeUnit.MILLISECONDS).build(),
+        )
+        val started = System.nanoTime()
+        val done = client.stream(key, question.copy(retries = false, startWithinMillis = 1_000)).toList().last() as AiEvent.Done
+        val tookMillis = (System.nanoTime() - started) / 1_000_000
+        assertEquals("Bref.", done.answer.text)
+        assertTrue("took $tookMillis ms", tookMillis > 1_000)
+    }
+
+    @Test
     fun `a Gemini code decides the problem, and without one the HTTP status does`() {
         assertEquals(AiProblem.DailyLimit, GeminiClient.problemOf(429, "quota_exceeded"))
         assertEquals(AiProblem.Busy, GeminiClient.problemOf(429, "too_many_requests"))

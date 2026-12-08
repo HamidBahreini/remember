@@ -20,6 +20,13 @@ data class AiFeatureSettings(val model: String, val thinking: ThinkingLevel) {
         /** Gemini's newest stable Flash model (checked 2026-12-07). */
         const val DefaultModel = "gemini-3.8-flash"
 
+        /**
+         * The second model (SPEC §6.1): on the free tier, stable with no shutdown date, and thinking from minimal to
+         * high (Google's docs, checked 2026-12-07). In the 3.9 tests it answered in 1–2 s while gemini-3.8-flash was
+         * overloaded.
+         */
+        const val DefaultSecondModel = "gemini-3.5-flash-lite"
+
         /** The monthly budget for Gemini, in US dollars (the owner's choice in Phase 0). */
         const val DefaultMonthlyBudgetUsd = 10
 

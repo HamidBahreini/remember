@@ -65,6 +65,7 @@ interface AiSettingsActions {
     fun setPaidTier(paid: Boolean) {}
     fun freeTierNoticeRead() {}
     fun setFeature(feature: AiFeature, settings: AiFeatureSettings) {}
+    fun setSecondModel(model: String) {}
     fun setBudget(usd: Int) {}
     fun setPrice(index: Int, price: ModelPrice) {}
     fun resetPrices() {}
@@ -75,6 +76,7 @@ interface AiSettingsActions {
  * Settings → AI (SPEC §6.1): what the screen shows.
  *
  * @property keyHint the last four characters of the saved Gemini key, or null when there is none
+ * @property secondModel the second model (SPEC §6.1); blank: none
  * @property test the last connection test since the screen opened, or null
  */
 data class AiSettingsUiState(
@@ -83,6 +85,7 @@ data class AiSettingsUiState(
     val paidTier: Boolean = false,
     val freeTierNoticeSeen: Boolean = true,
     val features: Map<AiFeature, AiFeatureSettings> = AiFeatureSettings.Adjustable.associateWith(AiFeatureSettings::defaultFor),
+    val secondModel: String = AiFeatureSettings.DefaultSecondModel,
     val budgetUsd: Int = AiFeatureSettings.DefaultMonthlyBudgetUsd,
     val prices: PriceTable = PriceTable.Default,
     val pricesChanged: Boolean = false,
@@ -96,8 +99,8 @@ data class AiSettingsUiState(
 sealed interface ConnectionTest {
     data object Running : ConnectionTest
 
-    /** The test made at [at] found [result]. */
-    data class Finished(val result: ConnectionResult, val at: Instant) : ConnectionTest
+    /** The test made at [at] found [results]: the first model's, then the second model's, if one is set. */
+    data class Finished(val results: List<ConnectionResult>, val at: Instant) : ConnectionTest
 }
 
 /** A dialog of Settings → AI that a screenshot test can open. */
@@ -148,6 +151,7 @@ fun AiSettingsScreen(
                 for (feature in AiFeatureSettings.Adjustable) {
                     FeatureLine(feature, state.features[feature] ?: AiFeatureSettings.defaultFor(feature)) { actions.setFeature(feature, it) }
                 }
+                SecondModelLine(state.secondModel, actions::setSecondModel)
             }
             Divider()
 
@@ -210,7 +214,7 @@ private fun TestLine(test: ConnectionTest?, paidTier: Boolean, onTest: () -> Uni
             Text(stringResource(if (running) R.string.ai_testing else R.string.ai_test_connection))
         }
         val finished = test as? ConnectionTest.Finished ?: return@Column
-        when (val result = finished.result) {
+        for (result in finished.results) when (result) {
             is ConnectionResult.Connected -> Text(
                 stringResource(R.string.ai_test_ok, "\u2066${result.model}\u2069"),
                 style = MaterialTheme.typography.bodyMedium,
@@ -219,7 +223,8 @@ private fun TestLine(test: ConnectionTest?, paidTier: Boolean, onTest: () -> Uni
             )
             is ConnectionResult.Failed -> {
                 Text(
-                    aiProblemText(result.problem, result.model, paidTier, finished.at),
+                    // Each model has its own limits: the line says which one it is about.
+                    stringResource(R.string.ai_test_failed, "\u2066${result.model}\u2069", aiProblemText(result.problem, result.model, paidTier, finished.at)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(top = 4.dp),
@@ -315,6 +320,30 @@ private fun FeatureLine(feature: AiFeature, settings: AiFeatureSettings, onChang
             FilterChip(selected = settings.thinking == level, onClick = { onChange(settings.copy(thinking = level)) }, label = { Text(stringResource(level.labelRes)) })
         }
     }
+}
+
+/** The second model (SPEC §6.1): asked instead when the first is busy or slow to start. Blank: none. */
+@Composable
+private fun SecondModelLine(saved: String, onChange: (String) -> Unit) {
+    Text(
+        text = stringResource(R.string.ai_second_model),
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+    )
+    // The text lives here while I type; it is stored with every change.
+    var model by remember { mutableStateOf(saved) }
+    OutlinedTextField(
+        value = model,
+        onValueChange = {
+            model = it
+            onChange(it)
+        },
+        label = { Text(stringResource(R.string.ai_model_label)) },
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+    )
+    Help(stringResource(R.string.ai_second_model_help))
 }
 
 private val ThinkingLevel.labelRes: Int

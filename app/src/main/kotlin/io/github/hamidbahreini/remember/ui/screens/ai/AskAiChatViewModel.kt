@@ -35,6 +35,8 @@ private data class Live(
     val ready: Boolean = false,
     val cardTitle: String? = null,
     val streaming: String? = null,
+    /** The second model is answering the question being asked. */
+    val switched: ModelSwitch? = null,
     /** The saved answer that replaces [streaming] once the database shows it (no empty moment in between). */
     val answeredId: Long? = null,
     val problem: ChatProblem? = null,
@@ -84,6 +86,7 @@ class AskAiChatViewModel @Inject constructor(
             hasKey = hints?.containsKey(AiProvider.Gemini) == true,
             messages = messages.map(ChatLine::of),
             streaming = live.streaming.takeUnless { live.answeredId != null && messages.any { it.message.id == live.answeredId } },
+            switched = live.switched,
             problem = live.problem,
             checkMode = live.checkMode,
             revealed = live.revealed,
@@ -165,7 +168,7 @@ class AskAiChatViewModel @Inject constructor(
     /** Runs one question; only one at a time. */
     private fun run(kind: AskKind, ask: () -> Flow<AskEvent>) {
         if (job?.isActive == true) return
-        live.update { it.copy(problem = null, streaming = "", answeredId = null) }
+        live.update { it.copy(problem = null, streaming = "", switched = null, answeredId = null) }
         job = viewModelScope.launch {
             var answered = false
             try {
@@ -173,6 +176,7 @@ class AskAiChatViewModel @Inject constructor(
                     when (event) {
                         is AskEvent.Started -> threadId.value = event.threadId
                         is AskEvent.Text -> live.update { it.copy(streaming = event.soFar) }
+                        is AskEvent.Switched -> live.update { it.copy(switched = ModelSwitch(event.from, event.to)) }
                         is AskEvent.Answered -> {
                             answered = true
                             live.update { it.copy(answeredId = event.messageId) }
@@ -180,7 +184,8 @@ class AskAiChatViewModel @Inject constructor(
                     }
                 }
             } catch (e: AiException) {
-                val model = settings.aiFeature(kind.feature).first().model
+                // The model that refused: the second one, if it was asked.
+                val model = live.value.switched?.to ?: settings.aiFeature(kind.feature).first().model
                 live.update { it.copy(problem = ChatProblem(e.problem, model, e.detail, clock.instant())) }
             } finally {
                 // A whole answer stays until the database shows it; a stopped or failed one is saved already.

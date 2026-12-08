@@ -22,6 +22,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -156,7 +157,8 @@ class AiAssistantTest {
         settings.setAiFeature(AiFeature.AskAi, AiFeatureSettings("gemini-3.5-flash-lite", ThinkingLevel.High))
         client.answer = { request -> flow { emit(AiEvent.Done(AiAnswer("OK", "${request.model}-001", AiUsage(10, 1), null))) } }
 
-        assertEquals(ConnectionResult.Connected("gemini-3.5-flash-lite-001"), assistant.testConnection())
+        // The second model is the same one: asked only once.
+        assertEquals(listOf(ConnectionResult.Connected("gemini-3.5-flash-lite-001")), assistant.testConnection())
         val request = client.asked.single().second
         assertEquals("gemini-3.5-flash-lite", request.model)
         assertEquals(ThinkingLevel.Low, request.thinking)
@@ -173,8 +175,130 @@ class AiAssistantTest {
     fun `a failed connection test says why`() = runBlocking {
         keys.save(AiProvider.Gemini, key)
         client.answer = { flow { throw AiException(AiProblem.WrongKey, 401, "authentication", "API key not valid.") } }
-        assertEquals(ConnectionResult.Failed(AiProblem.WrongKey, "gemini-3.8-flash", "API key not valid."), assistant.testConnection())
-        assertEquals(ConnectionResult.Failed(AiProblem.NoKey, "gemini-3.8-flash", null), run { keys.remove(AiProvider.Gemini); assistant.testConnection() })
+        assertEquals(
+            listOf(
+                ConnectionResult.Failed(AiProblem.WrongKey, "gemini-3.8-flash", "API key not valid."),
+                ConnectionResult.Failed(AiProblem.WrongKey, "gemini-3.5-flash-lite", "API key not valid."),
+            ),
+            assistant.testConnection(),
+        )
+        keys.remove(AiProvider.Gemini)
+        assertEquals(
+            listOf(ConnectionResult.Failed(AiProblem.NoKey, "gemini-3.8-flash", null), ConnectionResult.Failed(AiProblem.NoKey, "gemini-3.5-flash-lite", null)),
+            assistant.testConnection(),
+        )
+    }
+
+    @Test
+    fun `the connection test tries both models, each the way Ask AI asks it`() = runBlocking {
+        keys.save(AiProvider.Gemini, key)
+        client.answer = { request ->
+            if (request.model == "gemini-3.8-flash") {
+                flow { throw AiException(AiProblem.ServerError, 503, "service_unavailable", "High demand.") }
+            } else {
+                flow { emit(AiEvent.Done(AiAnswer("OK", request.model, AiUsage(10, 1), null))) }
+            }
+        }
+        assertEquals(
+            listOf(ConnectionResult.Failed(AiProblem.ServerError, "gemini-3.8-flash", "High demand."), ConnectionResult.Connected("gemini-3.5-flash-lite")),
+            assistant.testConnection(),
+        )
+        val (first, second) = client.asked.map { it.second }
+        assertFalse(first.retries)
+        assertEquals(AiAssistant.StartWithinMillis, first.startWithinMillis)
+        assertTrue(second.retries)
+        assertNull(second.startWithinMillis)
+    }
+
+    @Test
+    fun `when the model is busy the second model answers the same question, and each call has its own record`() = runBlocking {
+        keys.save(AiProvider.Gemini, key)
+        client.answer = { request ->
+            if (request.model == "gemini-3.8-flash") {
+                flow { throw AiException(AiProblem.ServerError, 503, "service_unavailable", "This model is currently experiencing high demand.") }
+            } else {
+                flow {
+                    emit(AiEvent.Text("Bref."))
+                    emit(AiEvent.Done(AiAnswer("Bref.", request.model, AiUsage(input = 1000, output = 500, thinking = 500), "[]")))
+                }
+            }
+        }
+        val turns = listOf(AiTurn.User("Bonjour"), AiTurn.Model("Salut !", providerData = "[{\"type\":\"thought\"}]"), AiTurn.User("Que veut dire « bref » ?"))
+        val events = assistant.ask(AiFeature.AskAi, "Explain.", turns).toList()
+
+        val (first, second) = client.asked.map { it.second }
+        assertEquals("gemini-3.8-flash", first.model)
+        assertFalse("no retries while a second model waits", first.retries)
+        assertEquals(AiAssistant.StartWithinMillis, first.startWithinMillis)
+        assertEquals(turns, first.turns)
+        assertEquals(AiFeatureSettings.DefaultSecondModel, second.model)
+        assertTrue(second.retries)
+        assertNull(second.startWithinMillis)
+        assertEquals(ThinkingLevel.Low, second.thinking)
+        assertEquals("Explain.", second.system)
+        // The first model's steps don't go to another model: its answer goes as plain text.
+        assertEquals(listOf(AiTurn.User("Bonjour"), AiTurn.Model("Salut !"), AiTurn.User("Que veut dire « bref » ?")), second.turns)
+
+        assertEquals(AiEvent.Switched("gemini-3.8-flash", "gemini-3.5-flash-lite", AiProblem.ServerError), events.first())
+        val done = events.last() as AiEvent.Done
+        assertEquals("Bref.", done.answer.text)
+
+        val (failed, answered) = records().sortedBy { it.id }
+        assertEquals("gemini-3.8-flash" to AiOutcome.Failed, failed.model to failed.outcome)
+        assertEquals(0L, failed.estCostMicroUsd)
+        assertEquals("gemini-3.5-flash-lite" to AiOutcome.Complete, answered.model to answered.outcome)
+        assertEquals(done.usageId, answered.id)
+        // At the second model's price: 1000 × $0.30 + 1000 × $2.50 per million tokens (thinking counts as output).
+        assertEquals(2800L, answered.estCostMicroUsd)
+        assertTrue(logs.joinToString("\n"), logs.any { "gemini-3.8-flash gave no answer (ServerError); asking the second model, gemini-3.5-flash-lite" in it })
+    }
+
+    @Test
+    fun `only a busy or slow model gives way, and only before any of its answer came`() = runBlocking {
+        keys.save(AiProvider.Gemini, key)
+        suspend fun switches(problem: AiProblem, textFirst: Boolean = false): Boolean {
+            client.answer = { request ->
+                flow {
+                    if (request.model == "gemini-3.8-flash") {
+                        if (textFirst) emit(AiEvent.Text("Br"))
+                        throw AiException(problem)
+                    }
+                    emit(AiEvent.Done(AiAnswer("Bref.", request.model, AiUsage(10, 1), null)))
+                }
+            }
+            return try {
+                assistant.ask(AiFeature.AskAi, null, listOf(AiTurn.User("Bonjour"))).toList().any { it is AiEvent.Switched }
+            } catch (e: AiException) {
+                assertEquals(problem, e.problem)
+                false
+            }
+        }
+        assertTrue(switches(AiProblem.Busy))
+        assertTrue(switches(AiProblem.ServerError))
+        assertTrue(switches(AiProblem.Timeout))
+        assertFalse("part of the answer came", switches(AiProblem.Timeout, textFirst = true))
+        val others = AiProblem.entries - setOf(AiProblem.Busy, AiProblem.ServerError, AiProblem.Timeout)
+        for (problem in others) assertFalse(problem.name, switches(problem))
+    }
+
+    @Test
+    fun `without a second model the model is retried and waited for, as before`() = runBlocking {
+        keys.save(AiProvider.Gemini, key)
+        client.answer = { flow { throw AiException(AiProblem.Busy, 429, "too_many_requests") } }
+        for (second in listOf("", " gemini-3.8-flash ")) {
+            settings.setAiSecondModel(second)
+            client.asked.clear()
+            val problem = try {
+                assistant.ask(AiFeature.AskAi, null, listOf(AiTurn.User("Bonjour"))).toList()
+                null
+            } catch (e: AiException) {
+                e.problem
+            }
+            assertEquals(AiProblem.Busy, problem)
+            val request = client.asked.single().second
+            assertTrue(request.retries)
+            assertNull(request.startWithinMillis)
+        }
     }
 
     @Test

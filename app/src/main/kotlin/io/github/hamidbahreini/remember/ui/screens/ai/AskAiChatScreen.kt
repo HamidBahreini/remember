@@ -93,13 +93,17 @@ interface AskAiChatActions {
     fun noticeShown() {}
 }
 
-/** One message of a chat as the screen shows it. [check]: a "Is my sentence correct?" question or its answer. */
+/**
+ * One message of a chat as the screen shows it. [check]: a "Is my sentence correct?" question or its answer. [model]:
+ * the model that wrote an answer.
+ */
 data class ChatLine(
     val id: Long,
     val fromMe: Boolean,
     val text: String,
     val check: Boolean = false,
     val outcome: AiOutcome = AiOutcome.Complete,
+    val model: String? = null,
     val costMicroUsd: Long? = null,
     val paidTier: Boolean? = null,
 ) {
@@ -110,6 +114,7 @@ data class ChatLine(
             text = row.message.text,
             check = row.message.feature == AiFeature.CheckSentence,
             outcome = row.message.outcome,
+            model = row.message.model,
             costMicroUsd = row.costMicroUsd,
             paidTier = row.paidTier,
         )
@@ -118,6 +123,9 @@ data class ChatLine(
 
 /** Why the last answer didn't come: [problem], for [model], with Google's own words in [detail], at [at]. */
 data class ChatProblem(val problem: AiProblem, val model: String, val detail: String?, val at: Instant)
+
+/** The first model, [from], gave no answer, and the second, [to], is being asked (SPEC §6.1). */
+data class ModelSwitch(val from: String, val to: String)
 
 /** A message at the bottom of the chat. */
 sealed interface ChatNotice {
@@ -132,6 +140,7 @@ sealed interface ChatNotice {
  *
  * @property title the thread's name, or for a new chat about a card the card's name
  * @property streaming the answer arriving so far ("" before its first words), or null when nothing is asked
+ * @property switched the second model is answering the question being asked, or null
  * @property revealed the sentence checks whose answer I opened with "Show answer"
  * @property closed the thread was deleted: the screen closes
  */
@@ -143,6 +152,7 @@ data class AskAiChatUiState(
     val hasKey: Boolean = false,
     val messages: List<ChatLine> = emptyList(),
     val streaming: String? = null,
+    val switched: ModelSwitch? = null,
     val problem: ChatProblem? = null,
     val checkMode: Boolean = false,
     val revealed: Set<Long> = emptySet(),
@@ -313,7 +323,7 @@ private fun Messages(state: AskAiChatUiState, actions: AskAiChatActions, onOpenA
             item(key = "problem") { ProblemCard(problem, state.paidTier, state.canRetry, actions::retry, onOpenAiSettings) }
         }
         if (state.unanswered) item(key = "unanswered") { Unanswered(actions::retry) }
-        state.streaming?.let { text -> item(key = "streaming") { Arriving(text, state.streamingCheck) } }
+        state.streaming?.let { text -> item(key = "streaming") { Arriving(text, state.streamingCheck, state.switched) } }
         items(state.messages.asReversed(), key = { it.id }) { line ->
             if (line.fromMe) {
                 MyMessage(line)
@@ -379,8 +389,11 @@ private fun Answer(line: ChatLine, revealed: Boolean, canSave: Boolean, actions:
             AiOutcome.Complete -> Unit
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            costText(line)?.let { Caption(it) }
-            Spacer(Modifier.weight(1f))
+            // Which model wrote it (the second model may have), and what it cost.
+            Column(Modifier.weight(1f)) {
+                line.model?.let { Caption(it) }
+                costText(line)?.let { Caption(it) }
+            }
             TextButton(onClick = { onCopy(shown) }) { Text(stringResource(R.string.ask_ai_copy)) }
             // A sentence check is saved with its answer, so only once the answer is open.
             if (canSave && (check?.answer == null || revealed)) {
@@ -404,13 +417,19 @@ private fun Caption(text: String) {
     Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-/** The answer as it arrives; a sentence check shows only its hint. */
+/** The answer as it arrives; a sentence check shows only its hint. Until it starts, a [switched] model says so. */
 @Composable
-private fun Arriving(text: String, check: Boolean) {
+private fun Arriving(text: String, check: Boolean, switched: ModelSwitch?) {
     val shown = if (check) Prompts.hintSoFar(text) else text
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (shown.isNotBlank()) MarkdownText(shown)
-        Caption(stringResource(R.string.ask_ai_writing))
+        Caption(
+            if (switched != null && text.isEmpty()) {
+                stringResource(R.string.ask_ai_switched, "\u2066${switched.from}\u2069", "\u2066${switched.to}\u2069")
+            } else {
+                stringResource(R.string.ask_ai_writing)
+            },
+        )
     }
 }
 

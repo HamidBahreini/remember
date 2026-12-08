@@ -11,6 +11,7 @@ import io.github.hamidbahreini.remember.ui.screens.ai.AskAiThreadsScreen
 import io.github.hamidbahreini.remember.ui.screens.ai.AskAiThreadsUiState
 import io.github.hamidbahreini.remember.ui.screens.ai.ChatLine
 import io.github.hamidbahreini.remember.ui.screens.ai.ChatProblem
+import io.github.hamidbahreini.remember.ui.screens.ai.ModelSwitch
 import io.github.hamidbahreini.remember.ui.screens.ai.ThreadLine
 import java.time.Instant
 import java.util.TimeZone
@@ -53,11 +54,12 @@ class AskAiScreenshotTest(private val variant: ScreenshotVariant) {
                 fromMe = false,
                 text = "**bref, brève** means *short* or *brief*.\n\n- *un bref séjour*: a short stay\n- **en bref**: in short\n\n" +
                     "False friend: in English *a brief* is also a noun (a lawyer's brief); French says *un dossier*.",
+                model = "gemini-3.8-flash",
                 costMicroUsd = 1_800,
                 paidTier = true,
             ),
             ChatLine(3, fromMe = true, text = "Compare this card with Persian."),
-            ChatLine(4, fromMe = false, text = "در فارسی می‌گوییم «کوتاه» یا «مختصر».\n\nIn Persian, «به‌طور خلاصه» is the closest to *en bref*.", costMicroUsd = 600, paidTier = true),
+            ChatLine(4, fromMe = false, text = "در فارسی می‌گوییم «کوتاه» یا «مختصر».\n\nIn Persian, «به‌طور خلاصه» is the closest to *en bref*.", model = "gemini-3.5-flash-lite", costMicroUsd = 600, paidTier = true),
         ),
     )
 
@@ -74,6 +76,7 @@ class AskAiScreenshotTest(private val variant: ScreenshotVariant) {
                 check = true,
                 text = "There is one mistake near the end: an **agreement** mistake. Hint: look at the colour word.\n===ANSWER===\n" +
                     "Hier, je suis allé au magasin et j'ai acheté des pommes **rouges**.\n\nAn adjective agrees with its noun: *pommes* is feminine plural.",
+                model = "gemini-3.8-flash",
                 paidTier = false,
             ),
         ),
@@ -127,6 +130,20 @@ class AskAiScreenshotTest(private val variant: ScreenshotVariant) {
     )
 
     @Test
+    fun `the second model is asked when the first gives no answer`() = chat(
+        "ask_ai_switched",
+        AskAiChatUiState(
+            loaded = true,
+            title = "deadline",
+            hasThread = true,
+            hasKey = true,
+            messages = listOf(ChatLine(1, fromMe = true, text = "Comment dit-on « deadline » ?")),
+            streaming = "",
+            switched = ModelSwitch("gemini-3.8-flash", "gemini-3.5-flash-lite"),
+        ),
+    )
+
+    @Test
     fun `the free daily limit is used up`() = chat(
         "ask_ai_daily_limit",
         AskAiChatUiState(
@@ -136,7 +153,7 @@ class AskAiScreenshotTest(private val variant: ScreenshotVariant) {
             hasKey = true,
             messages = listOf(
                 ChatLine(1, fromMe = true, text = "Bonjour !"),
-                ChatLine(2, fromMe = false, text = "Bonjour ! Comment", outcome = AiOutcome.Failed, paidTier = false),
+                ChatLine(2, fromMe = false, text = "Bonjour ! Comment", outcome = AiOutcome.Failed, model = "gemini-3.8-flash", paidTier = false),
                 ChatLine(3, fromMe = true, text = "Comment dit-on « deadline » ?"),
             ),
             problem = ChatProblem(AiProblem.DailyLimit, "gemini-3.8-flash", "You exceeded your current quota.", at),
@@ -166,7 +183,7 @@ class AskAiScreenshotTest(private val variant: ScreenshotVariant) {
             hasKey = true,
             messages = listOf(
                 ChatLine(1, fromMe = true, text = "Bonjour !"),
-                ChatLine(2, fromMe = false, text = "Bonjour ! Comment puis-je t'aider ?", paidTier = false),
+                ChatLine(2, fromMe = false, text = "Bonjour ! Comment puis-je t'aider ?", model = "gemini-3.8-flash", paidTier = false),
                 ChatLine(3, fromMe = true, text = "Comment dit-on « deadline » ?"),
             ),
         ),

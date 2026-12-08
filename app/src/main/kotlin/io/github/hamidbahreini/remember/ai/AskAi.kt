@@ -40,6 +40,9 @@ sealed interface AskEvent {
     /** The answer so far. */
     data class Text(val soFar: String) : AskEvent
 
+    /** [from] gave no answer, so [to], the second model, is asked (SPEC §6.1). */
+    data class Switched(val from: String, val to: String) : AskEvent
+
     /** The whole answer is saved as the message [messageId]; [cutShort] if it reached the length limit. */
     data class Answered(val messageId: Long, val cutShort: Boolean) : AskEvent
 }
@@ -153,8 +156,9 @@ class AskAi @Inject constructor(
         val profile = settings.profile.first()
         val card = thread.noteId?.let { cardContext(it) }
         val feature = question.feature
-        // The model the answer comes from (AiAssistant reads the same setting); kept with a part that was stopped too.
-        val model = settings.aiFeature(feature).first().model
+        // The model the answer comes from (AiAssistant reads the same setting, and says when the second one takes
+        // over); kept with a part that was stopped too.
+        var model = settings.aiFeature(feature).first().model
         val (system, turns) = if (feature == AiFeature.CheckSentence) {
             // The check stands alone: its own instructions and only the sentence.
             prompts.checkSentence(profile, card) to listOf(AiTurn.User(question.text))
@@ -164,7 +168,7 @@ class AskAi @Inject constructor(
 
         val received = StringBuilder()
         var saved = false
-        suspend fun save(text: String, outcome: AiOutcome, model: String, providerData: String? = null, usageId: Long? = null): Long {
+        suspend fun save(text: String, outcome: AiOutcome, by: String, providerData: String? = null, usageId: Long? = null): Long {
             val id = chats.insertMessage(
                 ChatMessageEntity(
                     threadId = threadId,
@@ -172,7 +176,7 @@ class AskAi @Inject constructor(
                     text = text,
                     feature = feature,
                     provider = AiProvider.Gemini,
-                    model = model,
+                    model = by,
                     providerData = providerData,
                     outcome = outcome,
                     usageId = usageId,
@@ -194,6 +198,10 @@ class AskAi @Inject constructor(
                         val answer = event.answer
                         val id = save(answer.text, AiOutcome.Complete, answer.model, answer.providerData, event.usageId)
                         emit(AskEvent.Answered(id, answer.cutShort))
+                    }
+                    is AiEvent.Switched -> {
+                        model = event.to
+                        emit(AskEvent.Switched(event.from, event.to))
                     }
                 }
             }

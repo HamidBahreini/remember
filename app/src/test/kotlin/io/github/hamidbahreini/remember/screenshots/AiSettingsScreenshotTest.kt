@@ -60,7 +60,12 @@ class AiSettingsScreenshotTest(private val variant: ScreenshotVariant) {
     @Test
     fun `the connection works`() = screen(
         "ai_settings_test_ok",
-        paid.copy(test = ConnectionTest.Finished(ConnectionResult.Connected("gemini-3.8-flash"), Instant.parse("2026-12-07T15:00:00Z"))),
+        paid.copy(
+            test = ConnectionTest.Finished(
+                listOf(ConnectionResult.Connected("gemini-3.8-flash"), ConnectionResult.Connected("gemini-3.5-flash-lite")),
+                Instant.parse("2026-12-07T15:00:00Z"),
+            ),
+        ),
     )
 
     @Test
@@ -70,7 +75,10 @@ class AiSettingsScreenshotTest(private val variant: ScreenshotVariant) {
             keyHint = "WXYZ",
             freeTierNoticeSeen = true,
             test = ConnectionTest.Finished(
-                ConnectionResult.Failed(AiProblem.DailyLimit, "gemini-3.8-flash", "You have exceeded your daily quota."),
+                listOf(
+                    ConnectionResult.Failed(AiProblem.DailyLimit, "gemini-3.8-flash", "You have exceeded your daily quota."),
+                    ConnectionResult.Connected("gemini-3.5-flash-lite"),
+                ),
                 Instant.parse("2026-12-07T15:00:00Z"),
             ),
         ),
