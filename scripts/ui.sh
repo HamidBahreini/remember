@@ -20,6 +20,7 @@
 #   clear [N]             Delete N characters (default 40) from the end of the focused field
 #   key NAME              Press a key: back, home, enter, or any Android KEYCODE name
 #   swipe up|down         Scroll the screen by about half its height
+#   swipe left|right [Y]  Scroll a row sideways (at height Y, default the middle), e.g. a row of chips
 #   night get|yes|no|auto Read or set the system dark theme (put it back after a test!)
 #   lang PKG en|fa        Set the app language of package PKG
 #   start PKG [ACTIVITY]  Force-stop PKG and open its launcher activity (or ACTIVITY, with extras after it)
@@ -223,8 +224,14 @@ case "$command" in
     esac ;;
   swipe)
     size="$(sh wm size | awk -F': ' '/Physical/ {print $2}')"; w="${size%x*}"; h="${size#*x}"
-    if [[ "$1" == "up" ]]; then sh input swipe $((w / 2)) $((h * 7 / 10)) $((w / 2)) $((h * 3 / 10)) 300
-    else sh input swipe $((w / 2)) $((h * 3 / 10)) $((w / 2)) $((h * 7 / 10)) 300; fi ;;
+    y="${2:-$((h / 2))}"
+    case "$1" in
+      up) sh input swipe $((w / 2)) $((h * 7 / 10)) $((w / 2)) $((h * 3 / 10)) 300 ;;
+      down) sh input swipe $((w / 2)) $((h * 3 / 10)) $((w / 2)) $((h * 7 / 10)) 300 ;;
+      left) sh input swipe $((w * 8 / 10)) "$y" $((w * 2 / 10)) "$y" 300 ;;
+      right) sh input swipe $((w * 2 / 10)) "$y" $((w * 8 / 10)) "$y" 300 ;;
+      *) die "swipe needs up, down, left or right" ;;
+    esac ;;
   night)
     case "$1" in
       get) sh cmd uimode night | sed 's/Night mode: //' ;;

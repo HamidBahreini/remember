@@ -84,13 +84,17 @@ class GeminiClient(
                 log(
                     "Gemini: ${done.model} answered, status ${answer.status}" +
                         (usage?.let { ", tokens in ${it.input} (cached ${it.cached}), out ${it.output}, thinking ${it.thinking}" } ?: ", no token counts") +
-                        ", ${answer.stepCount} steps",
+                        ", ${answer.stepCount} steps" +
+                        (if (answer.ignoredText > 0) ", ${answer.ignoredText} characters outside the answer left out" else ""),
                 )
                 emit(AiEvent.Done(done))
                 return@flow
             } catch (e: AiException) {
                 if (!e.retryable || answer.hasText || retries >= MaxRetries) {
-                    log("Gemini: failed: ${e.message}${if (answer.hasText) ", after part of the answer" else ""}")
+                    log(
+                        "Gemini: failed: ${e.message}${if (answer.hasText) ", after part of the answer" else ""}" +
+                            (if (answer.ignoredText > 0) ", ${answer.ignoredText} characters outside the answer left out" else ""),
+                    )
                     throw e
                 }
                 val wait = backoffMillis(retries)
@@ -118,8 +122,9 @@ class GeminiClient(
         val events = AtomicInteger()
         // Every line by its kind, never its text: tells a silent stream from one that sends only keep-alives.
         val lines = LineKinds()
+        val kinds = EventKinds() // each event's type and its step's or delta's type, never their content
         fun since(start: Long) = String.format(Locale.ROOT, "%.1f s", (System.nanoTime() - start) / 1e9)
-        fun heardSoFar() = "${events.get()} events ($lines)" +
+        fun heardSoFar() = "${events.get()} events ($lines)" + kinds.toString().takeIf { it.isNotEmpty() }?.let { ": $it" }.orEmpty() +
             firstEvent.get().takeIf { it != 0L }?.let { String.format(Locale.ROOT, ", the first %.1f s after asking", (it - asked) / 1e9) }.orEmpty()
         val stopping = AtomicBoolean() // the app stops this try itself: a break after that is no news
         val url = baseUrl.newBuilder().addPathSegments("v1beta/interactions").build()
@@ -151,7 +156,9 @@ class GeminiClient(
                             firstEvent.compareAndSet(0, System.nanoTime())
                             events.incrementAndGet()
                             if (data.trim() == "[DONE]") return@readEvents false
-                            trySendBlocking(parse(data)).isSuccess
+                            val event = parse(data)
+                            kinds.add(event)
+                            trySendBlocking(event).isSuccess
                         }
                         log("Gemini: stream ended after ${heardSoFar()}")
                         close()
@@ -166,7 +173,7 @@ class GeminiClient(
         })
         val watchdog = launch {
             while (true) {
-                delay((stallMillis / 4).coerceAtLeast(1))
+                delay((stallMillis / 4).coerceIn(1, 5_000)) // so a stall ends within 5 s of the limit
                 val quiet = (System.nanoTime() - heard.get()) / 1_000_000
                 if (quiet >= stallMillis) {
                     log("Gemini: nothing heard for ${quiet / 1000} s after ${heardSoFar()}; stopped")
@@ -322,6 +329,25 @@ class GeminiClient(
         }
     }
 
+    /**
+     * The kinds of a stream's events in order, for the log: "step.start:thought, step.delta:text ×12, …" (each event's
+     * type and its step's or delta's type; no content).
+     */
+    private class EventKinds {
+        private val runs = mutableListOf<Pair<String, Int>>()
+
+        @Synchronized
+        fun add(event: JsonObject) {
+            val type = event.string("event_type") ?: "?"
+            val kind = (event.obj("step") ?: event.obj("delta"))?.string("type")?.let { "$type:$it" } ?: type
+            val last = runs.lastOrNull()
+            if (last?.first == kind) runs[runs.lastIndex] = kind to last.second + 1 else runs += kind to 1
+        }
+
+        @Synchronized
+        override fun toString() = runs.joinToString(", ") { (kind, n) -> if (n > 1) "$kind ×$n" else kind }
+    }
+
     /** How many lines of each kind a stream sent, for the log: no text of any line. */
     private class LineKinds {
         private val counts = ConcurrentHashMap<String, AtomicInteger>()
@@ -361,6 +387,10 @@ class GeminiClient(
             private set
 
         val hasText: Boolean get() = texts.values.any { it.isNotEmpty() }
+
+        /** Characters of text that came in other steps than the answer's (left out of it). */
+        var ignoredText = 0
+            private set
         val stepCount: Int get() = sentSteps?.size ?: starts.size
 
         /** Takes one event; returns the next piece of the answer's text, if it brought one. */
@@ -380,6 +410,11 @@ class GeminiClient(
                         "text" -> {
                             val text = delta.string("text").orEmpty()
                             if (index !in starts) starts[index] = buildJsonObject { put("type", "model_output") }
+                            // Only a model_output step is the answer: text in a thought step is the model's thinking.
+                            if (starts[index]?.string("type") != "model_output") {
+                                ignoredText += text.length
+                                return null
+                            }
                             textAt(index).append(text)
                             return text.takeIf { it.isNotEmpty() }
                         }

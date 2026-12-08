@@ -282,6 +282,29 @@ class GeminiClientTest {
     }
 
     @Test
+    fun `text inside a thought step is the model's thinking, not the answer, and the log tells the event kinds`() = runBlocking {
+        stream(
+            created,
+            """{"index":0,"step":{"type":"thought"},"event_type":"step.start"}""",
+            """{"index":0,"delta":{"type":"text","text":"Thinking Process: analyse the request."},"event_type":"step.delta"}""",
+            """{"index":0,"event_type":"step.stop"}""",
+            """{"index":1,"step":{"type":"model_output"},"event_type":"step.start"}""",
+            text(1, "Bref means "),
+            text(1, "short."),
+            """{"index":1,"event_type":"step.stop"}""",
+            completed(),
+        )
+        val events = client.stream(key, question).toList()
+
+        assertEquals(listOf("Bref means ", "short."), events.filterIsInstance<AiEvent.Text>().map { it.text })
+        assertEquals("Bref means short.", (events.last() as AiEvent.Done).answer.text)
+        val all = logs.joinToString("\n")
+        assertTrue(all, logs.any { "38 characters outside the answer left out" in it })
+        assertTrue(all, logs.any { "interaction.created, step.start:thought, step.delta:text, step.stop, step.start:model_output, step.delta:text ×2, step.stop, interaction.completed" in it })
+        assertFalse(all, all.contains("Thinking Process"))
+    }
+
+    @Test
     fun `a stream that stays open without events stops with a timeout, once, though bytes keep arriving`() {
         val stalling = GeminiClient(OkHttpClient(), server.url("/"), pause = { pauses += it }, random = Random(7), log = { logs += it }, stallMillis = 500)
         // One event, then only keep-alive comments, slowly: the read timeout never fires on such a stream.
