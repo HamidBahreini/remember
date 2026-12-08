@@ -158,6 +158,12 @@ data class AskAiChatUiState(
 
     /** "Try again" can ask for an answer to my last message. */
     val canRetry: Boolean get() = !busy && messages.lastOrNull()?.fromMe == true
+
+    /**
+     * My last question has no answer and no problem is shown: the chat was opened again after a refusal, or I stopped
+     * the answer before any of it came. "Try again" is offered all the same.
+     */
+    val unanswered: Boolean get() = canRetry && problem == null
 }
 
 /** A dialog of the chat that a screenshot test can open. */
@@ -306,6 +312,7 @@ private fun Messages(state: AskAiChatUiState, actions: AskAiChatActions, onOpenA
         state.problem?.let { problem ->
             item(key = "problem") { ProblemCard(problem, state.paidTier, state.canRetry, actions::retry, onOpenAiSettings) }
         }
+        if (state.unanswered) item(key = "unanswered") { Unanswered(actions::retry) }
         state.streaming?.let { text -> item(key = "streaming") { Arriving(text, state.streamingCheck) } }
         items(state.messages.asReversed(), key = { it.id }) { line ->
             if (line.fromMe) {
@@ -404,6 +411,15 @@ private fun Arriving(text: String, check: Boolean) {
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (shown.isNotBlank()) MarkdownText(shown)
         Caption(stringResource(R.string.ask_ai_writing))
+    }
+}
+
+@Composable
+private fun Unanswered(onRetry: () -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Caption(stringResource(R.string.ask_ai_unanswered))
+        Spacer(Modifier.weight(1f))
+        OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.ask_ai_try_again)) }
     }
 }
 

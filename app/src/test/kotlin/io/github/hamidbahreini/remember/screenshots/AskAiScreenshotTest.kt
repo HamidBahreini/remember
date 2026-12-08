@@ -157,6 +157,22 @@ class AskAiScreenshotTest(private val variant: ScreenshotVariant) {
     )
 
     @Test
+    fun `a chat opened again after its last question got no answer`() = chat(
+        "ask_ai_unanswered",
+        AskAiChatUiState(
+            loaded = true,
+            title = "Bonjour",
+            hasThread = true,
+            hasKey = true,
+            messages = listOf(
+                ChatLine(1, fromMe = true, text = "Bonjour !"),
+                ChatLine(2, fromMe = false, text = "Bonjour ! Comment puis-je t'aider ?", paidTier = false),
+                ChatLine(3, fromMe = true, text = "Comment dit-on « deadline » ?"),
+            ),
+        ),
+    )
+
+    @Test
     fun `without a key`() = chat("ask_ai_no_key", AskAiChatUiState(loaded = true, hasKey = false))
 
     @Test

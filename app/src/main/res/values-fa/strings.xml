@@ -844,6 +844,7 @@
     <string name="ask_ai_stop">توقف</string>
     <string name="ask_ai_writing">در حال نوشتن…</string>
     <string name="ask_ai_try_again">دوباره امتحان کن</string>
+    <string name="ask_ai_unanswered">این سؤال جوابی نگرفت.</string>
     <string name="ask_ai_action_explain">توضیح بده</string>
     <string name="ask_ai_action_examples">مثال‌های بیشتر</string>
     <string name="ask_ai_action_compare_english">مقایسه با انگلیسی</string>

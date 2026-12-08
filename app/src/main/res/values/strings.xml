@@ -854,6 +854,7 @@
     <string name="ask_ai_stop">Stop</string>
     <string name="ask_ai_writing">Writing…</string>
     <string name="ask_ai_try_again">Try again</string>
+    <string name="ask_ai_unanswered">No answer to this question.</string>
     <string name="ask_ai_action_explain">Explain this</string>
     <string name="ask_ai_action_examples">More examples</string>
     <string name="ask_ai_action_compare_english">Compare with English</string>

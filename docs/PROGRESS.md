@@ -9,7 +9,7 @@ The public roadmap and status. Requirements are in `SPEC.md`; the plan of phases
 - **Phase 1 (offline study core):** done; approved by the owner on 2026-12-05 (the last checklist items are checked on the next phone).
 - **Phase 2 (data safety):** part 1 done: local backup and restore, and the study data moved into the real app on the owner's phone (2026-12-05). Part 2 (automatic backups, also to Google Drive) done on 2026-12-06, the real app included; waiting for the owner's end-of-phase check.
 - **Phase 3 (AI foundation and Ask AI):** approved on 2026-12-07 with the owner's changes (Gemini only for now; most important first); in progress.
-- **Tests:** 58 in `:srs`, 774 in `:app` (364 of them compare screenshots in English/Persian × light/dark; one checks a backup file and runs only when asked).
+- **Tests:** 58 in `:srs`, 778 in `:app` (368 of them compare screenshots in English/Persian × light/dark; one checks a backup file and runs only when asked).
 
 ## Phase 0 — Setup
 - [x] 0.1 Toolchain (JDK 21, Android command-line tools, SDK packages).
@@ -200,8 +200,14 @@ Planned for the owner as the only user: no setup screens or texts for other peop
   - Second session (2026-12-07, e30d5e3): the general chat (named after its question), rename, delete (both chats, with the note that their costs still count), "Make a memory hook", the problem card with Gemini's own words ("gemini-3.8-flash is currently experiencing high demand…") and the stall stop on the phone ("Gemini took too long to answer", after two 503s and minutes of keep-alives). That evening gemini-3.8-flash on the free tier refused most calls (503, 429) or kept them waiting; gemini-3.5-flash-lite answered in 1–2 s until it too became busy. The waiting streams ended with an `error` event `service_unavailable`, the first and only event, 6–30 s after the headers.
   - Fixed after it: one broken-off flash-lite answer began with "Thinking Process: …". The client added every `text` delta to the answer, whatever its step; now only a `model_output` step's text is the answer, and text elsewhere is left out (and counted in the log). The log now also lists the stream's event kinds ("step.start:thought, step.delta:text ×12, …"; no content), to tell next time whether the model wrote such text in its answer itself. The stall check runs every 5 s (it fired at 172 s instead of 150). Tests.
   - Still to check: "Compare with English" with a whole answer, Stop in the middle of an answer (too quick for the tools: answers come in seconds once they start), the usage screen (3.7), and the two points the docs don't state (a safety block; whether a stopped answer is billed: only visible on the paid tier).
-  - Open question for the owner: a chat reopened after a question got no answer shows no "Try again" (the problem is kept only while the chat is open); the question can only be asked again.
+  - A chat reopened after a question got no answer showed no "Try again" (the problem is kept only while the chat is open): fixed in 3.13.
+- [x] 3.13 "Try again" in a chat reopened after its last question got no answer (the owner's OK, 2026-12-07).
+  - Done (2026-12-07): when my last question has no answer and no problem is shown (the chat opened again after a refusal, or the answer stopped before any of it came), the chat says "No answer to this question." with "Try again". Screenshots (en/fa × light/dark).
+- [ ] 3.14 A second model (the owner's request, 2026-12-07; Ask AI must cope with a busy Gemini by itself): in Settings → AI, a second model, tried once when the first says it is busy (503, overloaded, or its per-minute limit) or no answer has started within about 30 s; by default a free-tier model that answered well in the 3.9 tests. Each answer shows which model wrote it, and its cost is recorded at that model's price. Test connection tries both models. Tests, en/fa strings, screenshots. Then on the phone.
 - [ ] 3.10 The real app, when the owner says: a backup first; the database moves to version 4 with its automatic backup first; the first question works; the end-of-phase checklist.
+
+- [ ] 3.15 The last task: a short private guide for the owner: how to change models in Settings → AI when Google retires or overloads one, what each AI error message means and what to do, and where to start to continue the project later.
+- Order (the owner's timing, 2026-12-07): 3.13, 3.14, 3.7, 3.8, the rest of 3.9, then 3.10 when the owner says (a backup first), then 3.15; all a few days before the owner's Claude subscription ends, so there is time for fixes. Whether the default model should change if Google keeps overloading gemini-3.8-flash: reported to the owner after a few days.
 
 After that (or later, if time runs out):
 - [ ] 3.11 Settings → Advanced → Prompts: view, edit, reset to default (the owner's changes saved in `PromptOverride`).
