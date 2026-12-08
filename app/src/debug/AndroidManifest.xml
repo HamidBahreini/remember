@@ -35,6 +35,17 @@
             android:label="Clipboard photo"
             android:taskAffinity="io.github.hamidbahreini.remember.dev.clipboard"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!--
+            Dev and UI test apps only: asks several Gemini models the same sentence checks and one "Explain this", the
+            way the app asks them, to choose the default models (see the top of ModelCompareActivity). Needs the key
+            typed into the app; writes nothing to the database.
+        -->
+        <activity
+            android:name="io.github.hamidbahreini.remember.dev.ModelCompareActivity"
+            android:exported="true"
+            android:label="Model comparison"
+            android:taskAffinity="io.github.hamidbahreini.remember.dev.modelcompare" />
     </application>
 
 </manifest>
