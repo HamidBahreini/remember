@@ -37,7 +37,8 @@ sealed interface DriveState {
 
 /** How far "Connect Google Drive" got. */
 sealed interface DriveConnectStep {
-    data class Connected(val account: String) : DriveConnectStep
+    /** Connected to [account]'s Drive; [madeFolder]: the app had to make its folder (at the top of My Drive). */
+    data class Connected(val account: String, val madeFolder: Boolean = false) : DriveConnectStep
 
     /** Google has to ask me (account, consent): the app shows [consent], then calls [DriveConnection.finishConnect]. */
     data class AskGoogle(val consent: PendingIntent) : DriveConnectStep
@@ -157,14 +158,16 @@ class DriveConnection @Inject constructor(
 
     private suspend fun connectWith(token: String): DriveConnectStep {
         val user = api.user(token)
-        val folder = api.findFolder(token, config.folderName) ?: api.createFolder(token, config.folderName)
+        // The folder the app made before, wherever I moved it in My Drive; else a new one at the top of My Drive.
+        val found = api.findFolder(token, config.folderName)
+        val folder = found ?: api.createFolder(token, config.folderName)
         // Another account starts afresh; the same account, connected again, keeps the time of its last upload.
         val previous = settings.driveAccount.first()
         if (previous != null && previous.email != user.emailAddress) settings.setDriveAccount(null)
         settings.setDriveAccount(DriveAccount(user.emailAddress, folder))
         settings.setDriveConnected(clock.instant())
         uploads.request(now = true)
-        return DriveConnectStep.Connected(user.emailAddress)
+        return DriveConnectStep.Connected(user.emailAddress, madeFolder = found == null)
     }
 
     private companion object {

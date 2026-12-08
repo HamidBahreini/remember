@@ -259,14 +259,8 @@ private fun DriveSection(state: BackupUiState, enabled: Boolean, actions: Backup
         }
         activity?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) }
         status.problem?.let { problem -> DriveProblemCard(problem, enabled, onReconnect = actions::reconnectDrive) }
-        status.folderRenewedAt?.let { at ->
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer), modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(start = 12.dp, top = 12.dp, end = 12.dp)) {
-                    Text(stringResource(R.string.backup_drive_folder_renewed, momentText(at)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                    TextButton(onClick = actions::driveFolderNoticeRead, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.action_ok)) }
-                }
-            }
-        }
+        if (state.driveFolderMade) FolderNote(stringResource(R.string.backup_drive_folder_made, embedded(state.driveFolder)), actions::driveFolderMadeRead)
+        status.folderRenewedAt?.let { at -> FolderNote(stringResource(R.string.backup_drive_folder_renewed, momentText(at)), actions::driveFolderNoticeRead) }
         if (!state.dailyEnabled) Help(stringResource(R.string.backup_drive_daily_off))
         OutlinedButton(
             onClick = actions::backUpToDriveNow,
@@ -296,6 +290,17 @@ private fun DriveProblemCard(problem: DriveProblem, enabled: Boolean, onReconnec
             if (problem.kind == DriveProblemKind.Reconnect) {
                 Button(onClick = onReconnect, enabled = enabled, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.backup_drive_reconnect)) }
             }
+        }
+    }
+}
+
+/** A note about the backup folder in Drive, until I read it. */
+@Composable
+private fun FolderNote(text: String, onRead: () -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer), modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(start = 12.dp, top = 12.dp, end = 12.dp)) {
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            TextButton(onClick = onRead, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.action_ok)) }
         }
     }
 }

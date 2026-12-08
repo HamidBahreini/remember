@@ -621,7 +621,8 @@
     <string name="backup_drive_problem_not_set_up">گوگل درایو برای این نسخه از برنامه راه‌اندازی نشده.</string>
     <string name="backup_drive_problem_failed">یک بارگذاری ناموفق بود (%1$s). برنامه چند بار دوباره امتحان می‌کند و بعد با پشتیبان بعدی.</string>
     <string name="backup_drive_reconnect">اتصال دوباره</string>
-    <string name="backup_drive_folder_renewed">پوشهٔ پشتیبان‌هایت در گوگل درایو نبود، پس برنامه یک پوشهٔ تازه ساخت (%1$s). اگر آن را اشتباهی پاک کرده‌ای، پشتیبان‌های قبلی‌ات ۳۰ روز در سطل زبالهٔ درایو می‌مانند.</string>
+    <string name="backup_drive_folder_renewed">پوشهٔ پشتیبان‌هایت در گوگل درایو نبود، پس برنامه یک پوشهٔ تازه در بالای My Drive ساخت (%1$s). می‌توانی آن را به هر جای My Drive ببری؛ برنامه باز هم از همان استفاده می‌کند. اگر پوشهٔ قبلی را اشتباهی پاک کرده‌ای، پشتیبان‌های قبلی‌ات ۳۰ روز در سطل زبالهٔ درایو می‌مانند.</string>
+    <string name="backup_drive_folder_made">برنامه پوشهٔ «%1$s» را در بالای My Drive ساخت. می‌توانی آن را به هر جای My Drive ببری؛ برنامه باز هم از همان استفاده می‌کند.</string>
     <string name="backup_drive_daily_off">پشتیبان‌های روزانه خاموش‌اند، پس چیزی خودبه‌خود بارگذاری نمی‌شود. «همین حالا پشتیبان در درایو» همچنان کار می‌کند.</string>
     <string name="backup_drive_now">همین حالا پشتیبان در درایو</string>
     <string name="home_backup_reconnect_title">پشتیبان‌ها دیگر به گوگل درایو نمی‌رسند</string>
@@ -670,7 +671,7 @@
     <string name="backup_work_disconnecting_drive">در حال قطع اتصال گوگل درایو…</string>
     <string name="drive_notice_title">وصل کردن گوگل درایو</string>
     <string name="drive_notice_intro">«یاد» این کارها را می‌کند:</string>
-    <string name="drive_notice_folder">پوشه‌ای به نام «%1$s» در گوگل درایوت می‌سازد؛</string>
+    <string name="drive_notice_folder">آن‌ها را در پوشهٔ خودش به نام «%1$s» در گوگل درایوت نگه می‌دارد و اگر این پوشه هنوز نباشد، آن را در بالای My Drive می‌سازد؛</string>
     <string name="drive_notice_upload">پشتیبان‌هایت را در آن می‌گذارد: دسته‌ها، کارت‌ها، سابقهٔ پاسخ‌ها، تصویرها، صداهای ضبط‌شده و تنظیم‌ها (هرگز کلیدهای API)؛</string>
     <string name="drive_notice_own_files">فقط فایل‌هایی را که خودش ساخته می‌خواند و پاک می‌کند، تا تازه‌ترین پشتیبان‌ها را نگه دارد و هر وقت خواستی یکی را بازگرداند.</string>
     <string name="drive_notice_nothing_else">هیچ فایل دیگری را در درایوت نمی‌بیند. پشتیبان‌هایت فقط به درایو خودت می‌روند، هرگز به سازندهٔ برنامه.</string>

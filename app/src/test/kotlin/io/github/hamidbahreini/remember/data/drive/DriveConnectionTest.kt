@@ -74,7 +74,7 @@ class DriveConnectionTest {
         answerAccount()
         answer(200, """{"files":[]}""")
         answer(200, """{"id":"folder-1"}""")
-        assertEquals(DriveConnectStep.Connected(email), drive.finishConnect(Activity.RESULT_OK, Intent()))
+        assertEquals(DriveConnectStep.Connected(email, madeFolder = true), drive.finishConnect(Activity.RESULT_OK, Intent()))
 
         assertEquals(DriveAccount(email, "folder-1"), settings.driveAccount.first())
         assertEquals(DriveState.Connected(email, "Remember Test backups"), drive.state.first())
@@ -89,7 +89,7 @@ class DriveConnectionTest {
         authorizer.next = DriveAuthorization.Granted("token-1")
         answerAccount()
         answer(200, """{"files":[{"id":"made-last-year"}]}""")
-        assertEquals(DriveConnectStep.Connected(email), drive.connect())
+        assertEquals(DriveConnectStep.Connected(email, madeFolder = false), drive.connect())
         assertEquals("made-last-year", settings.driveAccount.first()?.folderId)
         assertEquals(2, server.requestCount) // nothing new was made
     }

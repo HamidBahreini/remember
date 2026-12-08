@@ -129,6 +129,8 @@ data class BackupUiState(
     val driveFolder: String = "Remember backups",
     /** The app's own notice before Google's screen: what it will do in Drive. */
     val driveNotice: Boolean = false,
+    /** The app made its folder in Drive when I connected: a note says where it is, until I read it. */
+    val driveFolderMade: Boolean = false,
     /** Google's screen (account and consent), waiting to be shown. */
     val driveConsent: PendingIntent? = null,
     /** "Disconnect Google Drive?" is open. */
@@ -155,6 +157,7 @@ interface BackupActions {
     fun reconnectDrive() {}
     fun backUpToDriveNow() {}
     fun driveFolderNoticeRead() {}
+    fun driveFolderMadeRead() {}
 
     /** "Restore from Google Drive…": the list of backups there; Drive is connected first if it isn't. */
     fun restoreFromDrive() {}
@@ -311,7 +314,8 @@ class BackupViewModel @Inject constructor(
     private fun showStep(step: DriveConnectStep) = mutableState.update {
         when (step) {
             is DriveConnectStep.AskGoogle -> it.copy(driveConsent = step.consent)
-            is DriveConnectStep.Connected, DriveConnectStep.Cancelled -> it
+            is DriveConnectStep.Connected -> it.copy(driveFolderMade = step.madeFolder)
+            DriveConnectStep.Cancelled -> it
             is DriveConnectStep.NotSetUp -> it.copy(problem = BackupScreenProblem.DriveNotSetUp(step.app, step.detail))
             DriveConnectStep.Offline -> it.copy(problem = BackupScreenProblem.DriveOffline)
             is DriveConnectStep.Failed -> it.copy(problem = BackupScreenProblem.DriveFailed(step.detail))
@@ -332,6 +336,8 @@ class BackupViewModel @Inject constructor(
     override fun driveFolderNoticeRead() {
         viewModelScope.launch { drive.folderNoticeRead() }
     }
+
+    override fun driveFolderMadeRead() = mutableState.update { it.copy(driveFolderMade = false) }
 
     override fun restoreFromDrive() {
         if (mutableState.value.work != null) return

@@ -122,6 +122,9 @@ class BackupScreenshotTest(private val variant: ScreenshotVariant) {
     )
 
     @Test
+    fun `the app made its folder when I connected`() = screen("backup_drive_folder_made", connected.copy(driveFolderMade = true))
+
+    @Test
     fun `the app's notice before Google's consent screen`() = screen("backup_drive_notice", idle.copy(driveNotice = true))
 
     @Test
