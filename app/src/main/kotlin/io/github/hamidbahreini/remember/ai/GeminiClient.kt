@@ -7,7 +7,12 @@ import java.io.InterruptedIOException
 import java.net.ConnectException
 import java.net.NoRouteToHostException
 import java.net.UnknownHostException
+import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.roundToLong
 import kotlin.random.Random
 import kotlinx.coroutines.channels.awaitClose
@@ -16,18 +21,19 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
@@ -59,6 +65,7 @@ class GeminiClient(
     private val pause: suspend (Long) -> Unit = { delay(it) },
     private val random: Random = Random.Default,
     private val log: (String) -> Unit = { Log.i(AiLogTag, it) },
+    private val stallMillis: Long = StallMillis,
 ) : AiClient {
     override val provider = AiProvider.Gemini
 
@@ -97,8 +104,24 @@ class GeminiClient(
     /** About 1, 2 and 4 seconds, each between half and one and a half times that, so retries don't arrive together. */
     internal fun backoffMillis(retry: Int): Long = (BaseBackoffMillis * (1L shl retry) * (0.5 + random.nextDouble())).roundToLong()
 
-    /** The events of one try, each `data:` of the stream as a JSON object. */
+    /**
+     * The events of one try, each `data:` of the stream as a JSON object. A try that hears no event for
+     * [stallMillis] ends with [AiProblem.Timeout]. Google keeps a stream open with keep-alive comments, which reset
+     * the read timeout, so without this a stream that never gets an answer would wait for ever (seen on the phone on
+     * 2026-12-07 on the free tier: streams with nothing but keep-alives for 90 s and more, next to good answers that
+     * came 79 s after the headers).
+     */
     private fun events(key: String, body: String): Flow<JsonObject> = callbackFlow {
+        val asked = System.nanoTime()
+        val heard = AtomicLong(asked)
+        val firstEvent = AtomicLong()
+        val events = AtomicInteger()
+        // Every line by its kind, never its text: tells a silent stream from one that sends only keep-alives.
+        val lines = LineKinds()
+        fun since(start: Long) = String.format(Locale.ROOT, "%.1f s", (System.nanoTime() - start) / 1e9)
+        fun heardSoFar() = "${events.get()} events ($lines)" +
+            firstEvent.get().takeIf { it != 0L }?.let { String.format(Locale.ROOT, ", the first %.1f s after asking", (it - asked) / 1e9) }.orEmpty()
+        val stopping = AtomicBoolean() // the app stops this try itself: a break after that is no news
         val url = baseUrl.newBuilder().addPathSegments("v1beta/interactions").build()
         val call = http.newCall(
             Request.Builder().url(url)
@@ -110,6 +133,7 @@ class GeminiClient(
         )
         call.enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
+                if (!stopping.get()) log("Gemini: no connection: ${e.javaClass.simpleName}")
                 close(networkProblem(e))
             }
 
@@ -120,20 +144,44 @@ class GeminiClient(
                             close(httpProblem(response))
                             return
                         }
-                        readEvents(response.body.source()) { data ->
+                        log("Gemini: HTTP ${response.code} after ${since(asked)}, streaming")
+                        heard.set(System.nanoTime())
+                        readEvents(response.body.source(), onLine = lines::count) { data ->
+                            heard.set(System.nanoTime())
+                            firstEvent.compareAndSet(0, System.nanoTime())
+                            events.incrementAndGet()
                             if (data.trim() == "[DONE]") return@readEvents false
                             trySendBlocking(parse(data)).isSuccess
                         }
+                        log("Gemini: stream ended after ${heardSoFar()}")
                         close()
                     } catch (e: AiException) {
                         close(e)
                     } catch (e: IOException) {
+                        if (!stopping.get()) log("Gemini: connection lost after ${heardSoFar()}: ${e.javaClass.simpleName}")
                         close(networkProblem(e))
                     }
                 }
             }
         })
-        awaitClose { call.cancel() }
+        val watchdog = launch {
+            while (true) {
+                delay((stallMillis / 4).coerceAtLeast(1))
+                val quiet = (System.nanoTime() - heard.get()) / 1_000_000
+                if (quiet >= stallMillis) {
+                    log("Gemini: nothing heard for ${quiet / 1000} s after ${heardSoFar()}; stopped")
+                    stopping.set(true)
+                    close(AiException(AiProblem.Timeout))
+                    call.cancel()
+                    break
+                }
+            }
+        }
+        awaitClose {
+            stopping.set(true)
+            watchdog.cancel()
+            call.cancel()
+        }
     }
 
     companion object {
@@ -145,6 +193,12 @@ class GeminiClient(
         const val MaxRetries = 3
         private const val BaseBackoffMillis = 1000L
         private const val ReadTimeoutSeconds = 120L
+
+        /**
+         * How long a try may hear nothing of the answer (no event, only keep-alives) before it gives up: about twice
+         * the longest wait for a good answer seen on the free tier (79 s). Stop ends a wait sooner.
+         */
+        const val StallMillis = 150_000L
         private val JsonType = "application/json; charset=utf-8".toMediaType()
         private val json = Json { ignoreUnknownKeys = true }
 
@@ -247,10 +301,11 @@ class GeminiClient(
          * line break) until the stream ends or [onData] returns false. `event:`, `id:` and comment lines are skipped:
          * each Gemini event names its type in its JSON too.
          */
-        internal fun readEvents(source: BufferedSource, onData: (String) -> Boolean) {
+        internal fun readEvents(source: BufferedSource, onLine: (String) -> Unit = {}, onData: (String) -> Boolean) {
             val data = StringBuilder()
             while (true) {
                 val line = source.readUtf8Line() ?: break
+                onLine(line)
                 when {
                     line.isEmpty() -> if (data.isNotEmpty()) {
                         val text = data.toString()
@@ -264,6 +319,27 @@ class GeminiClient(
                 }
             }
             if (data.isNotEmpty()) onData(data.toString())
+        }
+    }
+
+    /** How many lines of each kind a stream sent, for the log: no text of any line. */
+    private class LineKinds {
+        private val counts = ConcurrentHashMap<String, AtomicInteger>()
+
+        fun count(line: String) {
+            val kind = when {
+                line.isEmpty() -> "blank"
+                line.startsWith(":") -> "comment"
+                else -> line.substringBefore(':', "other").takeIf { it in Fields } ?: "other"
+            }
+            counts.getOrPut(kind) { AtomicInteger() }.incrementAndGet()
+        }
+
+        override fun toString() = counts.entries.sortedBy { it.key }.joinToString(", ") { "${it.value.get()} ${it.key}" }
+            .ifEmpty { "no lines" }
+
+        private companion object {
+            val Fields = setOf("event", "data", "id", "retry")
         }
     }
 

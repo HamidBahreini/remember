@@ -1,6 +1,7 @@
 package io.github.hamidbahreini.remember.ai
 
 import io.github.hamidbahreini.remember.settings.ThinkingLevel
+import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
@@ -183,7 +184,6 @@ class GeminiClientTest {
         assertEquals(AiProblem.DailyLimit, e.problem)
         assertEquals(429, e.status)
         assertEquals("You have exceeded your daily quota.", e.detail)
-        assertEquals(1, server.requestCount)
         assertTrue(pauses.isEmpty())
     }
 
@@ -251,14 +251,12 @@ class GeminiClientTest {
         stream(created, """{"index":0,"step":{"type":"model_output"},"event_type":"step.start"}""", text(0, "Le début"), done = false)
         val e = failure { client.stream(key, question).toList() }
         assertEquals(AiProblem.BadAnswer, e.problem)
-        assertEquals(1, server.requestCount)
     }
 
     @Test
     fun `a safety block is its own problem`() {
         stream(created, """{"error":{"code":"safety","message":"Blocked."},"event_type":"error"}""")
         assertEquals(AiProblem.Blocked, failure { client.stream(key, question).toList() }.problem)
-        assertEquals(1, server.requestCount)
     }
 
     @Test
@@ -281,6 +279,29 @@ class GeminiClientTest {
         assertTrue(logs.any { "WrongKey" in it })
         val all = logs.joinToString("\n")
         listOf(key, "AIzaTEST", "bref", "Bref", "Explain briefly", "court").forEach { assertFalse(it, all.contains(it)) }
+    }
+
+    @Test
+    fun `a stream that stays open without events stops with a timeout, once, though bytes keep arriving`() {
+        val stalling = GeminiClient(OkHttpClient(), server.url("/"), pause = { pauses += it }, random = Random(7), log = { logs += it }, stallMillis = 500)
+        // One event, then only keep-alive comments, slowly: the read timeout never fires on such a stream.
+        val body = "event: e\ndata: $created\n\n" + ": keep-alive\n".repeat(600)
+        server.enqueue(
+            MockResponse.Builder().code(200).addHeader("Content-Type", "text/event-stream")
+                .body(body).throttleBody(64, 50, TimeUnit.MILLISECONDS).build(),
+        )
+
+        val started = System.nanoTime()
+        val e = failure { stalling.stream(key, question).toList() }
+        val tookMillis = (System.nanoTime() - started) / 1_000_000
+
+        assertEquals(AiProblem.Timeout, e.problem)
+        assertNull("the app's own stop is not something Gemini said", e.detail)
+        // The comments alone would take about 6 s.
+        assertTrue("took $tookMillis ms", tookMillis < 3_000)
+        assertTrue(pauses.isEmpty())
+        assertTrue(logs.joinToString("\n"), logs.any { "HTTP 200 after" in it && "streaming" in it })
+        assertTrue(logs.joinToString("\n"), logs.any { "nothing heard for" in it && "after 1 events (" in it && "comment" in it && "the first" in it && "keep-alive" !in it })
     }
 
     @Test

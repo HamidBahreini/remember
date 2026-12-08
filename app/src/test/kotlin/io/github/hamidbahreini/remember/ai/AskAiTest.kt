@@ -184,6 +184,23 @@ class AskAiTest {
     }
 
     @Test
+    fun `a question left without an answer stays in the chat but isn't sent again with the next one`() = runBlocking {
+        val threadId = ask(null, "One")
+        client.answer = { flow { throw AiException(AiProblem.Offline) } }
+        assertEquals(AiProblem.Offline, failure { askAi.ask(threadId, null, "Two", AskKind.Question).toList() }?.problem)
+        client.answer = { flow { emit(AiEvent.Text("")); awaitCancellation() } } // stopped before any text came
+        askAi.ask(threadId, null, "Three", AskKind.Question).first { it is AskEvent.Text }
+
+        client.answer = null
+        ask(threadId, "Four")
+        assertEquals(
+            listOf(AiTurn.User("One"), AiTurn.Model("Answer 1", """[{"type":"thought","signature":"s1"}]"""), AiTurn.User("Four")),
+            client.asked.last().turns,
+        )
+        assertEquals(listOf("One", "Answer 1", "Two", "Three", "Four", "Answer 4"), messages(threadId).map { it.text })
+    }
+
+    @Test
     fun `a refusal keeps my question, and retry asks again`() = runBlocking {
         client.answer = { flow { throw AiException(AiProblem.DailyLimit, 429, "quota_exceeded") } }
         var threadId = 0L

@@ -247,7 +247,9 @@ class AskAi @Inject constructor(
         /**
          * The thread's history for the next question, oldest first, ending with it. An answer goes back with what
          * the provider needs (its thought signatures) only if it is a whole Ask AI answer of [model]: steps of
-         * another model or of a sentence check are sent as plain text.
+         * another model or of a sentence check are sent as plain text. A question that got no answer (stopped before
+         * any text came, or refused) stays in the chat but is left out: sent again, it would be answered along with
+         * the next one (seen on the phone on 2026-12-07).
          */
         internal fun turnsOf(messages: List<ChatMessageEntity>, model: String): List<AiTurn> =
             messages.takeLast(MaxHistory).mapNotNull { message ->
@@ -260,6 +262,7 @@ class AskAi @Inject constructor(
                         AiTurn.Model(shown, message.providerData.takeIf { own })
                     }
                 }
-            }.dropWhile { it is AiTurn.Model }
+            }.let { turns -> turns.filterIndexed { i, turn -> turn !is AiTurn.User || i == turns.lastIndex || turns[i + 1] is AiTurn.Model } }
+                .dropWhile { it is AiTurn.Model }
     }
 }
