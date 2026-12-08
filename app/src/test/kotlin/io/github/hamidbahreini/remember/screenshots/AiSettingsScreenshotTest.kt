@@ -42,6 +42,7 @@ class AiSettingsScreenshotTest(private val variant: ScreenshotVariant) {
             AiFeature.AskAi to AiFeatureSettings("gemini-3.8-flash", ThinkingLevel.Low),
             AiFeature.CheckSentence to AiFeatureSettings("gemini-3.8-flash", ThinkingLevel.High),
         ),
+        secondModel = "gemini-3.5-flash-lite",
         prices = PriceTable(PriceTable.Default.prices.map { if (it.model == "gemini-3.5-flash-lite") it.copy(inputPerMillion = 0.35) else it }),
         usage = SampleUsage.paid,
     )
@@ -70,11 +71,26 @@ class AiSettingsScreenshotTest(private val variant: ScreenshotVariant) {
     )
 
     @Test
+    fun `the connection works with the default model and no second one`() = screen(
+        "ai_settings_test_one",
+        fresh.copy(
+            keyHint = "WXYZ",
+            freeTierNoticeSeen = true,
+            test = ConnectionTest.Finished(listOf(ConnectionResult.Connected("gemini-3.5-flash-lite")), Instant.parse("2026-12-07T15:00:00Z")),
+        ),
+    )
+
+    @Test
     fun `the free daily limit is used up`() = screen(
         "ai_settings_test_limit",
         fresh.copy(
             keyHint = "WXYZ",
             freeTierNoticeSeen = true,
+            features = mapOf(
+                AiFeature.AskAi to AiFeatureSettings("gemini-3.8-flash", ThinkingLevel.Low),
+                AiFeature.CheckSentence to AiFeatureSettings("gemini-3.8-flash", ThinkingLevel.Medium),
+            ),
+            secondModel = "gemini-3.5-flash-lite",
             test = ConnectionTest.Finished(
                 listOf(
                     ConnectionResult.Failed(AiProblem.DailyLimit, "gemini-3.8-flash", "You have exceeded your daily quota."),

@@ -36,6 +36,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -73,6 +74,9 @@ class AiAssistantTest {
     }
 
     private val assistant = AiAssistant(AiClients(listOf(client)), keys, settings, database.usageDao(), TestClock) { logs += it }
+
+    @Before
+    fun twoModels() = runBlocking { settings.useTwoModels() }
 
     @After
     fun close() = database.close()
@@ -244,7 +248,7 @@ class AiAssistantTest {
         assertFalse("no retries while a second model waits", first.retries)
         assertEquals(AiAssistant.StartWithinMillis, first.startWithinMillis)
         assertEquals(turns, first.turns)
-        assertEquals(AiFeatureSettings.DefaultSecondModel, second.model)
+        assertEquals(SecondTestModel, second.model)
         assertTrue(second.retries)
         assertNull(second.startWithinMillis)
         assertEquals(ThinkingLevel.Low, second.thinking)

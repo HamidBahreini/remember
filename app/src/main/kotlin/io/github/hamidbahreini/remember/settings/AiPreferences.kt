@@ -21,15 +21,19 @@ data class DailyLimitMark(val model: String, val until: Instant)
 /** The model and thinking level of one AI feature, set in Settings → AI. Gemini is the only provider for now. */
 data class AiFeatureSettings(val model: String, val thinking: ThinkingLevel) {
     companion object {
-        /** Gemini's newest stable Flash model (checked 2026-12-07). */
-        const val DefaultModel = "gemini-3.8-flash"
+        /**
+         * The owner's choice after the model comparison of 2026-12-08 (task 3.16): on the free tier it was the only
+         * model that answered reliably (25 of 33 tries, its first text after a median 2.7 s), and it was as accurate
+         * as gemini-3.8-flash and gemini-4-hydrogen, which Google refused nearly every time. Stable, on the free tier,
+         * no shutdown date, thinking from minimal to high (Google's docs, checked 2026-12-08).
+         */
+        const val DefaultModel = "gemini-3.5-flash-lite"
 
         /**
-         * The second model (SPEC §6.1): on the free tier, stable with no shutdown date, and thinking from minimal to
-         * high (Google's docs, checked 2026-12-07). In the 3.9 tests it answered in 1–2 s while gemini-3.8-flash was
-         * overloaded.
+         * No second model by default (the owner's choice, 2026-12-08): with one, the first model gets a single try,
+         * and the models that could take over were busier than the first. Without one, it gets its usual retries.
          */
-        const val DefaultSecondModel = "gemini-3.5-flash-lite"
+        const val DefaultSecondModel = ""
 
         /** The monthly budget for Gemini, in US dollars (the owner's choice in Phase 0). */
         const val DefaultMonthlyBudgetUsd = 10

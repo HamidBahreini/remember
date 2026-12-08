@@ -360,7 +360,7 @@ class AppSettings(private val store: DataStore<Preferences>) {
     /** My monthly AI budget for Gemini, in whole US dollars (SPEC §6.2). */
     /**
      * The second model (SPEC §6.1), asked once instead when the first model is busy or its answer doesn't start in
-     * time; null: none. Never set: [AiFeatureSettings.DefaultSecondModel]; set blank: none.
+     * time; null: none. Never set: [AiFeatureSettings.DefaultSecondModel] (none since 2026-12-08); set blank: none.
      */
     val aiSecondModel: Flow<String?> = store.data.map { preferences ->
         (preferences[AiSecondModelKey] ?: AiFeatureSettings.DefaultSecondModel).trim().takeIf { it.isNotEmpty() }

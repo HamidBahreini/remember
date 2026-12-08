@@ -73,7 +73,10 @@ class AskAiTest {
     private val askAi = AskAi(database, notes, assistant, Prompts(PromptTemplates(context, database.promptOverrideDao())), settings, TestClock)
 
     @Before
-    fun key() = runBlocking { keys.save(AiProvider.Gemini, "AIzaTEST-not-a-real-key") }
+    fun key() = runBlocking {
+        keys.save(AiProvider.Gemini, "AIzaTEST-not-a-real-key")
+        settings.useTwoModels()
+    }
 
     @After
     fun close() = database.close()
