@@ -13,6 +13,7 @@ import io.github.hamidbahreini.remember.data.entities.ChatRole
 import io.github.hamidbahreini.remember.data.entities.FieldDef
 import io.github.hamidbahreini.remember.data.entities.NoteEntity
 import io.github.hamidbahreini.remember.data.entities.NoteTypeEntity
+import io.github.hamidbahreini.remember.data.entities.UsageRecordEntity
 import io.github.hamidbahreini.remember.data.TestNow
 import io.github.hamidbahreini.remember.data.insertFixture
 import io.github.hamidbahreini.remember.data.repositories.NoteRepository
@@ -198,6 +199,35 @@ class AskAiTest {
             client.asked.last().turns,
         )
         assertEquals(listOf("One", "Answer 1", "Two", "Three", "Four", "Answer 4"), messages(threadId).map { it.text })
+    }
+
+    @Test
+    fun `with this month's budget used up, the question waits until I ask anyway`() = runBlocking {
+        settings.setAiPaidTier(true)
+        settings.setAiMonthlyBudgetUsd(1)
+        database.usageDao().insert(
+            UsageRecordEntity(
+                provider = AiProvider.Gemini,
+                model = "gemini-3.8-flash",
+                feature = AiFeature.AskAi,
+                tokensIn = 2_000_000,
+                tokensOut = 0,
+                estCostMicroUsd = 1_500_000,
+                paidTier = true,
+                outcome = AiOutcome.Complete,
+                at = TestClock.instant(),
+            ),
+        )
+        val events = mutableListOf<AskEvent>()
+        val problem = failure { askAi.ask(null, null, "Bonjour", AskKind.Question).toList(events) }
+        assertEquals(AiProblem.BudgetUsedUp, problem?.problem)
+        assertTrue(client.asked.isEmpty())
+        val threadId = (events.first() as AskEvent.Started).threadId
+        assertEquals(listOf("Bonjour"), messages(threadId).map { it.text })
+        assertEquals(AiProblem.BudgetUsedUp, failure { askAi.retry(threadId).toList() }?.problem)
+
+        askAi.retry(threadId, overBudget = true).toList()
+        assertEquals(listOf("Bonjour", "Answer 1"), messages(threadId).map { it.text })
     }
 
     @Test

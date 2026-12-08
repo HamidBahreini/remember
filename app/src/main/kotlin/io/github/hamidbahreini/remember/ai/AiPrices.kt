@@ -108,3 +108,7 @@ data class PriceTable(val prices: List<ModelPrice>) {
 /** The next midnight in Pacific time after [now]: when Gemini's daily limits start again. */
 fun dailyLimitReset(now: Instant): ZonedDateTime =
     now.atZone(PriceTable.BillingZone).toLocalDate().plusDays(1).atStartOfDay(PriceTable.BillingZone)
+
+/** The first moment of the month of [now] in Pacific time: Google's billing month, and the month the budget counts. */
+fun billingMonthStart(now: Instant): ZonedDateTime =
+    now.atZone(PriceTable.BillingZone).toLocalDate().withDayOfMonth(1).atStartOfDay(PriceTable.BillingZone)

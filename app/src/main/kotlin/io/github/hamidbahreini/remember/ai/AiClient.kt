@@ -145,6 +145,9 @@ enum class AiProblem {
 
     /** The provider's answer couldn't be read, or it broke off. */
     BadAnswer,
+
+    /** On the paid tier, this month's budget is used up: the app didn't ask (SPEC §6.2). "Ask anyway" asks all the same. */
+    BudgetUsedUp,
 }
 
 /**

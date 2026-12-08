@@ -305,6 +305,8 @@ Reviews per day, true retention (last 30 days), due forecast (next 14 days), str
 - On failure, offer to retry with the other provider.
 - Structured outputs: request JSON that follows a schema (Claude: tool use / structured outputs, per current docs; Gemini: response schema). Validate it; retry once on invalid JSON; never apply invalid data.
 - A UsageRecord for every call (token counts from the API response). Budget: warn at 80 %, block at 100 % (override with confirmation). Bulk operations show the item count and estimated cost before running.
+  - The budget counts the calls made with a key marked as paid, per month in Pacific time like Google's billing; on the free tier nothing is charged, so nothing is blocked. A budget of 0 means none. From 80 % the chat says how much is used; at 100 % a question isn't sent, and "Ask anyway" sends it after a confirmation.
+  - Settings → AI shows this month's use in one line; its Usage screen shows the calls (and how many got no answer), tokens and estimated cost by feature and by model, each call priced with the price table at its own day, and names any model the table has no price for.
 
 ### 6.3 Prompt templates
 - Stored as files in `assets/prompts/` (e.g. `tutor_system.md`, `debrief.md`, `card_generation.md`, `ask_ai.md`, `image_prompt.md`), with variables like `{{learner_profile}}`, `{{language}}`, `{{level}}`, `{{recurring_errors}}`, `{{card_fields}}`.

@@ -36,6 +36,7 @@ fun aiProblemText(problem: AiProblem, model: String, paidTier: Boolean, now: Ins
     AiProblem.Offline -> stringResource(R.string.ai_problem_offline)
     AiProblem.Timeout -> stringResource(R.string.ai_problem_timeout)
     AiProblem.BadAnswer -> stringResource(R.string.ai_problem_bad_answer)
+    AiProblem.BudgetUsedUp -> stringResource(R.string.ai_problem_budget)
 }
 
 /** [moment] as a time of day in the phone's time zone and the app language ("3:00 AM"). */

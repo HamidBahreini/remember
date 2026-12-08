@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.hamidbahreini.remember.ai.AiAssistant
+import io.github.hamidbahreini.remember.ai.AiSpending
 import io.github.hamidbahreini.remember.ai.ApiKeyStore
 import io.github.hamidbahreini.remember.ai.ModelPrice
 import io.github.hamidbahreini.remember.data.entities.AiFeature
@@ -25,6 +26,7 @@ class AiSettingsViewModel @Inject constructor(
     private val settings: AppSettings,
     private val keys: ApiKeyStore,
     private val assistant: AiAssistant,
+    private val spending: AiSpending,
     private val clock: Clock,
 ) : ViewModel(), AiSettingsActions {
 
@@ -39,8 +41,9 @@ class AiSettingsViewModel @Inject constructor(
             settings.aiSecondModel,
             ::Pair,
         ),
-        combine(settings.aiMonthlyBudgetUsd, settings.aiPrices, settings.aiPricesChanged, ::Triple),
-    ) { (hints, testing), paid, noticeSeen, (features, second), (budget, prices, changed) ->
+        combine(combine(settings.aiMonthlyBudgetUsd, settings.aiPrices, settings.aiPricesChanged, ::Triple), spending.month(), ::Pair),
+    ) { (hints, testing), paid, noticeSeen, (features, second), (money, usage) ->
+        val (budget, prices, changed) = money
         AiSettingsUiState(
             loaded = hints != null,
             keyHint = hints?.get(AiProvider.Gemini),
@@ -52,6 +55,7 @@ class AiSettingsViewModel @Inject constructor(
             prices = prices,
             pricesChanged = changed,
             test = testing,
+            usage = usage,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AiSettingsUiState())
 

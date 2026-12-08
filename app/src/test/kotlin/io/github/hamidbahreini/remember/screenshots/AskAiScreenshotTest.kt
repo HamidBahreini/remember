@@ -2,6 +2,7 @@ package io.github.hamidbahreini.remember.screenshots
 
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import io.github.hamidbahreini.remember.ai.AiProblem
+import io.github.hamidbahreini.remember.ai.Budget
 import io.github.hamidbahreini.remember.data.entities.AiOutcome
 import io.github.hamidbahreini.remember.ui.screens.ai.AskAiChatActions
 import io.github.hamidbahreini.remember.ui.screens.ai.AskAiChatDialog
@@ -205,6 +206,26 @@ class AskAiScreenshotTest(private val variant: ScreenshotVariant) {
 
     @Test
     fun `without a key`() = chat("ask_ai_no_key", AskAiChatUiState(loaded = true, hasKey = false))
+
+    @Test
+    fun `on the paid tier, 80 percent of the budget is used`() = chat("ask_ai_budget_warning", cardChat.copy(budget = Budget(paidTier = true, usd = 10, spentMicroUsd = 8_420_000)))
+
+    private val budgetUsedUp = AskAiChatUiState(
+        loaded = true,
+        title = "deadline",
+        hasThread = true,
+        hasKey = true,
+        paidTier = true,
+        messages = listOf(ChatLine(1, fromMe = true, text = "Comment dit-on « deadline » ?")),
+        problem = ChatProblem(AiProblem.BudgetUsedUp, "gemini-3.8-flash", null, at),
+        budget = Budget(paidTier = true, usd = 10, spentMicroUsd = 10_120_000),
+    )
+
+    @Test
+    fun `the budget is used up`() = chat("ask_ai_budget_used_up", budgetUsedUp)
+
+    @Test
+    fun `asking anyway`() = chat("ask_ai_ask_anyway", budgetUsedUp, AskAiChatDialog.AskAnyway)
 
     @Test
     fun `renaming a chat`() = chat("ask_ai_rename", cardChat, AskAiChatDialog.Rename)

@@ -66,6 +66,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.hamidbahreini.remember.R
 import io.github.hamidbahreini.remember.ai.AiProblem
+import io.github.hamidbahreini.remember.ai.Budget
 import io.github.hamidbahreini.remember.ai.Prompts
 import io.github.hamidbahreini.remember.ai.QuickAction
 import io.github.hamidbahreini.remember.ai.SaveToCard
@@ -74,6 +75,8 @@ import io.github.hamidbahreini.remember.data.entities.AiFeature
 import io.github.hamidbahreini.remember.data.entities.AiOutcome
 import io.github.hamidbahreini.remember.data.entities.ChatRole
 import io.github.hamidbahreini.remember.ui.components.MarkdownText
+import io.github.hamidbahreini.remember.ui.components.localizedNumber
+import io.github.hamidbahreini.remember.ui.components.usdMicroText
 import io.github.hamidbahreini.remember.ui.components.usdText
 import java.time.Instant
 import java.time.ZoneId
@@ -85,6 +88,9 @@ interface AskAiChatActions {
     fun setCheckMode(on: Boolean) {}
     fun stop() {}
     fun retry() {}
+
+    /** Asks for an answer to my last message although this month's budget is used up (after a confirmation). */
+    fun askAnyway() {}
     fun reveal(messageId: Long) {}
     fun rename(title: String) {}
     fun delete() {}
@@ -146,6 +152,7 @@ sealed interface ChatNotice {
  * @property streaming the answer arriving so far ("" before its first words), or null when nothing is asked
  * @property switched the second model is answering the question being asked, or null
  * @property revealed the sentence checks whose answer I opened with "Show answer"
+ * @property budget the monthly budget and this month's use of it (SPEC §6.2), or null until known
  * @property closed the thread was deleted: the screen closes
  */
 data class AskAiChatUiState(
@@ -162,6 +169,7 @@ data class AskAiChatUiState(
     val revealed: Set<Long> = emptySet(),
     val paidTier: Boolean = false,
     val comparePersian: Boolean = false,
+    val budget: Budget? = null,
     val notice: ChatNotice? = null,
     val closed: Boolean = false,
 ) {
@@ -181,10 +189,11 @@ data class AskAiChatUiState(
 }
 
 /** A dialog of the chat that a screenshot test can open. */
-enum class AskAiChatDialog { Rename, Delete }
+enum class AskAiChatDialog { Rename, Delete, AskAnyway }
 
 /** The problems a change in Settings → AI can fix. */
-private val SettingsProblems = setOf(AiProblem.NoKey, AiProblem.WrongKey, AiProblem.NoCredit, AiProblem.BillingOff, AiProblem.PermissionDenied, AiProblem.UnknownModel)
+private val SettingsProblems =
+    setOf(AiProblem.NoKey, AiProblem.WrongKey, AiProblem.NoCredit, AiProblem.BillingOff, AiProblem.PermissionDenied, AiProblem.UnknownModel, AiProblem.BudgetUsedUp)
 
 /**
  * Ask AI's chat: a general chat, or a chat about a card (SPEC §6.4). Answers arrive as they are written and can be
@@ -246,7 +255,7 @@ fun AskAiChatScreen(
                 !state.hasKey -> NoKey(onOpenAiSettings, Modifier.weight(1f))
                 else -> {
                     // Android (13 and later, the app's minimum) says "Copied" itself.
-                    Messages(state, actions, onOpenAiSettings, onCopy, Modifier.weight(1f))
+                    Messages(state, actions, onOpenAiSettings, onAskAnyway = { dialog = AskAiChatDialog.AskAnyway }, onCopy, Modifier.weight(1f))
                     Composer(state, actions, input)
                 }
             }
@@ -260,6 +269,18 @@ fun AskAiChatScreen(
             title = { Text(stringResource(R.string.ask_ai_delete_title)) },
             text = { Text(stringResource(R.string.ask_ai_delete_body)) },
             confirmButton = { TextButton(onClick = { dialog = null; actions.delete() }) { Text(stringResource(R.string.ask_ai_delete)) } },
+            dismissButton = { TextButton(onClick = { dialog = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+        AskAiChatDialog.AskAnyway -> AlertDialog(
+            onDismissRequest = { dialog = null },
+            title = { Text(stringResource(R.string.ask_ai_ask_anyway_title)) },
+            text = {
+                val budget = state.budget
+                if (budget != null) {
+                    Text(stringResource(R.string.ask_ai_ask_anyway_body, usdMicroText(budget.spentMicroUsd), usdText(budget.usd.toDouble())))
+                }
+            },
+            confirmButton = { TextButton(onClick = { dialog = null; actions.askAnyway() }) { Text(stringResource(R.string.ask_ai_ask_anyway)) } },
             dismissButton = { TextButton(onClick = { dialog = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
         null -> Unit
@@ -312,7 +333,14 @@ private fun NoKey(onOpenAiSettings: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Messages(state: AskAiChatUiState, actions: AskAiChatActions, onOpenAiSettings: () -> Unit, onCopy: (String) -> Unit, modifier: Modifier) {
+private fun Messages(
+    state: AskAiChatUiState,
+    actions: AskAiChatActions,
+    onOpenAiSettings: () -> Unit,
+    onAskAnyway: () -> Unit,
+    onCopy: (String) -> Unit,
+    modifier: Modifier,
+) {
     val list = rememberLazyListState()
     // The newest message is item 0 of the reversed list: a new message or a new answer brings it into view.
     LaunchedEffect(state.messages.size, state.busy) { if (state.messages.isNotEmpty() || state.busy) list.animateScrollToItem(0) }
@@ -324,7 +352,7 @@ private fun Messages(state: AskAiChatUiState, actions: AskAiChatActions, onOpenA
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Top),
     ) {
         state.problem?.let { problem ->
-            item(key = "problem") { ProblemCard(problem, state.paidTier, state.canRetry, actions::retry, onOpenAiSettings) }
+            item(key = "problem") { ProblemCard(problem, state.paidTier, state.canRetry, actions::retry, onAskAnyway, onOpenAiSettings) }
         }
         if (state.unanswered) item(key = "unanswered") { Unanswered(actions::retry) }
         state.streaming?.let { text -> item(key = "streaming") { Arriving(text, state.streamingCheck, state.switched) } }
@@ -452,7 +480,7 @@ private fun Unanswered(onRetry: () -> Unit) {
 }
 
 @Composable
-private fun ProblemCard(problem: ChatProblem, paidTier: Boolean, canRetry: Boolean, onRetry: () -> Unit, onOpenAiSettings: () -> Unit) {
+private fun ProblemCard(problem: ChatProblem, paidTier: Boolean, canRetry: Boolean, onRetry: () -> Unit, onAskAnyway: () -> Unit, onOpenAiSettings: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer),
@@ -462,11 +490,32 @@ private fun ProblemCard(problem: ChatProblem, paidTier: Boolean, canRetry: Boole
             // Google's own words are English: isolated, so their end stays in place in Persian text.
             problem.detail?.let { Text(stringResource(R.string.ai_problem_detail, "\u2068$it\u2069"), style = MaterialTheme.typography.bodySmall) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (canRetry && problem.problem != AiProblem.NoKey) Button(onClick = onRetry) { Text(stringResource(R.string.ask_ai_try_again)) }
+                when {
+                    !canRetry || problem.problem == AiProblem.NoKey -> Unit
+                    problem.problem == AiProblem.BudgetUsedUp -> Button(onClick = onAskAnyway) { Text(stringResource(R.string.ask_ai_ask_anyway)) }
+                    else -> Button(onClick = onRetry) { Text(stringResource(R.string.ask_ai_try_again)) }
+                }
                 if (problem.problem in SettingsProblems) OutlinedButton(onClick = onOpenAiSettings) { Text(stringResource(R.string.ask_ai_open_settings)) }
             }
         }
     }
+}
+
+/** On the paid tier, from 80 % of the monthly budget: how much of it is used (SPEC §6.2). */
+@Composable
+private fun BudgetLine(budget: Budget) {
+    val spent = usdMicroText(budget.spentMicroUsd)
+    val limit = usdText(budget.usd.toDouble())
+    Text(
+        if (budget.usedUp) {
+            stringResource(R.string.ask_ai_budget_used_up, limit, spent)
+        } else {
+            stringResource(R.string.ask_ai_budget_warning, spent, limit, localizedNumber(budget.percent))
+        },
+        style = MaterialTheme.typography.labelMedium,
+        color = if (budget.usedUp) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+    )
 }
 
 /** Quick actions, "Is my sentence correct?" and the question field. */
@@ -474,6 +523,7 @@ private fun ProblemCard(problem: ChatProblem, paidTier: Boolean, canRetry: Boole
 private fun Composer(state: AskAiChatUiState, actions: AskAiChatActions, input: TextFieldState) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+            state.budget?.takeIf { it.warning || it.usedUp }?.let { BudgetLine(it) }
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

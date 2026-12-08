@@ -43,3 +43,13 @@ fun usdText(amount: Double): String {
     }
     return stringResource(R.string.usd_value, format.format(amount))
 }
+
+/** A count with the digits and grouping of the app language: "12,345", or "۱۲٬۳۴۵" in Persian. */
+@Composable
+@ReadOnlyComposable
+fun localizedCount(number: Long): String = NumberFormat.getIntegerInstance(currentLocale).format(number)
+
+/** An amount given in millionths of a US dollar: to the cent from $1 ("$9.03"), else with up to three decimals ("$0.042"). */
+@Composable
+@ReadOnlyComposable
+fun usdMicroText(microUsd: Long): String = usdText(if (microUsd >= 1_000_000) Math.round(microUsd / 10_000.0) / 100.0 else microUsd / 1_000_000.0)

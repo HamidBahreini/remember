@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.hamidbahreini.remember.ai.AiException
+import io.github.hamidbahreini.remember.ai.AiSpending
 import io.github.hamidbahreini.remember.ai.ApiKeyStore
 import io.github.hamidbahreini.remember.ai.AskAi
 import io.github.hamidbahreini.remember.ai.AskEvent
@@ -53,6 +54,7 @@ class AskAiChatViewModel @Inject constructor(
     private val prompts: Prompts,
     private val settings: AppSettings,
     private val keys: ApiKeyStore,
+    private val spending: AiSpending,
     private val clock: Clock,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel(), AskAiChatActions {
@@ -75,9 +77,9 @@ class AskAiChatViewModel @Inject constructor(
         threadId.flatMapLatest { id -> if (id == null) flowOf(null to emptyList()) else combine(askAi.thread(id), askAi.messages(id), ::Pair) },
         live,
         settings.profile,
-        settings.aiPaidTier,
+        spending.budget(),
         keys.keyHints,
-    ) { (thread, messages), live, profile, paid, hints ->
+    ) { (thread, messages), live, profile, budget, hints ->
         AskAiChatUiState(
             loaded = live.ready && hints != null,
             title = thread?.title ?: live.cardTitle.orEmpty(),
@@ -90,8 +92,9 @@ class AskAiChatViewModel @Inject constructor(
             problem = live.problem,
             checkMode = live.checkMode,
             revealed = live.revealed,
-            paidTier = paid,
+            paidTier = budget.paidTier,
             comparePersian = profile.alsoExplainInPersian,
+            budget = budget,
             notice = live.notice,
             closed = live.closed,
         )
@@ -122,6 +125,12 @@ class AskAiChatViewModel @Inject constructor(
         val id = threadId.value ?: return
         val kind = if (state.value.messages.lastOrNull()?.check == true) AskKind.CheckSentence else AskKind.Question
         run(kind) { askAi.retry(id) }
+    }
+
+    override fun askAnyway() {
+        val id = threadId.value ?: return
+        val kind = if (state.value.messages.lastOrNull()?.check == true) AskKind.CheckSentence else AskKind.Question
+        run(kind) { askAi.retry(id, overBudget = true) }
     }
 
     override fun reveal(messageId: Long) = live.update { it.copy(revealed = it.revealed + messageId) }

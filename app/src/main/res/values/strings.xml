@@ -801,7 +801,31 @@
     <string name="ai_second_model_help">Gets the question when the model above is busy or hasn\'t started to answer within 30 seconds. When the model above has used up today\'s limit, every question goes here until the limit starts again. Its answers show its name. Leave it empty to always wait for the first model.</string>
     <string name="ai_budget">Monthly budget</string>
     <string name="ai_budget_label">US dollars per month</string>
-    <string name="ai_budget_help" formatted="false">On the paid tier, the app warns you at 80% of it and asks before going past it. Costs are estimates.</string>
+    <string name="ai_budget_help" formatted="false">On the paid tier, the app warns you at 80% of it and asks before going past it. 0 means no budget. Costs are estimates.</string>
+    <string name="ai_usage_month">This month so far</string>
+    <string name="ai_usage_of_budget">%1$s of %2$s (%3$s%%)</string>
+    <string name="ai_usage_paid_no_budget">≈ %1$s; no budget is set</string>
+    <string name="ai_usage_free">Free tier: nothing is charged (≈ %1$s at paid-tier prices)</string>
+    <string name="ai_usage_see">See usage</string>
+    <string name="ai_usage_title">AI usage</string>
+    <string name="ai_usage_since">Since %1$s, counted in Pacific time like Google\'s billing. Costs are estimates, with the prices in Settings → AI on the day of each call.</string>
+    <string name="ai_usage_this_month">This month</string>
+    <string name="ai_usage_budget_line">%1$s of %2$s</string>
+    <string name="ai_usage_budget_percent">%1$s%% of this month\'s budget</string>
+    <string name="ai_usage_budget_used_up">This month\'s budget is used up. Questions are asked only after “Ask anyway”.</string>
+    <string name="ai_usage_free_title">Free tier: nothing is charged.</string>
+    <string name="ai_usage_free_estimate">At paid-tier prices, this month would cost ≈ %1$s.</string>
+    <plurals name="ai_usage_calls">
+        <item quantity="one">%1$s call</item>
+        <item quantity="other">%1$s calls</item>
+    </plurals>
+    <string name="ai_usage_calls_failed">%1$s, %2$s without an answer</string>
+    <string name="ai_usage_tokens">%1$s tokens in · %2$s out</string>
+    <string name="ai_usage_by_feature">By feature</string>
+    <string name="ai_usage_by_model">By model</string>
+    <string name="ai_usage_none">No AI calls yet this month.</string>
+    <string name="ai_usage_unpriced">No price for %1$s: its calls count as $0. Add its price under Prices in Settings → AI.</string>
+    <string name="ai_feature_thread_summary">Chat summaries</string>
     <string name="ai_prices">Prices</string>
     <string name="ai_prices_help">Used only to estimate costs, in US dollars per million tokens. Thinking counts as output. Google changes its prices from time to time.</string>
     <string name="ai_price_line">%1$s in · %2$s out</string>
@@ -831,6 +855,7 @@
     <string name="ai_problem_daily_limit_paid">Today\'s Gemini limit for your key is used up. It starts again at midnight Pacific time (%1$s here).</string>
     <string name="ai_problem_busy">Gemini is busy. Try again in a minute.</string>
     <string name="ai_problem_no_credit">Your Gemini prepaid credit is used up. Add credit in Google AI Studio, then try again.</string>
+    <string name="ai_problem_budget">This month\'s AI budget is used up, so the question wasn\'t sent. You can ask anyway, or raise the budget in Settings → AI.</string>
     <string name="ai_problem_billing_off">Gemini refused: something your key\'s project needs is missing, for example billing is off.</string>
     <string name="ai_problem_permission">Gemini refused this key: its project may be restricted or need to be verified.</string>
     <string name="ai_problem_unknown_model">Gemini doesn\'t know the model %1$s. Check its name in Settings → AI.</string>
@@ -857,6 +882,11 @@
     <string name="ask_ai_stop">Stop</string>
     <string name="ask_ai_writing">Writing…</string>
     <string name="ask_ai_switched">%1$s didn\'t answer. Asking %2$s…</string>
+    <string name="ask_ai_ask_anyway">Ask anyway</string>
+    <string name="ask_ai_ask_anyway_title">Ask anyway?</string>
+    <string name="ask_ai_ask_anyway_body">This month\'s estimated AI cost is %1$s, and your budget is %2$s. This question adds to it.</string>
+    <string name="ask_ai_budget_warning">%1$s of this month\'s %2$s AI budget is used (%3$s%%).</string>
+    <string name="ask_ai_budget_used_up">This month\'s AI budget of %1$s is used up (%2$s so far).</string>
     <string name="ask_ai_switched_limit">Today\'s limit for %1$s is used up until %3$s. Asking %2$s…</string>
     <string name="ask_ai_try_again">Try again</string>
     <string name="ask_ai_unanswered">No answer to this question.</string>

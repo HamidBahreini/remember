@@ -27,7 +27,8 @@ import kotlinx.coroutines.withContext
  * Asks the AI for the app's features (SPEC §6): with my key, the model and thinking level chosen for the feature in
  * Settings → AI, and a usage record for every call (SPEC §6.1) — also for an answer I stopped or one that failed.
  * When the model is busy or its answer doesn't start in time, the question goes once to the second model of
- * Settings → AI. Logs only steps and counts, never the key, a question or an answer.
+ * Settings → AI. On the paid tier, a used-up monthly budget stops questions until I ask anyway (SPEC §6.2). Logs only
+ * steps and counts, never the key, a question or an answer.
  */
 @Singleton
 class AiAssistant(
@@ -42,6 +43,8 @@ class AiAssistant(
     constructor(clients: AiClients, keys: ApiKeyStore, settings: AppSettings, usage: UsageDao, clock: Clock) :
         this(clients, keys, settings, usage, clock, { Log.i(AiLogTag, it) })
 
+    private val spending = AiSpending(usage, settings, clock)
+
     /**
      * Streams the answer to [turns] (the last one is the new question) for [feature]; see [AiClient.stream]. The
      * [AiEvent.Done] carries the id of the call's usage record.
@@ -51,9 +54,27 @@ class AiAssistant(
      * daily limit, and none of its answer came, an [AiEvent.Switched] tells so and the second model gets the same
      * question, with the usual retries. After a used-up daily limit, questions go straight to the second model (with an
      * [AiEvent.Switched] first) until the limit starts again at midnight Pacific time.
+     *
+     * On the paid tier, when this month's budget is used up, nothing is asked: the flow ends with
+     * [AiProblem.BudgetUsedUp], unless [overBudget] says I chose "Ask anyway".
      */
-    fun ask(feature: AiFeature, system: String?, turns: List<AiTurn>, maxOutputTokens: Int? = null, provider: AiProvider = AiProvider.Gemini): Flow<AiEvent> = flow {
+    fun ask(
+        feature: AiFeature,
+        system: String?,
+        turns: List<AiTurn>,
+        maxOutputTokens: Int? = null,
+        provider: AiProvider = AiProvider.Gemini,
+        overBudget: Boolean = false,
+    ): Flow<AiEvent> = flow {
         val key = keys.key(provider) ?: throw AiException(AiProblem.NoKey)
+        val budget = spending.budgetNow()
+        if (budget.usedUp) {
+            if (!overBudget) {
+                log("${feature.code}: this month's budget is used up (${budget.percent} %); not asked")
+                throw AiException(AiProblem.BudgetUsedUp)
+            }
+            log("${feature.code}: this month's budget is used up (${budget.percent} %); asked anyway")
+        }
         val chosen = chosenFor(feature)
         val second = secondModelFor(chosen.model)
         // Another model can't use the first one's steps (its thought signatures): earlier answers go as plain text.

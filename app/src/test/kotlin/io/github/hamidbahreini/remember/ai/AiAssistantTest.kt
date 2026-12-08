@@ -404,6 +404,66 @@ class AiAssistantTest {
         }
     }
 
+    /** A call this month on the paid tier that cost $1.50: 2M input tokens of gemini-3.8-flash. */
+    private suspend fun spentOnePointFive(paid: Boolean = true) {
+        database.usageDao().insert(
+            UsageRecordEntity(
+                provider = AiProvider.Gemini,
+                model = "gemini-3.8-flash",
+                feature = AiFeature.AskAi,
+                tokensIn = 2_000_000,
+                tokensOut = 0,
+                estCostMicroUsd = 1_500_000,
+                paidTier = paid,
+                outcome = AiOutcome.Complete,
+                at = TestClock.instant(),
+            ),
+        )
+    }
+
+    @Test
+    fun `on the paid tier a used-up budget stops questions until I ask anyway`() = runBlocking {
+        keys.save(AiProvider.Gemini, key)
+        settings.setAiPaidTier(true)
+        settings.setAiMonthlyBudgetUsd(1)
+        spentOnePointFive()
+
+        val problem = try {
+            assistant.ask(AiFeature.AskAi, null, listOf(AiTurn.User("Bonjour"))).toList()
+            null
+        } catch (e: AiException) {
+            e.problem
+        }
+        assertEquals(AiProblem.BudgetUsedUp, problem)
+        assertTrue("nothing was asked", client.asked.isEmpty())
+        assertTrue(logs.joinToString("\n"), logs.any { "ask_ai: this month's budget is used up (150 %); not asked" in it })
+
+        val events = assistant.ask(AiFeature.AskAi, null, listOf(AiTurn.User("Bonjour")), overBudget = true).toList()
+        assertEquals("Il manque un accord.", (events.last() as AiEvent.Done).answer.text)
+        assertEquals(1, client.asked.size)
+        assertTrue(logs.any { "budget is used up (150 %); asked anyway" in it })
+
+        // A higher budget, or none, lets questions through again.
+        settings.setAiMonthlyBudgetUsd(2)
+        assistant.ask(AiFeature.AskAi, null, listOf(AiTurn.User("Bonjour"))).toList()
+        settings.setAiMonthlyBudgetUsd(0)
+        assistant.ask(AiFeature.AskAi, null, listOf(AiTurn.User("Bonjour"))).toList()
+        assertEquals(3, client.asked.size)
+    }
+
+    @Test
+    fun `on the free tier the budget never stops a question, and the connection test is never stopped`() = runBlocking {
+        keys.save(AiProvider.Gemini, key)
+        settings.setAiMonthlyBudgetUsd(1)
+        spentOnePointFive(paid = false)
+        assistant.ask(AiFeature.AskAi, null, listOf(AiTurn.User("Bonjour"))).toList()
+        assertEquals(1, client.asked.size)
+
+        settings.setAiPaidTier(true)
+        spentOnePointFive(paid = true)
+        assertTrue(assistant.testConnection().all { it is ConnectionResult.Connected })
+    }
+
     @Test
     fun `the log has the feature, the model and counts, never the key, the question or the answer`() = runBlocking {
         keys.save(AiProvider.Gemini, key)

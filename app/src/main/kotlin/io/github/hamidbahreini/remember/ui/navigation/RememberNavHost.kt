@@ -8,6 +8,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.github.hamidbahreini.remember.settings.AppLanguage
 import io.github.hamidbahreini.remember.ui.screens.ai.AiSettingsDestination
+import io.github.hamidbahreini.remember.ui.screens.ai.AiUsageDestination
 import io.github.hamidbahreini.remember.ui.screens.ai.AskAiChatDestination
 import io.github.hamidbahreini.remember.ui.screens.ai.AskAiThreadsDestination
 import io.github.hamidbahreini.remember.ui.screens.browse.BrowseDestination
@@ -51,6 +52,9 @@ data object SettingsRoute
 /** Settings → AI: the Gemini key, models, budget and prices (SPEC §6.1). */
 @Serializable
 data object AiSettingsRoute
+
+@Serializable
+data object AiUsageRoute
 
 /** Ask AI's saved chats (SPEC §6.4). */
 @Serializable
@@ -162,7 +166,10 @@ fun RememberNavHost(
             )
         }
         composable<AiSettingsRoute> {
-            AiSettingsDestination(onBack = { navController.popBackStack() })
+            AiSettingsDestination(onBack = { navController.popBackStack() }, onOpenUsage = { navController.navigate(AiUsageRoute) })
+        }
+        composable<AiUsageRoute> {
+            AiUsageDestination(onBack = { navController.popBackStack() })
         }
         composable<AskAiThreadsRoute> {
             AskAiThreadsDestination(

@@ -150,10 +150,13 @@ class AskAi @Inject constructor(
         return true
     }
 
-    /** Asks again for an answer to my last message in [threadId], if it has none (after a refusal, for example). */
-    fun retry(threadId: Long): Flow<AskEvent> = answer(threadId)
+    /**
+     * Asks again for an answer to my last message in [threadId], if it has none (after a refusal, for example).
+     * [overBudget]: I chose "Ask anyway" after this month's budget was used up (SPEC §6.2).
+     */
+    fun retry(threadId: Long, overBudget: Boolean = false): Flow<AskEvent> = answer(threadId, overBudget)
 
-    private fun answer(threadId: Long): Flow<AskEvent> = flow {
+    private fun answer(threadId: Long, overBudget: Boolean = false): Flow<AskEvent> = flow {
         val thread = requireNotNull(chats.threadById(threadId)) { "no thread $threadId" }
         val messages = chats.messagesOf(threadId)
         val question = messages.lastOrNull()?.takeIf { it.role == ChatRole.User } ?: return@flow
@@ -192,7 +195,7 @@ class AskAi @Inject constructor(
             return id
         }
         try {
-            assistant.ask(feature, system, turns).collect { event ->
+            assistant.ask(feature, system, turns, overBudget = overBudget).collect { event ->
                 when (event) {
                     is AiEvent.Text -> {
                         received.append(event.text)

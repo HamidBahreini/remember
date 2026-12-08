@@ -791,7 +791,31 @@
     <string name="ai_second_model_help">وقتی مدل بالا سرش شلوغ است یا تا ۳۰ ثانیه جواب دادن را شروع نکرده، پرسش به این مدل می‌رود. وقتی سهمیهٔ امروز مدل بالا تمام شده باشد، همهٔ پرسش‌ها تا شروع دوبارهٔ سهمیه به این مدل می‌روند. نامش زیر جواب‌هایش می‌آید. اگر خالی بماند، برنامه همیشه منتظر مدل اول می‌ماند.</string>
     <string name="ai_budget">بودجهٔ ماهانه</string>
     <string name="ai_budget_label">دلار آمریکا در ماه</string>
-    <string name="ai_budget_help" formatted="false">در ردهٔ پولی، برنامه در ۸۰٪ بودجه هشدار می‌دهد و پیش از گذشتن از آن می‌پرسد. هزینه‌ها تخمینی‌اند.</string>
+    <string name="ai_budget_help" formatted="false">در ردهٔ پولی، برنامه در ۸۰٪ بودجه هشدار می‌دهد و پیش از گذشتن از آن می‌پرسد. ۰ یعنی بدون بودجه. هزینه‌ها تخمینی‌اند.</string>
+    <string name="ai_usage_month">این ماه تا حالا</string>
+    <string name="ai_usage_of_budget">%1$s از %2$s (%3$s٪)</string>
+    <string name="ai_usage_paid_no_budget">حدود %1$s؛ بودجه‌ای تعیین نشده</string>
+    <string name="ai_usage_free">ردهٔ رایگان: هزینه‌ای گرفته نمی‌شود (با قیمت‌های ردهٔ پولی حدود %1$s)</string>
+    <string name="ai_usage_see">دیدن مصرف</string>
+    <string name="ai_usage_title">مصرف هوش مصنوعی</string>
+    <string name="ai_usage_since">از %1$s، به وقت اقیانوس آرام مثل صورت‌حساب Google. هزینه‌ها تخمینی‌اند و با قیمت‌های تنظیمات ← هوش مصنوعی در روز هر درخواست حساب می‌شوند.</string>
+    <string name="ai_usage_this_month">این ماه</string>
+    <string name="ai_usage_budget_line">%1$s از %2$s</string>
+    <string name="ai_usage_budget_percent">%1$s٪ از بودجهٔ این ماه</string>
+    <string name="ai_usage_budget_used_up">بودجهٔ این ماه تمام شده است. پرسش‌ها فقط بعد از «باز هم بپرس» فرستاده می‌شوند.</string>
+    <string name="ai_usage_free_title">ردهٔ رایگان: هزینه‌ای گرفته نمی‌شود.</string>
+    <string name="ai_usage_free_estimate">با قیمت‌های ردهٔ پولی، این ماه حدود %1$s می‌شد.</string>
+    <plurals name="ai_usage_calls">
+        <item quantity="one">%1$s درخواست</item>
+        <item quantity="other">%1$s درخواست</item>
+    </plurals>
+    <string name="ai_usage_calls_failed">%1$s، %2$s بی‌جواب</string>
+    <string name="ai_usage_tokens">%1$s توکن ورودی · %2$s خروجی</string>
+    <string name="ai_usage_by_feature">بر اساس قابلیت</string>
+    <string name="ai_usage_by_model">بر اساس مدل</string>
+    <string name="ai_usage_none">این ماه هنوز درخواستی به هوش مصنوعی فرستاده نشده است.</string>
+    <string name="ai_usage_unpriced">برای %1$s قیمتی ثبت نشده و درخواست‌هایش صفر دلار حساب می‌شوند. قیمتش را در تنظیمات ← هوش مصنوعی، بخش قیمت‌ها اضافه کن.</string>
+    <string name="ai_feature_thread_summary">خلاصهٔ گفت‌وگوها</string>
     <string name="ai_prices">قیمت‌ها</string>
     <string name="ai_prices_help">فقط برای تخمین هزینه، به دلار آمریکا برای هر یک میلیون توکن. فکر کردن جزو خروجی حساب می‌شود. Google گاهی قیمت‌هایش را تغییر می‌دهد.</string>
     <string name="ai_price_line">ورودی %1$s · خروجی %2$s</string>
@@ -821,6 +845,7 @@
     <string name="ai_problem_daily_limit_paid">سهمیهٔ امروز کلیدت در Gemini تمام شده است. نیمه‌شب به وقت اقیانوس آرام (ساعت %1$s اینجا) دوباره شروع می‌شود.</string>
     <string name="ai_problem_busy">Gemini الان سرش شلوغ است. یک دقیقهٔ دیگر دوباره امتحان کن.</string>
     <string name="ai_problem_no_credit">اعتبار پیش‌پرداختت در Gemini تمام شده است. در Google AI Studio اعتبار اضافه کن و دوباره امتحان کن.</string>
+    <string name="ai_problem_budget">بودجهٔ این ماه هوش مصنوعی تمام شده، برای همین پرسش فرستاده نشد. می‌توانی باز هم بپرسی، یا بودجه را در تنظیمات ← هوش مصنوعی بیشتر کنی.</string>
     <string name="ai_problem_billing_off">Gemini نپذیرفت: چیزی که پروژهٔ کلیدت لازم دارد فراهم نیست، مثلاً صورت‌حساب خاموش است.</string>
     <string name="ai_problem_permission">Gemini این کلید را نپذیرفت: شاید پروژهٔ آن محدود شده باشد یا باید تأیید شود.</string>
     <string name="ai_problem_unknown_model">Gemini مدل %1$s را نمی‌شناسد. نامش را در تنظیمات ← هوش مصنوعی بررسی کن.</string>
@@ -847,6 +872,11 @@
     <string name="ask_ai_stop">توقف</string>
     <string name="ask_ai_writing">در حال نوشتن…</string>
     <string name="ask_ai_switched">%1$s جواب نداد. در حال پرسیدن از %2$s…</string>
+    <string name="ask_ai_ask_anyway">باز هم بپرس</string>
+    <string name="ask_ai_ask_anyway_title">باز هم بپرسی؟</string>
+    <string name="ask_ai_ask_anyway_body">هزینهٔ تخمینی هوش مصنوعی در این ماه %1$s است و بودجه‌ات %2$s. این پرسش هم به آن اضافه می‌شود.</string>
+    <string name="ask_ai_budget_warning">%1$s از بودجهٔ %2$s این ماه برای هوش مصنوعی خرج شده است (%3$s٪).</string>
+    <string name="ask_ai_budget_used_up">بودجهٔ %1$s این ماه برای هوش مصنوعی تمام شده است (تا حالا %2$s).</string>
     <string name="ask_ai_switched_limit">سهمیهٔ امروز %1$s تا ساعت %3$s تمام شده است. در حال پرسیدن از %2$s…</string>
     <string name="ask_ai_try_again">دوباره امتحان کن</string>
     <string name="ask_ai_unanswered">این سؤال جوابی نگرفت.</string>

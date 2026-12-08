@@ -43,6 +43,7 @@ class AiSettingsScreenshotTest(private val variant: ScreenshotVariant) {
             AiFeature.CheckSentence to AiFeatureSettings("gemini-3.8-flash", ThinkingLevel.High),
         ),
         prices = PriceTable(PriceTable.Default.prices.map { if (it.model == "gemini-3.5-flash-lite") it.copy(inputPerMillion = 0.35) else it }),
+        usage = SampleUsage.paid,
     )
 
     @Test
@@ -52,7 +53,7 @@ class AiSettingsScreenshotTest(private val variant: ScreenshotVariant) {
     fun `a paid key with my own choices`() = screen("ai_settings_paid", paid)
 
     @Test
-    fun `the free-tier notice, once a key is saved`() = screen("ai_settings_free_notice", fresh.copy(keyHint = "WXYZ"))
+    fun `the free-tier notice, once a key is saved`() = screen("ai_settings_free_notice", fresh.copy(keyHint = "WXYZ", usage = SampleUsage.free))
 
     @Test
     fun `typing a key`() = screen("ai_settings_key", fresh.copy(freeTierNoticeSeen = true), AiSettingsDialog.Key)

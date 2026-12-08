@@ -43,7 +43,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import io.github.hamidbahreini.remember.R
+import io.github.hamidbahreini.remember.ai.Budget
 import io.github.hamidbahreini.remember.ai.ConnectionResult
+import io.github.hamidbahreini.remember.ai.MonthUsage
 import io.github.hamidbahreini.remember.ai.ModelPrice
 import io.github.hamidbahreini.remember.ai.PriceTable
 import io.github.hamidbahreini.remember.data.entities.AiFeature
@@ -51,6 +53,8 @@ import io.github.hamidbahreini.remember.settings.AiFeatureSettings
 import io.github.hamidbahreini.remember.settings.ThinkingLevel
 import io.github.hamidbahreini.remember.ui.components.Dates
 import io.github.hamidbahreini.remember.ui.components.currentLocale
+import io.github.hamidbahreini.remember.ui.components.localizedNumber
+import io.github.hamidbahreini.remember.ui.components.usdMicroText
 import io.github.hamidbahreini.remember.ui.components.usdText
 import io.github.hamidbahreini.remember.ui.screens.settings.SectionTitle
 import io.github.hamidbahreini.remember.ui.screens.settings.SwitchLine
@@ -78,6 +82,7 @@ interface AiSettingsActions {
  * @property keyHint the last four characters of the saved Gemini key, or null when there is none
  * @property secondModel the second model (SPEC §6.1); blank: none
  * @property test the last connection test since the screen opened, or null
+ * @property usage this month's AI use (SPEC §6.2), or null until known
  */
 data class AiSettingsUiState(
     val loaded: Boolean = false,
@@ -90,6 +95,7 @@ data class AiSettingsUiState(
     val prices: PriceTable = PriceTable.Default,
     val pricesChanged: Boolean = false,
     val test: ConnectionTest? = null,
+    val usage: MonthUsage? = null,
 ) {
     /** The free-tier notice is due once: a key is saved, it isn't marked as paid, and I haven't read the notice. */
     val freeTierNoticeDue: Boolean get() = loaded && keyHint != null && !paidTier && !freeTierNoticeSeen
@@ -121,6 +127,7 @@ fun AiSettingsScreen(
     actions: AiSettingsActions,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenUsage: () -> Unit = {},
     initialDialog: AiSettingsDialog? = null,
 ) {
     var dialog by remember { mutableStateOf(initialDialog) }
@@ -158,6 +165,7 @@ fun AiSettingsScreen(
             SectionTitle(stringResource(R.string.ai_budget))
             if (state.loaded) BudgetField(state.budgetUsd, actions::setBudget)
             Help(stringResource(R.string.ai_budget_help))
+            UsageSummary(state, onOpenUsage)
             Divider()
 
             SectionTitle(stringResource(R.string.ai_prices))
@@ -367,6 +375,30 @@ private fun BudgetField(usd: Int, onChange: (Int) -> Unit) {
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
     )
+}
+
+/** This month's use in one line, against the budget on the paid tier, with the way to the Usage screen. */
+@Composable
+private fun UsageSummary(state: AiSettingsUiState, onOpenUsage: () -> Unit) {
+    val usage = state.usage ?: return
+    val budget = Budget(state.paidTier, state.budgetUsd, usage.paidMicroUsd)
+    val spent = usdMicroText(usage.paidMicroUsd)
+    val summary = when {
+        !state.paidTier -> stringResource(R.string.ai_usage_free, usdMicroText(usage.total.costMicroUsd))
+        budget.applies -> stringResource(R.string.ai_usage_of_budget, spent, usdText(budget.usd.toDouble()), localizedNumber(budget.percent))
+        else -> stringResource(R.string.ai_usage_paid_no_budget, spent)
+    }
+    Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.ai_usage_month), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                summary,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (budget.usedUp || budget.warning) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        TextButton(onClick = onOpenUsage) { Text(stringResource(R.string.ai_usage_see)) }
+    }
 }
 
 @Composable
