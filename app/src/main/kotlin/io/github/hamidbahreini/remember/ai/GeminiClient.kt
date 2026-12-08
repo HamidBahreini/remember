@@ -17,7 +17,9 @@ import kotlin.math.roundToLong
 import kotlin.random.Random
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.channels.trySendBlocking
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flow
@@ -92,6 +94,8 @@ class GeminiClient(
                 emit(AiEvent.Done(done))
                 return@flow
             } catch (e: AiException) {
+                // A problem that arrives after I stopped the question doesn't change that I stopped it.
+                currentCoroutineContext().ensureActive()
                 if (!e.retryable || answer.hasText || retries >= maxRetries) {
                     log(
                         "Gemini: failed: ${e.message}${if (answer.hasText) ", after part of the answer" else ""}" +
@@ -141,7 +145,10 @@ class GeminiClient(
         )
         call.enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
-                if (!stopping.get()) log("Gemini: no connection: ${e.javaClass.simpleName}")
+                // The app stopped this try itself (Stop, or the watchdog): the cancelled call is no news, and closing
+                // with a problem here could reach the question before the stop does (seen on the phone, 2026-12-08).
+                if (stopping.get()) return
+                log("Gemini: no connection: ${e.javaClass.simpleName}")
                 close(networkProblem(e))
             }
 
@@ -168,7 +175,8 @@ class GeminiClient(
                     } catch (e: AiException) {
                         close(e)
                     } catch (e: IOException) {
-                        if (!stopping.get()) log("Gemini: connection lost after ${heardSoFar()}: ${e.javaClass.simpleName}")
+                        if (stopping.get()) return // as in onFailure
+                        log("Gemini: connection lost after ${heardSoFar()}: ${e.javaClass.simpleName}")
                         close(networkProblem(e))
                     }
                 }

@@ -17,12 +17,20 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -256,6 +264,46 @@ class AiAssistantTest {
         // At the second model's price: 1000 × $0.30 + 1000 × $2.50 per million tokens (thinking counts as output).
         assertEquals(2800L, answered.estCostMicroUsd)
         assertTrue(logs.joinToString("\n"), logs.any { "gemini-3.8-flash gave no answer (ServerError); asking the second model, gemini-3.5-flash-lite" in it })
+    }
+
+    @Test
+    fun `stopping while the second model is asked is a stop, recorded as stopped`() = runBlocking {
+        // The real client against a fake Google: the first model is busy, the second slow to answer (seen on the phone
+        // on 2026-12-08: Stop then showed "Gemini's answer broke off").
+        val server = MockWebServer()
+        server.start()
+        try {
+            server.enqueue(MockResponse.Builder().code(429).body("""{"error":{"code":"too_many_requests","message":"Slow down."}}""").build())
+            server.enqueue(
+                MockResponse.Builder().code(200).addHeader("Content-Type", "text/event-stream")
+                    .headersDelay(3, TimeUnit.SECONDS).body("event: e\ndata: {}\n\n").build(),
+            )
+            val gemini = GeminiClient(OkHttpClient(), server.url("/"), pause = {}, log = { logs += it })
+            val real = AiAssistant(AiClients(listOf(gemini)), keys, settings, database.usageDao(), TestClock) { logs += it }
+            keys.save(AiProvider.Gemini, key)
+
+            var seen: Throwable? = null
+            val job = launch(Dispatchers.Default) {
+                try {
+                    real.ask(AiFeature.AskAi, "Explain.", listOf(AiTurn.User("Bonjour"))).collect {}
+                } catch (e: Throwable) {
+                    seen = e
+                    throw e
+                }
+            }
+            while (server.requestCount < 2) delay(20)
+            delay(200)
+            job.cancel()
+            job.join()
+
+            assertTrue("seen: $seen\n" + logs.joinToString("\n"), seen is CancellationException)
+            val (busy, stopped) = records().sortedBy { it.id }
+            assertEquals(AiOutcome.Failed, busy.outcome)
+            assertEquals("gemini-3.5-flash-lite" to AiOutcome.Stopped, stopped.model to stopped.outcome)
+            assertTrue(logs.joinToString("\n"), logs.any { "stopped after 0 characters" in it })
+        } finally {
+            server.close()
+        }
     }
 
     @Test

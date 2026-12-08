@@ -3,7 +3,11 @@ package io.github.hamidbahreini.remember.ai
 import io.github.hamidbahreini.remember.settings.ThinkingLevel
 import java.util.concurrent.TimeUnit
 import kotlin.random.Random
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -14,6 +18,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import okhttp3.Call
+import okhttp3.EventListener
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -325,6 +331,39 @@ class GeminiClientTest {
         assertTrue(pauses.isEmpty())
         assertTrue(logs.joinToString("\n"), logs.any { "HTTP 200 after" in it && "streaming" in it })
         assertTrue(logs.joinToString("\n"), logs.any { "nothing heard for" in it && "after 1 events (" in it && "comment" in it && "the first" in it && "keep-alive" !in it })
+    }
+
+    @Test
+    fun `a question I stop is a stop, even when the cancelled call reports a lost connection first`() = runBlocking {
+        // Seen on the phone on 2026-12-08: Stop while Google's headers were still on their way showed "Gemini's answer
+        // broke off". OkHttp reports the cancelled call on its own thread; here that report comes before the stop is
+        // through (the listener holds the stopping thread just after the cancel, as a busy main thread can).
+        val holding = OkHttpClient.Builder().eventListener(
+            object : EventListener() {
+                override fun canceled(call: Call) = Thread.sleep(300)
+            },
+        ).build()
+        val stoppable = GeminiClient(holding, server.url("/"), pause = { pauses += it }, random = Random(7), log = { logs += it })
+        server.enqueue(
+            MockResponse.Builder().code(200).addHeader("Content-Type", "text/event-stream")
+                .headersDelay(5, TimeUnit.SECONDS).body("event: e\ndata: $created\n\n").build(),
+        )
+        var seen: Throwable? = null
+        val job = launch(Dispatchers.Unconfined) {
+            try {
+                stoppable.stream(key, question).collect {}
+            } catch (e: Throwable) {
+                seen = e
+                throw e
+            }
+        }
+        while (server.requestCount < 1) delay(20)
+        delay(200)
+        job.cancel()
+        job.join()
+
+        assertTrue("seen: $seen", seen is CancellationException)
+        assertFalse(logs.joinToString("\n"), logs.any { "failed" in it || "no connection" in it })
     }
 
     @Test
