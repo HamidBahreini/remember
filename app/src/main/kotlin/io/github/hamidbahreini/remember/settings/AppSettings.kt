@@ -397,6 +397,28 @@ class AppSettings(private val store: DataStore<Preferences>) {
         store.edit { it[AiPaidTierKey] = paid }
     }
 
+    /**
+     * The first model whose daily limit is used up, and when it starts again: until then a question goes straight to
+     * the second model (SPEC §6.1). This installation's only, like the key; null when no limit is known to be used up.
+     */
+    val aiDailyLimit: Flow<DailyLimitMark?> = store.data.map { preferences ->
+        val model = preferences[AiDailyLimitModelKey]
+        val until = preferences[AiDailyLimitUntilKey]
+        if (model.isNullOrBlank() || until == null) null else DailyLimitMark(model, Instant.ofEpochMilli(until))
+    }
+
+    suspend fun setAiDailyLimit(mark: DailyLimitMark?) {
+        store.edit {
+            if (mark == null) {
+                it.remove(AiDailyLimitModelKey)
+                it.remove(AiDailyLimitUntilKey)
+            } else {
+                it[AiDailyLimitModelKey] = mark.model
+                it[AiDailyLimitUntilKey] = mark.until.toEpochMilli()
+            }
+        }
+    }
+
     /** I have read the free-tier notice (shown once, SPEC §6.1). This installation's only, like the key. */
     val aiFreeTierNoticeSeen: Flow<Boolean> = store.data.map { it[AiFreeTierNoticeKey] == true }
 
@@ -456,6 +478,8 @@ class AppSettings(private val store: DataStore<Preferences>) {
         private val AiPricesKey = stringPreferencesKey("ai_prices") // a PriceTable as JSON; absent: the app's prices
         private val AiPaidTierKey = booleanPreferencesKey("ai_gemini_paid_tier")
         private val AiFreeTierNoticeKey = booleanPreferencesKey("ai_free_tier_notice_seen")
+        private val AiDailyLimitModelKey = stringPreferencesKey("ai_daily_limit_model")
+        private val AiDailyLimitUntilKey = longPreferencesKey("ai_daily_limit_until") // epoch milliseconds
         private const val MaxBudgetUsd = 10_000
 
         /** What a disconnect forgets with the account. */
@@ -465,6 +489,7 @@ class AppSettings(private val store: DataStore<Preferences>) {
         private val InstallationOnly = setOf(
             LastBackupAt.name, AutomaticBackupFailedAt.name, AutomaticBackupFailureDetail.name, DriveAccountKey.name, DriveFolderKey.name,
             InstallationIdKey.name, AutomaticBackupAtKey.name, RestoreOfferDismissedKey.name, AiPaidTierKey.name, AiFreeTierNoticeKey.name,
+            AiDailyLimitModelKey.name, AiDailyLimitUntilKey.name,
         ) + DriveStatusKeys.map { it.name }
 
         // One store per file: DataStore refuses to open the same file twice.

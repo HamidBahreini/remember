@@ -7,6 +7,7 @@ import kotlinx.serialization.json.Json
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.format.DateTimeParseException
 import kotlin.math.roundToLong
 
@@ -103,3 +104,7 @@ data class PriceTable(val prices: List<ModelPrice>) {
         }
     }
 }
+
+/** The next midnight in Pacific time after [now]: when Gemini's daily limits start again. */
+fun dailyLimitReset(now: Instant): ZonedDateTime =
+    now.atZone(PriceTable.BillingZone).toLocalDate().plusDays(1).atStartOfDay(PriceTable.BillingZone)

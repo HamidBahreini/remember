@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import io.github.hamidbahreini.remember.data.entities.AiFeature
 import io.github.hamidbahreini.remember.settings.AiFeatureSettings
 import io.github.hamidbahreini.remember.settings.AppSettings
+import io.github.hamidbahreini.remember.settings.DailyLimitMark
 import io.github.hamidbahreini.remember.settings.ThinkingLevel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -16,6 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import java.io.File
+import java.time.Instant
 
 /** The AI settings (SPEC §6.1): their defaults, and which of them backups carry. */
 @RunWith(RobolectricTestRunner::class)
@@ -62,7 +64,7 @@ class AiSettingsTest {
     }
 
     @Test
-    fun `backups carry the models, budget and prices, but not the paid mark or the notice, which go with the key`() = runBlocking {
+    fun `backups carry the models, budget and prices, but not the paid mark, the notice or a used-up limit, which go with the key`() = runBlocking {
         val settings = newSettings()
         settings.setAiFeature(AiFeature.CheckSentence, AiFeatureSettings("gemini-3.8-flash", ThinkingLevel.High))
         settings.setAiMonthlyBudgetUsd(20)
@@ -70,11 +72,14 @@ class AiSettingsTest {
         settings.setAiPrices(PriceTable(PriceTable.Default.prices.take(1)))
         settings.setAiPaidTier(true)
         settings.setAiFreeTierNoticeSeen()
+        val limit = DailyLimitMark("gemini-3.8-flash", Instant.parse("2026-12-09T08:00:00Z"))
+        settings.setAiDailyLimit(limit)
 
         val values = settings.backupValues()
         assertTrue(values.keys.containsAll(listOf("ai_model_check_sentence", "ai_thinking_check_sentence", "ai_second_model_gemini", "ai_budget_gemini_usd", "ai_prices")))
         assertFalse("ai_gemini_paid_tier" in values)
         assertFalse("ai_free_tier_notice_seen" in values)
+        assertFalse(values.keys.any { it.startsWith("ai_daily_limit") })
 
         // Restoring a backup without AI settings: my choices go back to the defaults, the paid mark and notice stay.
         settings.restoreValues(emptyMap())
@@ -83,5 +88,8 @@ class AiSettingsTest {
         assertEquals("gemini-3.5-flash-lite", settings.aiSecondModel.first())
         assertTrue(settings.aiPaidTier.first())
         assertTrue(settings.aiFreeTierNoticeSeen.first())
+        assertEquals(limit, settings.aiDailyLimit.first())
+        settings.setAiDailyLimit(null)
+        assertNull(settings.aiDailyLimit.first())
     }
 }

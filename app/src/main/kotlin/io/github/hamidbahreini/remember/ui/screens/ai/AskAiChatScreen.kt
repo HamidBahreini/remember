@@ -76,6 +76,7 @@ import io.github.hamidbahreini.remember.data.entities.ChatRole
 import io.github.hamidbahreini.remember.ui.components.MarkdownText
 import io.github.hamidbahreini.remember.ui.components.usdText
 import java.time.Instant
+import java.time.ZoneId
 
 /** What Ask AI's chat can do; its view model does it. Nothing by default (for screenshot tests). */
 interface AskAiChatActions {
@@ -124,8 +125,11 @@ data class ChatLine(
 /** Why the last answer didn't come: [problem], for [model], with Google's own words in [detail], at [at]. */
 data class ChatProblem(val problem: AiProblem, val model: String, val detail: String?, val at: Instant)
 
-/** The first model, [from], gave no answer, and the second, [to], is being asked (SPEC §6.1). */
-data class ModelSwitch(val from: String, val to: String)
+/**
+ * The first model, [from], gave no answer, and the second, [to], is being asked (SPEC §6.1). [limitUntil]: [from]'s
+ * daily limit is used up until then.
+ */
+data class ModelSwitch(val from: String, val to: String, val limitUntil: Instant? = null)
 
 /** A message at the bottom of the chat. */
 sealed interface ChatNotice {
@@ -424,10 +428,15 @@ private fun Arriving(text: String, check: Boolean, switched: ModelSwitch?) {
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (shown.isNotBlank()) MarkdownText(shown)
         Caption(
-            if (switched != null && text.isEmpty()) {
-                stringResource(R.string.ask_ai_switched, "\u2066${switched.from}\u2069", "\u2066${switched.to}\u2069")
-            } else {
-                stringResource(R.string.ask_ai_writing)
+            when {
+                switched == null || text.isNotEmpty() -> stringResource(R.string.ask_ai_writing)
+                switched.limitUntil != null -> stringResource(
+                    R.string.ask_ai_switched_limit,
+                    "\u2066${switched.from}\u2069",
+                    "\u2066${switched.to}\u2069",
+                    localTimeText(switched.limitUntil.atZone(ZoneId.systemDefault())),
+                )
+                else -> stringResource(R.string.ask_ai_switched, "\u2066${switched.from}\u2069", "\u2066${switched.to}\u2069")
             },
         )
     }

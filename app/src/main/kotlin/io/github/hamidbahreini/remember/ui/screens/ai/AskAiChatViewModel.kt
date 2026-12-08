@@ -176,7 +176,7 @@ class AskAiChatViewModel @Inject constructor(
                     when (event) {
                         is AskEvent.Started -> threadId.value = event.threadId
                         is AskEvent.Text -> live.update { it.copy(streaming = event.soFar) }
-                        is AskEvent.Switched -> live.update { it.copy(switched = ModelSwitch(event.from, event.to)) }
+                        is AskEvent.Switched -> live.update { it.copy(switched = ModelSwitch(event.from, event.to, event.limitUntil)) }
                         is AskEvent.Answered -> {
                             answered = true
                             live.update { it.copy(answeredId = event.messageId) }

@@ -16,6 +16,7 @@ import io.github.hamidbahreini.remember.data.repositories.NoteRepository
 import io.github.hamidbahreini.remember.review.template.HtmlSanitizer
 import io.github.hamidbahreini.remember.settings.AppSettings
 import java.time.Clock
+import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
@@ -40,8 +41,11 @@ sealed interface AskEvent {
     /** The answer so far. */
     data class Text(val soFar: String) : AskEvent
 
-    /** [from] gave no answer, so [to], the second model, is asked (SPEC §6.1). */
-    data class Switched(val from: String, val to: String) : AskEvent
+    /**
+     * [from] gave no answer, so [to], the second model, is asked (SPEC §6.1). [limitUntil]: [from]'s daily limit is
+     * used up until then.
+     */
+    data class Switched(val from: String, val to: String, val limitUntil: Instant? = null) : AskEvent
 
     /** The whole answer is saved as the message [messageId]; [cutShort] if it reached the length limit. */
     data class Answered(val messageId: Long, val cutShort: Boolean) : AskEvent
@@ -201,7 +205,7 @@ class AskAi @Inject constructor(
                     }
                     is AiEvent.Switched -> {
                         model = event.to
-                        emit(AskEvent.Switched(event.from, event.to))
+                        emit(AskEvent.Switched(event.from, event.to, event.limitUntil))
                     }
                 }
             }

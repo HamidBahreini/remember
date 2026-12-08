@@ -144,6 +144,20 @@ class AskAiScreenshotTest(private val variant: ScreenshotVariant) {
     )
 
     @Test
+    fun `the second model is asked while the first one's daily limit is used up`() = chat(
+        "ask_ai_switched_limit",
+        AskAiChatUiState(
+            loaded = true,
+            title = "deadline",
+            hasThread = true,
+            hasKey = true,
+            messages = listOf(ChatLine(1, fromMe = true, text = "Comment dit-on « deadline » ?")),
+            streaming = "",
+            switched = ModelSwitch("gemini-3.8-flash", "gemini-3.5-flash-lite", limitUntil = Instant.parse("2026-12-08T08:00:00Z")),
+        ),
+    )
+
+    @Test
     fun `the free daily limit is used up`() = chat(
         "ask_ai_daily_limit",
         AskAiChatUiState(

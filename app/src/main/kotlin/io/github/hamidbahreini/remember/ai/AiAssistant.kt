@@ -8,8 +8,10 @@ import io.github.hamidbahreini.remember.data.entities.AiProvider
 import io.github.hamidbahreini.remember.data.entities.UsageRecordEntity
 import io.github.hamidbahreini.remember.settings.AiFeatureSettings
 import io.github.hamidbahreini.remember.settings.AppSettings
+import io.github.hamidbahreini.remember.settings.DailyLimitMark
 import io.github.hamidbahreini.remember.settings.ThinkingLevel
 import java.time.Clock
+import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
@@ -45,13 +47,25 @@ class AiAssistant(
      * [AiEvent.Done] carries the id of the call's usage record.
      *
      * With a second model set (SPEC §6.1), the first model is asked once, without retries, and its answer must start
-     * within [StartWithinMillis]. If it is busy, has a problem on its side or doesn't start in time, and none of its
-     * answer came, an [AiEvent.Switched] tells so and the second model gets the same question, with the usual retries.
+     * within [StartWithinMillis]. If it is busy, has a problem on its side, doesn't start in time or has used up its
+     * daily limit, and none of its answer came, an [AiEvent.Switched] tells so and the second model gets the same
+     * question, with the usual retries. After a used-up daily limit, questions go straight to the second model (with an
+     * [AiEvent.Switched] first) until the limit starts again at midnight Pacific time.
      */
     fun ask(feature: AiFeature, system: String?, turns: List<AiTurn>, maxOutputTokens: Int? = null, provider: AiProvider = AiProvider.Gemini): Flow<AiEvent> = flow {
         val key = keys.key(provider) ?: throw AiException(AiProblem.NoKey)
         val chosen = chosenFor(feature)
         val second = secondModelFor(chosen.model)
+        // Another model can't use the first one's steps (its thought signatures): earlier answers go as plain text.
+        fun askSecond(model: String) = askOnce(provider, feature, key, AiRequest(model, system, turns.map { if (it is AiTurn.Model) it.copy(providerData = null) else it }, chosen.thinking, maxOutputTokens))
+
+        val limitUntil = second?.let { limitOf(chosen.model) }
+        if (second != null && limitUntil != null) {
+            log("${feature.code}: ${chosen.model}'s daily limit is used up until $limitUntil; asking the second model, $second")
+            emit(AiEvent.Switched(from = chosen.model, to = second, problem = AiProblem.DailyLimit, limitUntil = limitUntil))
+            emitAll(askSecond(second))
+            return@flow
+        }
         var started = false
         try {
             askOnce(provider, feature, key, firstRequest(chosen, system, turns, maxOutputTokens, second)).collect { event ->
@@ -60,12 +74,22 @@ class AiAssistant(
             }
         } catch (e: AiException) {
             if (second == null || started || !e.anotherModelMayAnswer) throw e
+            val until = if (e.problem == AiProblem.DailyLimit) markLimit(chosen.model) else null
             log("${feature.code}: ${chosen.model} gave no answer (${e.problem.name}); asking the second model, $second")
-            emit(AiEvent.Switched(from = chosen.model, to = second, problem = e.problem))
-            // Another model can't use the first one's steps (its thought signatures): earlier answers go as plain text.
-            val plain = turns.map { if (it is AiTurn.Model) it.copy(providerData = null) else it }
-            emitAll(askOnce(provider, feature, key, AiRequest(second, system, plain, chosen.thinking, maxOutputTokens)))
+            emit(AiEvent.Switched(from = chosen.model, to = second, problem = e.problem, limitUntil = until))
+            emitAll(askSecond(second))
         }
+    }
+
+    /** When the daily limit of [model] starts again, if it is known to be used up now; else null. */
+    private suspend fun limitOf(model: String): Instant? =
+        settings.aiDailyLimit.first()?.takeIf { it.model == model && clock.instant() < it.until }?.until
+
+    /** Notes that the daily limit of [model] is used up until the next midnight Pacific time, and returns that time. */
+    private suspend fun markLimit(model: String): Instant {
+        val until = dailyLimitReset(clock.instant()).toInstant()
+        settings.setAiDailyLimit(DailyLimitMark(model, until))
+        return until
     }
 
     /** One model's answer to [request], with its usage record: complete, stopped or failed. */
@@ -111,6 +135,7 @@ class AiAssistant(
     /**
      * "Test connection" in Settings → AI: a tiny question to the model Ask AI uses, then to the second model, if one
      * is set; each is asked the way Ask AI asks it, and each gets its own result. Any answer counts, even one cut short.
+     * The first model is asked even when its daily limit is known to be used up; its answer tells whether it still is.
      */
     suspend fun testConnection(provider: AiProvider = AiProvider.Gemini): List<ConnectionResult> {
         val chosen = chosenFor(AiFeature.TestConnection)
@@ -120,12 +145,15 @@ class AiAssistant(
             firstRequest(chosen, system = null, question, TestMaxTokens, second),
             second?.let { AiRequest(it, null, question, chosen.thinking, TestMaxTokens) },
         )
-        return requests.map { request ->
+        return requests.mapIndexed { i, request ->
+            val first = i == 0 && second != null
             try {
                 val key = keys.key(provider) ?: throw AiException(AiProblem.NoKey)
                 val done = askOnce(provider, AiFeature.TestConnection, key, request).filterIsInstance<AiEvent.Done>().first()
+                if (first && settings.aiDailyLimit.first()?.model == request.model) settings.setAiDailyLimit(null)
                 ConnectionResult.Connected(done.answer.model)
             } catch (e: AiException) {
+                if (first && e.problem == AiProblem.DailyLimit) markLimit(request.model)
                 ConnectionResult.Failed(e.problem, request.model, e.detail)
             }
         }

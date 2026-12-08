@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import io.github.hamidbahreini.remember.R
 import io.github.hamidbahreini.remember.ai.AiProblem
-import io.github.hamidbahreini.remember.ai.PriceTable
+import io.github.hamidbahreini.remember.ai.dailyLimitReset
 import io.github.hamidbahreini.remember.ui.components.currentLocale
 import java.time.Instant
 import java.time.ZoneId
@@ -38,13 +38,9 @@ fun aiProblemText(problem: AiProblem, model: String, paidTier: Boolean, now: Ins
     AiProblem.BadAnswer -> stringResource(R.string.ai_problem_bad_answer)
 }
 
-/** The next midnight in Pacific time after [now]: when Gemini's daily limits start again. */
-internal fun dailyLimitReset(now: Instant): ZonedDateTime =
-    now.atZone(PriceTable.BillingZone).toLocalDate().plusDays(1).atStartOfDay(PriceTable.BillingZone)
-
 /** [moment] as a time of day in the phone's time zone and the app language ("3:00 AM"). */
 @Composable
-private fun localTimeText(moment: ZonedDateTime): String =
+internal fun localTimeText(moment: ZonedDateTime): String =
     DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
         .withLocale(currentLocale)
         .withDecimalStyle(DecimalStyle.of(currentLocale))

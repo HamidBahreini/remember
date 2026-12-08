@@ -10,9 +10,13 @@ import io.github.hamidbahreini.remember.data.entities.UsageRecordEntity
 import io.github.hamidbahreini.remember.data.testDatabase
 import io.github.hamidbahreini.remember.settings.AiFeatureSettings
 import io.github.hamidbahreini.remember.settings.AppSettings
+import io.github.hamidbahreini.remember.settings.DailyLimitMark
 import io.github.hamidbahreini.remember.settings.ThinkingLevel
 import java.io.File
+import java.time.Clock
 import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -136,6 +140,7 @@ class AiAssistantTest {
     @Test
     fun `a refusal is recorded as failed, with no tokens when no answer came`() = runBlocking {
         keys.save(AiProvider.Gemini, key)
+        settings.setAiSecondModel("") // a used-up limit would send the question on
         client.answer = { flow { throw AiException(AiProblem.DailyLimit, 429, "quota_exceeded") } }
         val problem = try {
             assistant.ask(AiFeature.AskAi, null, listOf(AiTurn.User("Bonjour"))).toList()
@@ -254,7 +259,7 @@ class AiAssistantTest {
     }
 
     @Test
-    fun `only a busy or slow model gives way, and only before any of its answer came`() = runBlocking {
+    fun `only a busy, slow or used-up model gives way, and only before any of its answer came`() = runBlocking {
         keys.save(AiProvider.Gemini, key)
         suspend fun switches(problem: AiProblem, textFirst: Boolean = false): Boolean {
             client.answer = { request ->
@@ -277,8 +282,106 @@ class AiAssistantTest {
         assertTrue(switches(AiProblem.ServerError))
         assertTrue(switches(AiProblem.Timeout))
         assertFalse("part of the answer came", switches(AiProblem.Timeout, textFirst = true))
-        val others = AiProblem.entries - setOf(AiProblem.Busy, AiProblem.ServerError, AiProblem.Timeout)
+        val others = AiProblem.entries - setOf(AiProblem.Busy, AiProblem.ServerError, AiProblem.Timeout, AiProblem.DailyLimit)
         for (problem in others) assertFalse(problem.name, switches(problem))
+        assertTrue(switches(AiProblem.DailyLimit))
+    }
+
+    /** A clock I can move. */
+    private class MovableClock(var now: Instant) : Clock() {
+        override fun getZone(): ZoneId = ZoneOffset.UTC
+        override fun withZone(zone: ZoneId?): Clock = this
+        override fun instant(): Instant = now
+    }
+
+    @Test
+    fun `after the first model's daily limit is used up, questions go straight to the second model until midnight Pacific time`() = runBlocking {
+        keys.save(AiProvider.Gemini, key)
+        val clock = MovableClock(Instant.parse("2026-12-08T10:00:00Z")) // 2:00 in the morning in California
+        val assistant = AiAssistant(AiClients(listOf(client)), keys, settings, database.usageDao(), clock) { logs += it }
+        var limited = true
+        client.answer = { request ->
+            flow {
+                if (request.model == "gemini-3.8-flash" && limited) throw AiException(AiProblem.DailyLimit, 429, "RESOURCE_EXHAUSTED")
+                emit(AiEvent.Text("Bref."))
+                emit(AiEvent.Done(AiAnswer("Bref.", request.model, AiUsage(10, 1), null)))
+            }
+        }
+        suspend fun ask(): Pair<List<AiEvent>, List<String>> {
+            client.asked.clear()
+            val events = assistant.ask(AiFeature.AskAi, null, listOf(AiTurn.User("Bonjour"))).toList()
+            return events to client.asked.map { it.second.model }
+        }
+        val reset = Instant.parse("2026-12-09T08:00:00Z") // the next midnight in California
+        val switched = AiEvent.Switched("gemini-3.8-flash", "gemini-3.5-flash-lite", AiProblem.DailyLimit, limitUntil = reset)
+
+        val (events, asked) = ask()
+        assertEquals(listOf("gemini-3.8-flash", "gemini-3.5-flash-lite"), asked)
+        assertEquals(switched, events.first())
+        assertEquals(DailyLimitMark("gemini-3.8-flash", reset), settings.aiDailyLimit.first())
+
+        // Until the limit starts again, the first model isn't asked, and the chat is told so each time.
+        clock.now = Instant.parse("2026-12-09T07:59:00Z")
+        val (later, askedLater) = ask()
+        assertEquals(listOf("gemini-3.5-flash-lite"), askedLater)
+        assertEquals(switched, later.first())
+        assertEquals("Bref.", (later.last() as AiEvent.Done).answer.text)
+        assertTrue(logs.joinToString("\n"), logs.any { "gemini-3.8-flash's daily limit is used up until $reset; asking the second model" in it })
+
+        // Another first model has its own limit.
+        settings.setAiFeature(AiFeature.AskAi, AiFeatureSettings("gemini-4-test", ThinkingLevel.Low))
+        assertEquals(listOf("gemini-4-test"), ask().second)
+        settings.setAiFeature(AiFeature.AskAi, AiFeatureSettings("gemini-3.8-flash", ThinkingLevel.Low))
+
+        // After midnight in California the first model is asked again.
+        limited = false
+        clock.now = reset
+        val (next, askedNext) = ask()
+        assertEquals(listOf("gemini-3.8-flash"), askedNext)
+        assertFalse(next.any { it is AiEvent.Switched })
+    }
+
+    @Test
+    fun `without a second model a used-up daily limit ends the question and isn't noted`() = runBlocking {
+        keys.save(AiProvider.Gemini, key)
+        settings.setAiSecondModel("")
+        client.answer = { flow { throw AiException(AiProblem.DailyLimit, 429, "RESOURCE_EXHAUSTED") } }
+        val problem = try {
+            assistant.ask(AiFeature.AskAi, null, listOf(AiTurn.User("Bonjour"))).toList()
+            null
+        } catch (e: AiException) {
+            e.problem
+        }
+        assertEquals(AiProblem.DailyLimit, problem)
+        assertNull(settings.aiDailyLimit.first())
+    }
+
+    @Test
+    fun `the connection test notes a used-up daily limit and clears it when the first model answers again`() = runBlocking {
+        keys.save(AiProvider.Gemini, key)
+        var limited = true
+        client.answer = { request ->
+            flow {
+                if (request.model == "gemini-3.8-flash" && limited) throw AiException(AiProblem.DailyLimit, 429, "RESOURCE_EXHAUSTED")
+                emit(AiEvent.Done(AiAnswer("OK", request.model, AiUsage(10, 1), null)))
+            }
+        }
+        assertEquals(
+            listOf(ConnectionResult.Failed(AiProblem.DailyLimit, "gemini-3.8-flash", null), ConnectionResult.Connected("gemini-3.5-flash-lite")),
+            assistant.testConnection(),
+        )
+        // TestClock is 10:00 UTC on 2026-03-10, after the change to summer time in California (UTC−7).
+        assertEquals(DailyLimitMark("gemini-3.8-flash", Instant.parse("2026-03-11T07:00:00Z")), settings.aiDailyLimit.first())
+
+        // The test still asks the first model (it may have a new limit, a paid key), and its answer clears the mark.
+        limited = false
+        client.asked.clear()
+        assertEquals(
+            listOf(ConnectionResult.Connected("gemini-3.8-flash"), ConnectionResult.Connected("gemini-3.5-flash-lite")),
+            assistant.testConnection(),
+        )
+        assertEquals("gemini-3.8-flash", client.asked.first().second.model)
+        assertNull(settings.aiDailyLimit.first())
     }
 
     @Test

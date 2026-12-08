@@ -798,7 +798,7 @@
     <string name="ai_thinking_high">High</string>
     <string name="ai_thinking_help">More thinking is slower and costs more, and is often more accurate.</string>
     <string name="ai_second_model">Second model</string>
-    <string name="ai_second_model_help">Gets the question when the model above is busy or hasn\'t started to answer within 30 seconds. Its answers show its name. Leave it empty to always wait for the first model.</string>
+    <string name="ai_second_model_help">Gets the question when the model above is busy or hasn\'t started to answer within 30 seconds. When the model above has used up today\'s limit, every question goes here until the limit starts again. Its answers show its name. Leave it empty to always wait for the first model.</string>
     <string name="ai_budget">Monthly budget</string>
     <string name="ai_budget_label">US dollars per month</string>
     <string name="ai_budget_help" formatted="false">On the paid tier, the app warns you at 80% of it and asks before going past it. Costs are estimates.</string>
@@ -857,6 +857,7 @@
     <string name="ask_ai_stop">Stop</string>
     <string name="ask_ai_writing">Writing…</string>
     <string name="ask_ai_switched">%1$s didn\'t answer. Asking %2$s…</string>
+    <string name="ask_ai_switched_limit">Today\'s limit for %1$s is used up until %3$s. Asking %2$s…</string>
     <string name="ask_ai_try_again">Try again</string>
     <string name="ask_ai_unanswered">No answer to this question.</string>
     <string name="ask_ai_action_explain">Explain this</string>

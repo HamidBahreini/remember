@@ -3,6 +3,7 @@ package io.github.hamidbahreini.remember.ai
 import io.github.hamidbahreini.remember.data.entities.AiProvider
 import io.github.hamidbahreini.remember.settings.ThinkingLevel
 import java.io.IOException
+import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -94,10 +95,11 @@ sealed interface AiEvent {
     data class Done(val answer: AiAnswer, val usageId: Long? = null) : AiEvent
 
     /**
-     * [from] gave no answer because of [problem] (busy, a problem on its side, or no start in time), so the same
-     * question went to the second model, [to] (SPEC §6.1). Comes before any text.
+     * [from] gave no answer because of [problem] (busy, a problem on its side, no start in time, or its daily limit used
+     * up), so the same question went to the second model, [to] (SPEC §6.1). Comes before any text. [limitUntil]: for a
+     * used-up daily limit, when it starts again; until then questions go straight to [to].
      */
-    data class Switched(val from: String, val to: String, val problem: AiProblem) : AiEvent
+    data class Switched(val from: String, val to: String, val problem: AiProblem, val limitUntil: Instant? = null) : AiEvent
 }
 
 /** Why an answer didn't come. Each has its own message in the app (en/fa). */
@@ -163,6 +165,9 @@ class AiException(
     /** Worth asking again by itself after a pause (only before any of the answer arrived). */
     val retryable: Boolean get() = problem == AiProblem.Busy || problem == AiProblem.ServerError
 
-    /** Worth asking the second model instead (only before any of the answer arrived): the first is busy or slow. */
-    val anotherModelMayAnswer: Boolean get() = retryable || problem == AiProblem.Timeout
+    /**
+     * Worth asking the second model instead (only before any of the answer arrived): the first is busy or slow, or its
+     * daily limit is used up (each model has its own).
+     */
+    val anotherModelMayAnswer: Boolean get() = retryable || problem == AiProblem.Timeout || problem == AiProblem.DailyLimit
 }

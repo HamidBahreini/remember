@@ -221,6 +221,18 @@ class AskAiTest {
         val answer = messages(threadId).last()
         assertEquals(Triple("Answer B", "gemini-3.5-flash-lite", AiOutcome.Complete), Triple(answer.text, answer.model, answer.outcome))
         assertNotNull(answer.usageId)
+
+        // A used-up daily limit: the chat learns until when.
+        client.answer = { request ->
+            if (request.model == "gemini-3.8-flash") {
+                flow { throw AiException(AiProblem.DailyLimit, 429, "RESOURCE_EXHAUSTED") }
+            } else {
+                flow { emit(AiEvent.Done(AiAnswer("Answer C", "gemini-3.5-flash-lite", AiUsage(100, 20, 30), null))) }
+            }
+        }
+        val limited = askAi.ask(threadId, null, "Four", AskKind.Question).toList().filterIsInstance<AskEvent.Switched>().single()
+        assertNotNull(limited.limitUntil)
+        assertEquals("Answer C", messages(threadId).last().text)
     }
 
     @Test

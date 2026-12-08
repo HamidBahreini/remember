@@ -1,6 +1,7 @@
 package io.github.hamidbahreini.remember.settings
 
 import io.github.hamidbahreini.remember.data.entities.AiFeature
+import java.time.Instant
 
 /** How much a model thinks before it answers (SPEC §6.1). More thinking: slower, dearer, often more accurate. */
 enum class ThinkingLevel(val code: String) {
@@ -13,6 +14,9 @@ enum class ThinkingLevel(val code: String) {
         fun of(code: String?): ThinkingLevel? = entries.firstOrNull { it.code == code }
     }
 }
+
+/** The first [model]'s daily limit is used up until [until] (SPEC §6.1). */
+data class DailyLimitMark(val model: String, val until: Instant)
 
 /** The model and thinking level of one AI feature, set in Settings → AI. Gemini is the only provider for now. */
 data class AiFeatureSettings(val model: String, val thinking: ThinkingLevel) {
