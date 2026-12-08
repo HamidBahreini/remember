@@ -239,6 +239,27 @@ class NoteEditorViewModel @Inject constructor(
 
     fun closeHistory() = mutableState.update { it.copy(history = null) }
 
+    /**
+     * Back from Ask AI: if the stored note changed meanwhile ("Save to card"), shows it. Only when nothing is edited
+     * here (the menu offers Ask AI only then), so no change of mine is replaced.
+     */
+    fun refresh() {
+        val id = noteId ?: return
+        val current = mutableState.value
+        if (current.loading || current.changed || current.saved) return
+        viewModelScope.launch {
+            val note = notes.note(id) ?: return@launch
+            val stored = original ?: return@launch
+            if (note.fields == stored.second || mutableState.value.changed) return@launch
+            original = stored.copy(second = note.fields)
+            mutableState.update { state ->
+                val type = state.noteType ?: return@update state
+                val fields = type.fields.associate { it.name to note.fields[it.name].orEmpty() }
+                state.copy(fields = fields, fieldsVersion = state.fieldsVersion + 1).recomputed()
+            }
+        }
+    }
+
     /** Puts an older version into the editor. It becomes the current content only when I save. */
     fun useVersion(version: NoteVersionEntity) = mutableState.update { state ->
         val type = state.noteType ?: return@update state

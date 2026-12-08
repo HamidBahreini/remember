@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
@@ -95,6 +96,7 @@ fun HomeScreen(
     /** All notes (null), or the notes of one deck. */
     onBrowse: (DeckRow?) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenAskAi: () -> Unit = {},
     /** The button of a backup alert: "Reconnect" (true) or "Open backups" (false). */
     onBackupAlert: (reconnect: Boolean) -> Unit = {},
     /** The offer on a new installation (no study of mine yet): restore from Drive (true) or from a file (false); or "Not now". */
@@ -110,7 +112,7 @@ fun HomeScreen(
                     IconButton(onClick = { onBrowse(null) }) {
                         Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.home_browse))
                     }
-                    AppMenu(onOpenSettings, onOpenBackup, onOpenNoteTypes, onOpenStats, versionName)
+                    AppMenu(onOpenAskAi, onOpenSettings, onOpenBackup, onOpenNoteTypes, onOpenStats, versionName)
                 },
             )
         },
@@ -421,6 +423,7 @@ private fun CountNumber(count: Int, color: Color, label: String) {
 /** The menu in the top bar: Settings, statistics, note types, and the app's version. */
 @Composable
 private fun AppMenu(
+    onOpenAskAi: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenBackup: () -> Unit,
     onOpenNoteTypes: () -> Unit,
@@ -433,6 +436,14 @@ private fun AppMenu(
             Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.ask_ai)) },
+                leadingIcon = { Icon(Icons.Filled.Face, contentDescription = null) },
+                onClick = {
+                    open = false
+                    onOpenAskAi()
+                },
+            )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.menu_settings)) },
                 leadingIcon = { Icon(Icons.Filled.Settings, contentDescription = null) },

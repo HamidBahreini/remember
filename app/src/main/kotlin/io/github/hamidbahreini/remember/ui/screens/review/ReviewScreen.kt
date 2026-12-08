@@ -102,6 +102,7 @@ fun ReviewScreen(
     onPlay: (PlayTap) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onAskAi: (noteId: Long) -> Unit = {},
     cardArea: @Composable (page: String, modifier: Modifier) -> Unit = { page, cardModifier ->
         CardView(page = page, mediaDirectory = mediaDirectory, onPlay = onPlay, modifier = cardModifier)
     },
@@ -140,7 +141,7 @@ fun ReviewScreen(
                             Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.review_replay))
                         }
                         SlowReplayButton(onReplaySlowly)
-                        CardMenu(card.flag, onEditNote = { onEditNote(card.noteId) }, onBury = onBury, onSuspend = onSuspend, onFlag = onFlag)
+                        CardMenu(card.flag, onEditNote = { onEditNote(card.noteId) }, onAskAi = { onAskAi(card.noteId) }, onBury = onBury, onSuspend = onSuspend, onFlag = onFlag)
                     }
                 },
             )
@@ -263,7 +264,7 @@ private fun SlowReplayButton(onClick: () -> Unit) {
 }
 
 @Composable
-private fun CardMenu(flag: CardFlag?, onEditNote: () -> Unit, onBury: () -> Unit, onSuspend: () -> Unit, onFlag: (CardFlag?) -> Unit) {
+private fun CardMenu(flag: CardFlag?, onEditNote: () -> Unit, onAskAi: () -> Unit, onBury: () -> Unit, onSuspend: () -> Unit, onFlag: (CardFlag?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     // "Flag…" turns the menu into the list of colours.
     var choosingFlag by remember { mutableStateOf(false) }
@@ -283,6 +284,7 @@ private fun CardMenu(flag: CardFlag?, onEditNote: () -> Unit, onBury: () -> Unit
                 }
             } else {
                 DropdownMenuItem(text = { Text(stringResource(R.string.review_edit_note)) }, onClick = { open = false; onEditNote() })
+                DropdownMenuItem(text = { Text(stringResource(R.string.ask_ai_about_card)) }, onClick = { open = false; onAskAi() })
                 DropdownMenuItem(text = { Text(stringResource(R.string.browse_flag)) }, onClick = { choosingFlag = true })
                 DropdownMenuItem(text = { Text(stringResource(R.string.review_bury)) }, onClick = { open = false; onBury() })
                 DropdownMenuItem(text = { Text(stringResource(R.string.review_suspend)) }, onClick = { open = false; onSuspend() })

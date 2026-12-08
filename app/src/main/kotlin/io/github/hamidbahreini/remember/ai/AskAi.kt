@@ -8,8 +8,11 @@ import io.github.hamidbahreini.remember.data.entities.AiProvider
 import io.github.hamidbahreini.remember.data.entities.ChatContext
 import io.github.hamidbahreini.remember.data.entities.ChatMessageEntity
 import io.github.hamidbahreini.remember.data.entities.ChatRole
+import io.github.hamidbahreini.remember.data.entities.ChangedBy
 import io.github.hamidbahreini.remember.data.entities.ChatThreadEntity
 import io.github.hamidbahreini.remember.data.entities.DeckLanguage
+import io.github.hamidbahreini.remember.data.entities.Tags
+import io.github.hamidbahreini.remember.data.repositories.NoteRepository
 import io.github.hamidbahreini.remember.review.template.HtmlSanitizer
 import io.github.hamidbahreini.remember.settings.AppSettings
 import java.time.Clock
@@ -41,6 +44,18 @@ sealed interface AskEvent {
     data class Answered(val messageId: Long, val cutShort: Boolean) : AskEvent
 }
 
+/** What "Save to card" did. */
+sealed interface SaveToCard {
+    /** The answer was added to the [field] of the note [noteId], which was [before] and is now [after]: for "Undo". */
+    data class Saved(val noteId: Long, val field: String, val before: String, val after: String) : SaveToCard
+
+    /** The note's type has no Notes field, so nothing was saved. */
+    data object NoNotesField : SaveToCard
+
+    /** The chat isn't about a card (any more): nothing was saved. */
+    data object NoCard : SaveToCard
+}
+
 /**
  * Ask AI's chats (SPEC §6.4): threads and messages are kept in the database (readable offline), and the next answer
  * comes from the AI with the thread's history, the learner profile and, in a chat about a card, the card.
@@ -48,6 +63,7 @@ sealed interface AskEvent {
 @Singleton
 class AskAi @Inject constructor(
     private val database: RememberDatabase,
+    private val notes: NoteRepository,
     private val assistant: AiAssistant,
     private val prompts: Prompts,
     private val settings: AppSettings,
@@ -99,6 +115,34 @@ class AskAi @Inject constructor(
         emitAll(answer(id))
     }
 
+    /**
+     * "Save to card" (SPEC §6.4, the owner's decision 4): adds the answer [messageId] to the end of the Notes field of
+     * the chat's note, after what is there, never instead of it. The note's history records the change as the AI's,
+     * with the model and the time. A sentence check is saved as its hint and its answer.
+     */
+    suspend fun saveToCard(messageId: Long): SaveToCard {
+        val message = chats.messageById(messageId)?.takeIf { it.role == ChatRole.Model } ?: return SaveToCard.NoCard
+        val noteId = chats.threadById(message.threadId)?.noteId ?: return SaveToCard.NoCard
+        val note = notes.note(noteId) ?: return SaveToCard.NoCard
+        val type = database.noteTypeDao().byId(note.noteTypeId) ?: return SaveToCard.NoCard
+        val field = type.fields.firstOrNull { it.name == NotesField }?.name ?: return SaveToCard.NoNotesField
+        val text = if (message.feature == AiFeature.CheckSentence) Prompts.splitCheck(message.text).let { listOfNotNull(it.hint, it.answer).joinToString("\n\n") } else message.text
+        val addition = AnswerHtml.of(text)
+        if (addition.isBlank()) return SaveToCard.NoCard
+        val before = note.fields[field].orEmpty()
+        val after = if (before.isBlank()) addition else "$before<br><br>$addition"
+        notes.updateNote(noteId, note.fields + (field to after), Tags.decode(note.tags), ChangedBy.Ai, aiModel = message.model)
+        return SaveToCard.Saved(noteId, field, before, after)
+    }
+
+    /** "Undo" after "Save to card": the field goes back to what it was, unless it has been changed since. */
+    suspend fun undoSave(saved: SaveToCard.Saved): Boolean {
+        val note = notes.note(saved.noteId) ?: return false
+        if (note.fields[saved.field].orEmpty() != saved.after) return false
+        notes.updateNote(saved.noteId, note.fields + (saved.field to saved.before), Tags.decode(note.tags), ChangedBy.User)
+        return true
+    }
+
     /** Asks again for an answer to my last message in [threadId], if it has none (after a refusal, for example). */
     fun retry(threadId: Long): Flow<AskEvent> = answer(threadId)
 
@@ -109,16 +153,18 @@ class AskAi @Inject constructor(
         val profile = settings.profile.first()
         val card = thread.noteId?.let { cardContext(it) }
         val feature = question.feature
+        // The model the answer comes from (AiAssistant reads the same setting); kept with a part that was stopped too.
+        val model = settings.aiFeature(feature).first().model
         val (system, turns) = if (feature == AiFeature.CheckSentence) {
             // The check stands alone: its own instructions and only the sentence.
             prompts.checkSentence(profile, card) to listOf(AiTurn.User(question.text))
         } else {
-            prompts.askAi(profile, card) to turnsOf(messages, settings.aiFeature(AiFeature.AskAi).first().model)
+            prompts.askAi(profile, card) to turnsOf(messages, model)
         }
 
         val received = StringBuilder()
         var saved = false
-        suspend fun save(text: String, outcome: AiOutcome, model: String?, providerData: String? = null, usageId: Long? = null): Long {
+        suspend fun save(text: String, outcome: AiOutcome, model: String, providerData: String? = null, usageId: Long? = null): Long {
             val id = chats.insertMessage(
                 ChatMessageEntity(
                     threadId = threadId,
@@ -152,10 +198,10 @@ class AskAi @Inject constructor(
                 }
             }
         } catch (e: CancellationException) {
-            if (!saved && received.isNotBlank()) withContext(NonCancellable) { save(received.toString(), AiOutcome.Stopped, model = null) }
+            if (!saved && received.isNotBlank()) withContext(NonCancellable) { save(received.toString(), AiOutcome.Stopped, model) }
             throw e
         } catch (e: AiException) {
-            if (!saved && received.isNotBlank()) withContext(NonCancellable) { save(received.toString(), AiOutcome.Failed, model = null) }
+            if (!saved && received.isNotBlank()) withContext(NonCancellable) { save(received.toString(), AiOutcome.Failed, model) }
             throw e
         }
     }
@@ -190,6 +236,9 @@ class AskAi @Inject constructor(
         const val MaxHistory = 40
 
         private const val MaxTitle = 60
+
+        /** The field "Save to card" adds to (the built-in Word and Phrase types have it). */
+        const val NotesField = "Notes"
 
         private val Sound = Regex("""\[sound:[^\]]*\]""")
 

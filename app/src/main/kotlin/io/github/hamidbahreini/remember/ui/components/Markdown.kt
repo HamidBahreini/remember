@@ -162,7 +162,7 @@ private fun Block(block: MarkdownBlock, style: TextStyle) {
     val textStyle = style.copy(textDirection = TextDirection.Content)
     val indent = Modifier.padding(start = (16 * (block.depth - 1).coerceAtLeast(0)).dp)
     when (block.kind) {
-        MarkdownBlock.Kind.Heading -> Text(block.text, style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Content), modifier = indent)
+        MarkdownBlock.Kind.Heading -> Text(block.text, style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Content), modifier = indent.fillMaxWidth())
         MarkdownBlock.Kind.Rule -> HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
         MarkdownBlock.Kind.Code -> Box(
             modifier = indent.fillMaxWidth()
@@ -172,24 +172,27 @@ private fun Block(block: MarkdownBlock, style: TextStyle) {
         ) {
             Text(block.text, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, textDirection = TextDirection.Ltr))
         }
-        MarkdownBlock.Kind.Quote -> Row(modifier = indent.height(IntrinsicSize.Min)) {
+        MarkdownBlock.Kind.Quote -> Row(modifier = indent.fillMaxWidth().height(IntrinsicSize.Min)) {
             Box(Modifier.width(3.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outlineVariant))
             Spacer(Modifier.width(12.dp))
             Item(block, textStyle.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
         }
-        MarkdownBlock.Kind.Paragraph -> Row(modifier = indent) { Item(block, textStyle) }
+        MarkdownBlock.Kind.Paragraph -> Item(block, textStyle, indent)
     }
 }
 
-/** A paragraph, with its list marker in front if it is the first block of a list item. */
+/**
+ * A paragraph, with its list marker in front if it is the first block of a list item. It takes the whole width, so
+ * that its own direction decides which side it starts on (a short English line in the Persian app starts on the left).
+ */
 @Composable
-private fun Item(block: MarkdownBlock, style: TextStyle) {
-    Row {
+private fun Item(block: MarkdownBlock, style: TextStyle, modifier: Modifier = Modifier) {
+    Row(modifier = modifier.fillMaxWidth()) {
         if (block.marker != null) {
             Text(block.marker, style = style, modifier = Modifier.width(24.dp))
         } else if (block.depth > 0) {
             Spacer(Modifier.width(24.dp))
         }
-        Text(block.text, style = style)
+        Text(block.text, style = style, modifier = Modifier.weight(1f))
     }
 }

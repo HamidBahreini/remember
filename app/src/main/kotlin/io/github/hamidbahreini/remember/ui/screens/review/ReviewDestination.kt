@@ -18,7 +18,13 @@ import java.io.File
 
 /** The review screen connected to its data. */
 @Composable
-fun ReviewDestination(mediaDirectory: File, onEditNote: (noteId: Long) -> Unit, onBack: () -> Unit, viewModel: ReviewViewModel = hiltViewModel()) {
+fun ReviewDestination(
+    mediaDirectory: File,
+    onEditNote: (noteId: Long) -> Unit,
+    onAskAi: (noteId: Long) -> Unit,
+    onBack: () -> Unit,
+    viewModel: ReviewViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val microphone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -55,6 +61,7 @@ fun ReviewDestination(mediaDirectory: File, onEditNote: (noteId: Long) -> Unit, 
             context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
         },
         onEditNote = onEditNote,
+        onAskAi = onAskAi,
         onPlay = viewModel::play,
         onBack = onBack,
     )

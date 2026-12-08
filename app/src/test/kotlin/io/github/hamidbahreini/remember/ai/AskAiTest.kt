@@ -6,9 +6,16 @@ import io.github.hamidbahreini.remember.data.db.RememberDatabase
 import io.github.hamidbahreini.remember.data.entities.AiFeature
 import io.github.hamidbahreini.remember.data.entities.AiOutcome
 import io.github.hamidbahreini.remember.data.entities.AiProvider
+import io.github.hamidbahreini.remember.data.entities.CardEntity
+import io.github.hamidbahreini.remember.data.entities.ChangedBy
 import io.github.hamidbahreini.remember.data.entities.ChatContext
 import io.github.hamidbahreini.remember.data.entities.ChatRole
+import io.github.hamidbahreini.remember.data.entities.FieldDef
+import io.github.hamidbahreini.remember.data.entities.NoteEntity
+import io.github.hamidbahreini.remember.data.entities.NoteTypeEntity
+import io.github.hamidbahreini.remember.data.TestNow
 import io.github.hamidbahreini.remember.data.insertFixture
+import io.github.hamidbahreini.remember.data.repositories.NoteRepository
 import io.github.hamidbahreini.remember.data.testDatabase
 import io.github.hamidbahreini.remember.settings.AiFeatureSettings
 import io.github.hamidbahreini.remember.settings.AppSettings
@@ -61,7 +68,8 @@ class AskAiTest {
 
     private val client = FakeClient()
     private val assistant = AiAssistant(AiClients(listOf(client)), keys, settings, database.usageDao(), TestClock) {}
-    private val askAi = AskAi(database, assistant, Prompts(PromptTemplates(context, database.promptOverrideDao())), settings, TestClock)
+    private val notes = NoteRepository(database, TestClock)
+    private val askAi = AskAi(database, notes, assistant, Prompts(PromptTemplates(context, database.promptOverrideDao())), settings, TestClock)
 
     @Before
     fun key() = runBlocking { keys.save(AiProvider.Gemini, "AIzaTEST-not-a-real-key") }
@@ -172,6 +180,7 @@ class AskAiTest {
         assertEquals(ChatRole.Model, answer.role)
         assertEquals("Le début", answer.text)
         assertEquals(AiOutcome.Stopped, answer.outcome)
+        assertEquals("gemini-3.8-flash", answer.model)
     }
 
     @Test
@@ -205,5 +214,69 @@ class AskAiTest {
         assertNull(database.chatDao().threadById(threadId))
         assertTrue(messages(threadId).isEmpty())
         assertNotNull(database.usageDao().since(Instant.EPOCH).singleOrNull())
+    }
+
+    /** A note with a Notes field holding [notesText], in [deckId] or the fixture's deck; returns its id. */
+    private suspend fun noteWithNotes(notesText: String, deckId: Long? = null): Long {
+        val deck = deckId ?: database.insertFixture().deckId
+        val typeId = database.noteTypeDao().insert(
+            NoteTypeEntity(name = "Word", fields = listOf(FieldDef("Word"), FieldDef("Meaning"), FieldDef("Notes")), templates = emptyList()),
+        )
+        val noteId = database.noteDao().insert(
+            NoteEntity(guid = "guid-notes", noteTypeId = typeId, fields = mapOf("Word" to "bref", "Meaning" to "short", "Notes" to notesText), createdAt = TestNow, updatedAt = TestNow),
+        )
+        database.cardDao().insert(CardEntity(noteId = noteId, ord = 0, deckId = deck, due = TestNow))
+        return noteId
+    }
+
+    @Test
+    fun `"Save to card" adds the answer after the Notes, as the AI's change with its model, and can be undone`() = runBlocking {
+        val noteId = noteWithNotes("Mon mot.")
+        client.answer = { request -> flow { emit(AiEvent.Done(AiAnswer("**bref** means *short*.\n\n- en bref", request.model, AiUsage(10, 5), null))) } }
+        val threadId = ask(null, "Explain", noteId = noteId)
+        val answerId = messages(threadId).last().id
+
+        val saved = askAi.saveToCard(answerId) as SaveToCard.Saved
+        val after = "Mon mot.<br><br><b>bref</b> means <i>short</i>.<br><br>• en bref"
+        assertEquals(SaveToCard.Saved(noteId, "Notes", "Mon mot.", after), saved)
+        assertEquals(after, notes.note(noteId)!!.fields["Notes"])
+        assertEquals("bref", notes.note(noteId)!!.fields["Word"])
+        val version = notes.history(noteId).first()
+        assertEquals(ChangedBy.Ai, version.changedBy)
+        assertEquals("gemini-3.8-flash", version.aiModel)
+
+        assertTrue(askAi.undoSave(saved))
+        assertEquals("Mon mot.", notes.note(noteId)!!.fields["Notes"])
+        assertEquals(ChangedBy.User, notes.history(noteId).first().changedBy)
+        assertFalse(askAi.undoSave(saved))
+    }
+
+    @Test
+    fun `"Save to card" puts a sentence check's hint and answer into empty Notes, without the marker`() = runBlocking {
+        val noteId = noteWithNotes("")
+        client.answer = { request -> flow { emit(AiEvent.Done(AiAnswer("Look at the article.\n===ANSWER===\n*la* pomme", request.model, AiUsage(10, 5), null))) } }
+        val threadId = ask(null, "le pomme", noteId = noteId, kind = AskKind.CheckSentence)
+
+        askAi.saveToCard(messages(threadId).last().id)
+        assertEquals("Look at the article.<br><br><i>la</i> pomme", notes.note(noteId)!!.fields["Notes"])
+    }
+
+    @Test
+    fun `"Save to card" needs a card chat and a Notes field, and undo leaves a field changed since`() = runBlocking {
+        val general = ask(null, "Bonjour")
+        assertEquals(SaveToCard.NoCard, askAi.saveToCard(messages(general).last().id))
+        assertEquals(SaveToCard.NoCard, askAi.saveToCard(messages(general).first().id)) // my own message
+
+        val fixture = database.insertFixture()
+        val withoutNotes = ask(null, "Explain", noteId = fixture.noteId)
+        assertEquals(SaveToCard.NoNotesField, askAi.saveToCard(messages(withoutNotes).last().id))
+
+        val noteId = noteWithNotes("", fixture.deckId)
+        val threadId = ask(null, "Explain", noteId = noteId)
+        val saved = askAi.saveToCard(messages(threadId).last().id) as SaveToCard.Saved
+        val note = notes.note(noteId)!!
+        notes.updateNote(noteId, note.fields + ("Notes" to "My own words."), emptyList())
+        assertFalse(askAi.undoSave(saved))
+        assertEquals("My own words.", notes.note(noteId)!!.fields["Notes"])
     }
 }

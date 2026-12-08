@@ -21,14 +21,24 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hamidbahreini.remember.data.entities.MediaOrigin
 import java.io.File
 
 /** The note editor connected to its data. It closes after an edited note is saved. */
 @Composable
-fun NoteEditorDestination(mediaDirectory: File, onDone: () -> Unit, viewModel: NoteEditorViewModel = hiltViewModel()) {
+fun NoteEditorDestination(
+    mediaDirectory: File,
+    onDone: () -> Unit,
+    onAskAi: (noteId: Long) -> Unit = {},
+    viewModel: NoteEditorViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refresh() // back from Ask AI, which may have added to the Notes
+        onPauseOrDispose { }
+    }
     LaunchedEffect(state.saved) { if (state.saved) onDone() }
 
     val context = LocalContext.current
@@ -105,6 +115,7 @@ fun NoteEditorDestination(mediaDirectory: File, onDone: () -> Unit, viewModel: N
         onSave = viewModel::save,
         onOpenHistory = viewModel::openHistory,
         onCloseHistory = viewModel::closeHistory,
+        onAskAi = { state.noteId?.let(onAskAi) },
         onUseVersion = viewModel::useVersion,
         onAddedShown = viewModel::addedShown,
         onRestoredShown = viewModel::restoredShown,

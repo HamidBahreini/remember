@@ -8,6 +8,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.github.hamidbahreini.remember.settings.AppLanguage
 import io.github.hamidbahreini.remember.ui.screens.ai.AiSettingsDestination
+import io.github.hamidbahreini.remember.ui.screens.ai.AskAiChatDestination
+import io.github.hamidbahreini.remember.ui.screens.ai.AskAiThreadsDestination
 import io.github.hamidbahreini.remember.ui.screens.browse.BrowseDestination
 import io.github.hamidbahreini.remember.ui.screens.deck.DeckIntroDestination
 import io.github.hamidbahreini.remember.ui.screens.deckoptions.DeckOptionsDestination
@@ -49,6 +51,17 @@ data object SettingsRoute
 /** Settings → AI: the Gemini key, models, budget and prices (SPEC §6.1). */
 @Serializable
 data object AiSettingsRoute
+
+/** Ask AI's saved chats (SPEC §6.4). */
+@Serializable
+data object AskAiThreadsRoute
+
+/**
+ * An Ask AI chat: the thread [threadId], or with 0 a new chat; about the note [noteId] when it isn't 0 (then the chat
+ * about it used last opens, if there is one).
+ */
+@Serializable
+data class AskAiChatRoute(val threadId: Long = 0, val noteId: Long = 0)
 
 /**
  * Backup and restore (SPEC §9). Opened from Home: [reconnect] for "Reconnect" (Google's screen comes at once);
@@ -92,6 +105,7 @@ fun RememberNavHost(
                 onRestore = { fromDrive -> navController.navigate(BackupRoute(restoreFromDrive = fromDrive, restoreFromFile = !fromDrive)) },
                 onOpenNoteTypes = { navController.navigate(NoteTypesRoute) },
                 onOpenStats = { navController.navigate(StatsRoute) },
+                onOpenAskAi = { navController.navigate(AskAiThreadsRoute) },
                 onAddNote = { deckId -> navController.navigate(NoteEditorRoute(deckId = deckId)) },
                 onBrowse = { deckId -> navController.navigate(BrowseRoute(deckId ?: 0)) },
                 // A deck with an introduction (a lesson) shows it first; any other deck starts studying at once.
@@ -110,6 +124,7 @@ fun RememberNavHost(
             ReviewDestination(
                 mediaDirectory = mediaDirectory,
                 onEditNote = { noteId -> navController.navigate(NoteEditorRoute(noteId = noteId)) },
+                onAskAi = { noteId -> navController.navigate(AskAiChatRoute(noteId = noteId)) },
                 onBack = { navController.popBackStack() },
             )
         }
@@ -117,7 +132,11 @@ fun RememberNavHost(
             DeckOptionsDestination(onBack = { navController.popBackStack() })
         }
         composable<NoteEditorRoute> {
-            NoteEditorDestination(mediaDirectory = mediaDirectory, onDone = { navController.popBackStack() })
+            NoteEditorDestination(
+                mediaDirectory = mediaDirectory,
+                onDone = { navController.popBackStack() },
+                onAskAi = { noteId -> navController.navigate(AskAiChatRoute(noteId = noteId)) },
+            )
         }
         composable<BrowseRoute> {
             BrowseDestination(
@@ -144,6 +163,16 @@ fun RememberNavHost(
         }
         composable<AiSettingsRoute> {
             AiSettingsDestination(onBack = { navController.popBackStack() })
+        }
+        composable<AskAiThreadsRoute> {
+            AskAiThreadsDestination(
+                onOpen = { threadId -> navController.navigate(AskAiChatRoute(threadId = threadId)) },
+                onNewChat = { navController.navigate(AskAiChatRoute()) },
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable<AskAiChatRoute> {
+            AskAiChatDestination(onBack = { navController.popBackStack() }, onOpenAiSettings = { navController.navigate(AiSettingsRoute) })
         }
         composable<BackupRoute> {
             BackupDestination(onBack = { navController.popBackStack() })

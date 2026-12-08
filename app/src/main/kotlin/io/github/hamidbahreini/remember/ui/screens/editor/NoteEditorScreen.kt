@@ -128,6 +128,7 @@ fun NoteEditorScreen(
     onBack: () -> Unit,
     media: EditorMediaActions,
     modifier: Modifier = Modifier,
+    onAskAi: () -> Unit = {},
     startWithPreview: Boolean = false,
     previewArea: @Composable (page: String, modifier: Modifier) -> Unit = { page, areaModifier ->
         CardView(page = page, mediaDirectory = mediaDirectory, onPlay = onPlay, modifier = areaModifier)
@@ -188,7 +189,7 @@ fun NoteEditorScreen(
                     TextButton(onClick = onSave, enabled = state.canSave) {
                         Text(stringResource(if (state.isNew) R.string.editor_add else R.string.action_save))
                     }
-                    if (!state.isNew) EditorMenu(onOpenHistory)
+                    if (!state.isNew) EditorMenu(onOpenHistory, onAskAi, askAiReady = !state.changed)
                 },
             )
         },
@@ -301,7 +302,7 @@ fun NoteEditorScreen(
 }
 
 @Composable
-private fun EditorMenu(onOpenHistory: () -> Unit) {
+private fun EditorMenu(onOpenHistory: () -> Unit, onAskAi: () -> Unit, askAiReady: Boolean) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
@@ -309,6 +310,17 @@ private fun EditorMenu(onOpenHistory: () -> Unit) {
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(text = { Text(stringResource(R.string.editor_history)) }, onClick = { open = false; onOpenHistory() })
+            // "Save to card" changes the stored note: with unsaved changes here, one of the two would be lost.
+            DropdownMenuItem(
+                text = {
+                    Column {
+                        Text(stringResource(R.string.ask_ai_about_card))
+                        if (!askAiReady) Text(stringResource(R.string.ask_ai_save_first), style = MaterialTheme.typography.bodySmall)
+                    }
+                },
+                enabled = askAiReady,
+                onClick = { open = false; onAskAi() },
+            )
         }
     }
 }
@@ -532,13 +544,13 @@ private fun HistoryDialog(
 private fun VersionCard(state: NoteEditorUiState, version: NoteVersionEntity, mediaDirectory: File, isCurrent: Boolean, onUse: () -> Unit) {
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            val who = stringResource(
-                when (version.changedBy) {
-                    ChangedBy.User -> R.string.editor_history_by_user
-                    ChangedBy.Ai -> R.string.editor_history_by_ai
-                    ChangedBy.Import -> R.string.editor_history_by_import
-                },
-            )
+            val who = when (version.changedBy) {
+                ChangedBy.User -> stringResource(R.string.editor_history_by_user)
+                // The model's name is Latin: isolated, so it keeps its order in Persian text.
+                ChangedBy.Ai -> version.aiModel?.let { stringResource(R.string.editor_history_by_ai_model, "\u2066$it\u2069") }
+                    ?: stringResource(R.string.editor_history_by_ai)
+                ChangedBy.Import -> stringResource(R.string.editor_history_by_import)
+            }
             Text("${momentText(version.at)} · $who", style = MaterialTheme.typography.titleSmall)
             val type = state.noteType
             for (def in type?.fields.orEmpty()) {

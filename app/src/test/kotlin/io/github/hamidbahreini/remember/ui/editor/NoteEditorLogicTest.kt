@@ -199,6 +199,29 @@ class NoteEditorLogicTest {
         assertEquals("a cat", notes.note(noteId)!!.fields["Back"]) // not stored until I save
     }
 
+    @Test
+    fun `back from Ask AI, the editor shows what "Save to card" added, but never over my unsaved changes`() = runTest {
+        val noteId = notes.addNote(typeId("french-word"), french, mapOf("Word" to "bref", "Meaning" to "short"))
+        val model = editor(noteId = noteId)
+        val loaded = model.loaded()
+        val stored = notes.note(noteId)!!
+
+        // "Save to card" in Ask AI while the editor waits behind it.
+        notes.updateNote(noteId, stored.fields + ("Notes" to "<b>en bref</b>: in short"), emptyList(), ChangedBy.Ai, aiModel = "gemini-3.8-flash")
+        model.refresh()
+        val refreshed = model.state.first { it.fields["Notes"] == "<b>en bref</b>: in short" }
+        assertFalse(refreshed.changed)
+        assertEquals(loaded.fieldsVersion + 1, refreshed.fieldsVersion)
+        assertEquals("gemini-3.8-flash", notes.history(noteId).first().aiModel)
+
+        // With a change of mine waiting, the stored note doesn't replace it.
+        model.setField("Meaning", "short, brief")
+        notes.updateNote(noteId, notes.note(noteId)!!.fields + ("Notes" to "other"), emptyList(), ChangedBy.Ai)
+        model.refresh()
+        assertEquals("short, brief", model.state.value.fields["Meaning"])
+        assertEquals("<b>en bref</b>: in short", model.state.value.fields["Notes"])
+    }
+
     private fun pngFile(name: String, color: Int): File {
         val bitmap = Bitmap.createBitmap(40, 30, Bitmap.Config.ARGB_8888)
         Canvas(bitmap).drawColor(color)

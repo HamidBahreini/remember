@@ -112,6 +112,7 @@ class NoteRepository @Inject constructor(
         tags: Collection<String>,
         changedBy: ChangedBy = ChangedBy.User,
         replaceMyMedia: Boolean = false,
+        aiModel: String? = null,
     ) {
         val now = now()
         database.withTransaction {
@@ -121,7 +122,7 @@ class NoteRepository @Inject constructor(
             if (changedBy == ChangedBy.Ai && !replaceMyMedia) content = keepMyMedia(noteType, note.fields, content)
 
             notes.update(note.copy(fields = content, tags = Tags.encode(tags), updatedAt = now))
-            if (content != note.fields) notes.insertVersion(NoteVersionEntity(noteId = noteId, fields = content, changedBy = changedBy, at = now))
+            if (content != note.fields) notes.insertVersion(NoteVersionEntity(noteId = noteId, fields = content, changedBy = changedBy, at = now, aiModel = aiModel))
 
             val existing = cards.ofNote(noteId)
             val missing = CardGenerator.cardOrds(noteType, content) - existing.map { it.ord }.toSet()
