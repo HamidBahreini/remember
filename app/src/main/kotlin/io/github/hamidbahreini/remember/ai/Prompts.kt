@@ -114,11 +114,17 @@ class Prompts @Inject constructor(private val templates: PromptTemplates) {
             else -> "French or English (find out which)"
         }
 
+        /**
+         * The marker as the prompt asks for it, and as a model sometimes writes it: gemini-3.5-flash-lite once wrote
+         * "===ANSWERS===" (the model comparison, 2026-12-08), and the whole answer then showed as the hint.
+         */
+        private val MarkerPattern = Regex("""===\s*ANSWERS?\s*===""")
+        private val MarkerSpellings = listOf(AnswerMarker, "===ANSWERS===")
+
         /** Splits a finished "Is my sentence correct?" answer; without the marker, all of it is the hint. */
         fun splitCheck(text: String): SentenceCheck {
-            val at = text.indexOf(AnswerMarker)
-            if (at < 0) return SentenceCheck(text.trim(), null)
-            return SentenceCheck(text.substring(0, at).trim(), text.substring(at + AnswerMarker.length).trim().ifEmpty { null })
+            val marker = MarkerPattern.find(text) ?: return SentenceCheck(text.trim(), null)
+            return SentenceCheck(text.substring(0, marker.range.first).trim(), text.substring(marker.range.last + 1).trim().ifEmpty { null })
         }
 
         /**
@@ -126,10 +132,11 @@ class Prompts @Inject constructor(private val templates: PromptTemplates) {
          * marker, and never the start of a marker that is still arriving.
          */
         fun hintSoFar(text: String): String {
-            val at = text.indexOf(AnswerMarker)
-            if (at >= 0) return text.substring(0, at).trimEnd()
-            for (length in AnswerMarker.length - 1 downTo 1) {
-                if (text.endsWith(AnswerMarker.substring(0, length))) return text.dropLast(length).trimEnd()
+            MarkerPattern.find(text)?.let { return text.substring(0, it.range.first).trimEnd() }
+            for (spelling in MarkerSpellings) {
+                for (length in spelling.length - 1 downTo 1) {
+                    if (text.endsWith(spelling.substring(0, length))) return text.dropLast(length).trimEnd()
+                }
             }
             return text
         }

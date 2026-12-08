@@ -129,6 +129,15 @@ class PromptsTest {
     }
 
     @Test
+    fun `a marker written as ANSWERS splits the answer too`() {
+        // gemini-3.5-flash-lite wrote it so once (the model comparison, 2026-12-08).
+        assertEquals(SentenceCheck("Your sentence is correct!", "**Nous sommes allés à la plage.**"), Prompts.splitCheck("Your sentence is correct!\n===ANSWERS===\n**Nous sommes allés à la plage.**"))
+        assertEquals("Your sentence is correct!", Prompts.hintSoFar("Your sentence is correct!\n===ANSWERS"))
+        assertEquals("Your sentence is correct!", Prompts.hintSoFar("Your sentence is correct!\n===ANSWERS===\n**Nous"))
+        assertEquals("Use === for a heading", Prompts.hintSoFar("Use === for a heading"))
+    }
+
+    @Test
     fun `my edited template is used instead of the app's own`() = runBlocking {
         database.promptOverrideDao().upsert(PromptOverrideEntity(name = Prompts.AskAi, baseVersion = 1, content = "Mine, in {{support_language}}.", updatedAt = TestNow))
         assertEquals("Mine, in English.", prompts.askAi(profile, card))
