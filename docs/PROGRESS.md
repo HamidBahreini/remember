@@ -253,6 +253,13 @@ Planned for the owner as the only user: no setup screens or texts for other peop
   - Tests: `FourVerbsLessonTest` (the content, liaison marks, the gaps and the near-future sentences, no-break spaces, the introduction's four tables and examples, endings that never break, installing, every card rendering, the order, the first study day).
   - Checked on the emulator: the deck on Home, the introduction, the first cards and the *vont/font* pair. The emulator's speech engine reads *ils viennent* exactly like "ils vienne" and *ils prennent* like "ils prenne", so the /n/ the pairs rely on is there.
 - [ ] 3.23 Sunday 12-13: the reviewer's fixes, the full check, then the real app (a backup first) with the import and the new lessons; the owner's checklist.
+  - The reviewer's fixes, done (2026-12-08):
+    - Lesson 02: the times in the French sentences are words (*de neuf heures à dix-sept heures*, *à vingt heures*, *à vingt et une heures*, *à huit heures quinze*); the digits stay in the English and the notes. The /z/ after *nous*, *vous*, *ils* and *elles* comes "before a vowel or a silent h".
+    - Lesson 03: the back of each "What do you say?" card shows the other correct answers (for example *Vous parlez anglais ?*, *La pharmacie ferme à quelle heure ?*, *Où est-ce que tu habites ?*), marked "formal" or "everyday" where that matters. "Being polite" says that in Quebec people switch to *tu* quickly, even at work: start with *vous* and follow the other person.
+    - Lesson 04: the *venir de* card adds *d'* before a vowel (*Je viens d'Italie.*).
+    - Vocabulaire 01 and 02: /ɛ̃/ for *un* and *lundi* is mostly in France; Quebec French usually keeps /œ̃/. Vocabulaire 02: "at the till" became "at the checkout (*à la caisse*)", and *moins quart* is added as the Quebec form.
+  - Lessons 02, 03, 04 and Vocabulaire 02 are now version 2. Vocabulaire 01 is version 4; only its introduction changed, and a phone gets the new one only if its introduction is still the app's own.
+  - A new test checks that no lesson reads digits aloud, on every card and in every introduction. Checked on the emulator: the back of two "What do you say?" cards (light and dark). The documents in `docs/lessons/` are updated for the reviewer.
 - [x] 3.24 The owner's private guide gets "Adding cards with Gemini".
   - Done (2026-12-08): the steps from the deck menu to removing a batch by its tag, and what each message on the screen means.
 - Left out before 12-16: AI card generation in the app and the AI Inbox (Phase 4: a database change, too risky without anyone to fix it; the Gemini app does the generating), 3.11, 3.12, pictures for imported cards, export and Anki import, the Claude client, any database change.

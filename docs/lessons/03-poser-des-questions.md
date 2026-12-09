@@ -1,6 +1,6 @@
 # Lesson: 03 Poser des questions
 
-Built-in lesson `fr-g03`, version 1, deck “Français › Grammaire › 03 Poser des questions”.
+Built-in lesson `fr-g03`, version 2, deck “Français › Grammaire › 03 Poser des questions”.
 Generated from `BuiltInLessons.kt` by `LessonDocTest`. Don’t edit this file by hand.
 
 **For the reviewer.** Please check the spelling, accents, IPA and liaisons, and whether the English
@@ -46,14 +46,16 @@ Answer with **oui** ▶ (yes) or **non** ▶ (no). After a negative question, �
 
 #### Being polite
 
-Use *vous* with a stranger, in a store or at work, and in a speaking test. Start with **Excusez-moi** ▶ (excuse me) and end with **s'il vous plaît** ▶ (please). If you didn't understand: **Pouvez-vous répéter, s'il vous plaît ?** ▶
+Use *vous* with a stranger, in a store or at work, and in a speaking test. In Quebec people switch to *tu* quickly, even at work: start with *vous* and follow the other person.
+
+To get a stranger's attention, say **Excusez-moi** ▶ (excuse me), and end a request with **s'il vous plaît** ▶ (please). If you didn't understand: **Pouvez-vous répéter, s'il vous plaît ?** ▶
 
 #### The cards
 
 - **Listen** and **Say it** for each question word, as in the earlier lessons.
 - **Which one did you hear?** *est-ce que* or *qu'est-ce que*.
 - **Fill the gap:** the question word, or what makes the question, in a short question.
-- **What do you say?** At the end, a situation in English: you ask the question in French, aloud.
+- **What do you say?** At the end, a situation in English: you ask the question in French, aloud. The back shows the other correct ways to ask it too.
 
 
 ## 2. The 10 question words
@@ -116,13 +118,13 @@ The card shows a situation in English; I say the French aloud, then the back sho
 
 | # | Situation | French | Note |
 |---|---|---|---|
-| 1 | You didn't understand. Ask the person (*vous*) to repeat. | Pouvez-vous répéter, s'il vous plaît ? | *Pouvez-vous* = can you (polite). Shorter: *Pardon ?* |
-| 2 | Ask the person (*vous*) to speak more slowly. | Pouvez-vous parler plus lentement, s'il vous plaît ? |  |
-| 3 | Say that you don't understand. | Je ne comprends pas. | *comprendre* = to understand. |
-| 4 | Ask a stranger whether they speak English. | Est-ce que vous parlez anglais ? |  |
-| 5 | Stop a stranger and ask where the metro station is. | Excusez-moi, où est la station de métro ? |  |
-| 6 | Ask whether there is a bank near here. | Est-ce qu'il y a une banque près d'ici ? | *il y a* = there is, there are. |
-| 7 | Ask what time the pharmacy closes. | À quelle heure est-ce que la pharmacie ferme ? |  |
-| 8 | In a store, ask how much it is. | C'est combien ? |  |
-| 9 | Point at something and ask what it is. | Qu'est-ce que c'est ? |  |
-| 10 | Ask a new classmate (*tu*) where they live. | Tu habites où ? |  |
+| 1 | You didn't understand. Ask the person (*vous*) to repeat. | Pouvez-vous répéter, s'il vous plaît ? | *Pouvez-vous* = can you (polite). Shorter: *Pardon ?* Also correct: *Vous pouvez répéter, s'il vous plaît ?* or *Est-ce que vous pouvez répéter, s'il vous plaît ?* |
+| 2 | Ask the person (*vous*) to speak more slowly. | Pouvez-vous parler plus lentement, s'il vous plaît ? | Also correct: *Vous pouvez parler plus lentement, s'il vous plaît ?* or *Est-ce que vous pouvez parler plus lentement, s'il vous plaît ?* |
+| 3 | Say that you don't understand. | Je ne comprends pas. | *comprendre* = to understand. Also correct: *Je comprends pas.* (everyday) |
+| 4 | Ask a stranger whether they speak English. | Est-ce que vous parlez anglais ? | Also correct: *Vous parlez anglais ?* or *Parlez-vous anglais ?* (formal) |
+| 5 | Stop a stranger and ask where the metro station is. | Excusez-moi, où est la station de métro ? | Also correct: *Pardon, où est la station de métro ?* or *Excusez-moi, où est le métro ?* |
+| 6 | Ask whether there is a bank near here. | Est-ce qu'il y a une banque près d'ici ? | *il y a* = there is, there are. Also correct: *Il y a une banque près d'ici ?* |
+| 7 | Ask what time the pharmacy closes. | À quelle heure est-ce que la pharmacie ferme ? | Also correct: *La pharmacie ferme à quelle heure ?* or *À quelle heure ferme la pharmacie ?* |
+| 8 | In a store, ask how much it is. | C'est combien ? | Also correct: *Ça coûte combien ?* or *Combien ça coûte ?* |
+| 9 | Point at something and ask what it is. | Qu'est-ce que c'est ? | Also correct: *C'est quoi ?* (everyday) |
+| 10 | Ask a new classmate (*tu*) where they live. | Tu habites où ? | Also correct: *Où est-ce que tu habites ?* or *Où habites-tu ?* (formal) |

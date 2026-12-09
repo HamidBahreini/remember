@@ -1,6 +1,6 @@
 # Lesson: 04 aller, faire, venir, prendre
 
-Built-in lesson `fr-g04`, version 1, deck “Français › Grammaire › 04 aller, faire, venir, prendre”.
+Built-in lesson `fr-g04`, version 2, deck “Français › Grammaire › 04 aller, faire, venir, prendre”.
 Generated from `BuiltInLessons.kt` by `LessonDocTest`. Don’t edit this file by hand.
 
 **For the reviewer.** Please check the spelling, accents, IPA and liaisons, and whether the English
@@ -130,7 +130,7 @@ whole sentence aloud. The answer is in [brackets] here.
 | 5 | Qu'est-ce que vous [faites] dans la vie ? | What do you do for a living? | A common question when you meet someone. |
 | 6 | Le samedi, on [fait] l'épicerie. | On Saturdays, we do the grocery shopping. | *faire l'épicerie* is said in Quebec; in France, *faire les courses*. |
 | 7 | Ils [font] du ski à Mont-Tremblant. | They go skiing at Mont-Tremblant. | *faire du* + a sport: *faire du ski*, *faire du vélo*. |
-| 8 | Je [viens] du Mexique. | I'm from Mexico. | *venir de* = to come from. *de* + *le* = **du** (le Mexique); before most feminine countries just *de*: *Je viens de France.* |
+| 8 | Je [viens] du Mexique. | I'm from Mexico. | *venir de* = to come from. *de* + *le* = **du** (le Mexique); before most feminine countries just *de*: *Je viens de France.* Before a vowel, **d'**: *Je viens d'Italie.* *Je viens d'Iran.* |
 | 9 | Vous [venez] avec nous ? | Are you coming with us? |  |
 | 10 | Ils [viennent] chez nous ce soir. | They're coming to our place tonight. | *chez nous* = at or to our place. |
 | 11 | Je [prends] le métro tous les jours. | I take the metro every day. |  |

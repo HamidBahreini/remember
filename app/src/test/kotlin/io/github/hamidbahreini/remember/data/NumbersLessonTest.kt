@@ -177,7 +177,7 @@ class NumbersLessonTest {
         // 26 numbers and 7 days with a "listen" and a "say it" card, 15 sentences, 2 pairs with two cards each.
         assertEquals(26 * 2 + 7 * 2 + 15 + 2 * 2, db.cardDao().countInDeck(deck.id))
         assertEquals(lesson.notes.size, db.noteDao().count())
-        assertEquals(setOf("fr-v02:1"), settings.installedLessons.first())
+        assertEquals(setOf("fr-v02:${lesson.version}"), settings.installedLessons.first())
 
         installer.installMissing(listOf(lesson)) // the next app start
         assertEquals(lesson.notes.size, db.noteDao().count())

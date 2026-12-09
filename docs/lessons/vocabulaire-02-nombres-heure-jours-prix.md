@@ -1,6 +1,6 @@
 # Lesson: 02 Nombres, heure, jours et prix
 
-Built-in lesson `fr-v02`, version 1, deck “Français › Vocabulaire › 02 Nombres, heure, jours et prix”.
+Built-in lesson `fr-v02`, version 2, deck “Français › Vocabulaire › 02 Nombres, heure, jours et prix”.
 Generated from `BuiltInLessons.kt` by `LessonDocTest`. Don’t edit this file by hand.
 
 **For the reviewer.** Please check the spelling, accents, IPA and liaisons, and whether the English
@@ -70,7 +70,7 @@ Tap ▶ to hear a number (🐢 plays it slowly), then say it aloud yourself.
 **Quelle heure est-il ?** ▶ (What time is it?) **Il est quatorze heures trente.** ▶ (It's 2:30 p.m.)
 
 - Timetables, stores and the TEF use the 24-hour clock, written with **h**: 9 h, 14 h 30, 21 h.
-- In conversation people also use the 12-hour clock: **deux heures et demie** ▶ (half past two), **onze heures et quart** ▶ (a quarter past eleven), **cinq heures moins le quart** ▶ (a quarter to five), with *du matin*, *de l'après-midi* or *du soir* when it isn't clear.
+- In conversation people also use the 12-hour clock: **deux heures et demie** ▶ (half past two), **onze heures et quart** ▶ (a quarter past eleven), **cinq heures moins le quart** ▶ (a quarter to five; in Quebec you often hear *moins quart*, without *le*), with *du matin*, *de l'après-midi* or *du soir* when it isn't clear.
 - *heure* is feminine: **une heure** ▶ **vingt et une heures** ▶ And **midi** ▶ is noon, **minuit** ▶ midnight.
 
 #### The days
@@ -84,8 +84,8 @@ The days are masculine and have no capital letter. *lundi* is “on Monday” (t
 In French Canada a price is written with a comma and the $ after it: 4,99 $. You say the dollars, then the cents: **quatre dollars quatre-vingt-dix-neuf** ▶ or just **quatre quatre-vingt-dix-neuf** ▶
 
 - To ask the price: **C'est combien ?** ▶ or **Ça coûte combien ?** ▶
-- At the till: **Ça fait douze dollars.** ▶ (That comes to twelve dollars.)
-- The price on the shelf usually doesn't include the sales taxes (in Quebec, the TPS and the TVQ); they are added at the till.
+- At the checkout (*à la caisse*): **Ça fait douze dollars.** ▶ (That comes to twelve dollars.)
+- The price on the shelf usually doesn't include the sales taxes (in Quebec, the TPS and the TVQ); they are added at the checkout.
 
 #### The cards
 
@@ -101,7 +101,7 @@ Every number has two cards: **Listen** (I hear the French and say what it means)
 
 | # | French | IPA | English cue | Note |
 |---|---|---|---|---|
-| 1 | un | /œ̃/ | 1 | Before a feminine noun: *une* /yn/, *une pomme*. Many speakers say /ɛ̃/, the vowel of *pain*. |
+| 1 | un | /œ̃/ | 1 | Before a feminine noun: *une* /yn/, *une pomme*. In France many speakers say /ɛ̃/, the vowel of *pain*; Quebec French usually keeps /œ̃/. |
 | 2 | deux | /dø/ | 2 | Before a vowel, a liaison with /z/: *deux‿ans* /dø.z‿ɑ̃/. Don't confuse it with *douze* /duz/, 12. |
 | 3 | trois | /tʁwa/ | 3 | Before a vowel, a liaison with /z/: *trois‿enfants* /tʁwa.z‿ɑ̃.fɑ̃/. |
 | 4 | quatre | /katʁ/ | 4 |  |
@@ -135,7 +135,7 @@ the example sentence and reads it aloud.
 
 | # | French | IPA | English | Example | Note |
 |---|---|---|---|---|---|
-| 1 | lundi | /lœ̃.di/ | Monday | Le magasin est fermé le **lundi**. (The store is closed on Mondays.) | Days are masculine and have no capital letter. *le lundi* = on Mondays, every Monday. Many speakers say /lɛ̃.di/. |
+| 1 | lundi | /lœ̃.di/ | Monday | Le magasin est fermé le **lundi**. (The store is closed on Mondays.) | Days are masculine and have no capital letter. *le lundi* = on Mondays, every Monday. In France many speakers say /lɛ̃.di/; Quebec French usually keeps /lœ̃.di/. |
 | 2 | mardi | /maʁ.di/ | Tuesday | J'ai un cours de français **mardi**. (I have a French class on Tuesday.) | Without *le*: this Tuesday, the next one. |
 | 3 | mercredi | /mɛʁ.kʁə.di/ | Wednesday | On mange au restaurant **mercredi** soir. (We're eating at a restaurant on Wednesday evening.) |  |
 | 4 | jeudi | /ʒø.di/ | Thursday | Le **jeudi**, je travaille à la maison. (On Thursdays, I work from home.) | **eu** is /ø/, as in *deux*. |
@@ -153,12 +153,12 @@ whole sentence aloud. The answer is in [brackets] here.
 | 1 | Il est [quatorze] heures trente. | It's 2:30 p.m. (14 h 30) | Written 14 h 30. In conversation people also say *deux heures et demie* (de l'après-midi). |
 | 2 | Le magasin ouvre à [neuf] heures. | The store opens at 9 a.m. | *neuf‿heures*: the f sounds /v/, /nœ.v‿œʁ/. |
 | 3 | La pharmacie ferme à [vingt et une] heures. | The pharmacy closes at 9 p.m. (21 h) | *heure* is feminine, so 21 h is *vingt et une heures*. |
-| 4 | Mon rendez-vous est à [onze] heures et quart. | My appointment is at a quarter past eleven (11 h 15). | *et quart* = a quarter past; *et demie* = half past; *moins le quart* = a quarter to. |
+| 4 | Mon rendez-vous est à [onze] heures et quart. | My appointment is at a quarter past eleven (11 h 15). | *et quart* = a quarter past; *et demie* = half past; *moins le quart* = a quarter to (in Quebec often *moins quart*). |
 | 5 | Il est [midi]. | It's noon. | *midi* = noon, 12 h; *minuit* = midnight. |
 | 6 | L'autobus arrive dans [dix] minutes. | The bus comes in ten minutes. | /di mi.nyt/: before a consonant the x of *dix* is silent. |
 | 7 | Le café coûte [deux] dollars cinquante. | The coffee costs $2.50 (2,50 $). | Say the dollars, then the cents. Written 2,50 $: a comma, then the $ after the amount. |
 | 8 | Le livre coûte [dix-neuf] dollars quatre-vingt-dix-neuf. | The book costs $19.99 (19,99 $). | *dix-neuf* /diz.nœf/: the x sounds /z/. |
-| 9 | Ça fait [soixante-quinze] dollars. | That comes to $75 (75 $). | *soixante-quinze* = 60 + 15. *Ça fait …* = That comes to … (at the till). |
+| 9 | Ça fait [soixante-quinze] dollars. | That comes to $75 (75 $). | *soixante-quinze* = 60 + 15. *Ça fait …* = That comes to … (at the checkout). |
 | 10 | L'appartement coûte [mille] dollars par mois. | The apartment costs $1,000 a month (1 000 $). | Written with a space between the thousands: 1 000 $. |
 | 11 | J'ai [vingt et un] ans. | I'm 21. | 21, 31, 41, 51 and 61 take *et*: *vingt et un*, *trente et un*. For your age, French uses *avoir* (lesson 01). Liaison: un‿ans /œ̃.n‿ɑ̃/. |
 | 12 | Ma grand-mère a [soixante et onze] ans. | My grandmother is 71. | 71 = 60 + 11, with *et*. 72 = *soixante-douze*. |

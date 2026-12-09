@@ -96,19 +96,35 @@ class QuestionsLessonTest {
         }
     }
 
+    /** The other correct answers on the back of a "What do you say?" card, each a whole question or sentence. */
+    private fun alsoCorrect(fields: Map<String, String>) =
+        Regex("<i>([^<]+[.?!])</i>").findAll(fields.getValue("Notes").substringAfter("Also correct: ", "")).map { it.groupValues[1] }.toList()
+
     @Test
-    fun `the questions to say use vous, except the one to a classmate`() {
+    fun `the questions to say and their other correct answers use vous, except the one to a classmate`() {
+        // \b would treat the û of "coûte" as a word boundary.
+        val tu = Regex("""(?<!\p{L})(tu|te|ton|ta|tes)(?!\p{L})""", RegexOption.IGNORE_CASE)
         for (note in ofType("phrase")) {
             val situation = note.fields.getValue("Situation")
             val phrase = note.fields.getValue("Phrase")
-            assertTrue(phrase, phrase.first().isUpperCase() && phrase.last() in ".?!")
-            if ("<i>tu</i>" in situation) {
-                assertTrue(phrase, phrase.startsWith("Tu "))
-            } else {
-                assertFalse(phrase, Regex("""\b(tu|te|ton|ta|tes)\b""", RegexOption.IGNORE_CASE).containsMatchIn(phrase))
+            assertEquals(phrase, "<i>tu</i>" in situation, phrase.startsWith("Tu "))
+            for (answer in listOf(phrase) + alsoCorrect(note.fields)) {
+                assertTrue(answer, answer.first().isUpperCase() && answer.last() in ".?!")
+                assertEquals(answer, "<i>tu</i>" in situation, tu.containsMatchIn(answer))
             }
         }
         assertEquals(1, ofType("phrase").count { "<i>tu</i>" in it.fields.getValue("Situation") })
+    }
+
+    @Test
+    fun `the back of each question to say also shows its other correct answers`() {
+        val also = ofType("phrase").associate { id(it.guid) to alsoCorrect(it.fields) }
+        for ((id, answers) in also) assertTrue(id, answers.isNotEmpty())
+        for (note in ofType("phrase")) assertFalse(id(note.guid), note.fields.getValue("Phrase") in alsoCorrect(note.fields))
+        // The reviewer's examples: answers that are correct and must not feel wrong.
+        assertTrue("Vous parlez anglais\u00A0?" in also.getValue("ask-anglais"))
+        assertTrue("La pharmacie ferme à quelle heure\u00A0?" in also.getValue("ask-heure"))
+        assertTrue("Où est-ce que tu habites\u00A0?" in also.getValue("ask-habites"))
     }
 
     @Test
@@ -154,7 +170,7 @@ class QuestionsLessonTest {
         // 10 words with a "listen" and a "say it" card, 18 sentences, a pair with two cards, 10 questions to say.
         assertEquals(10 * 2 + 18 + 2 + 10, db.cardDao().countInDeck(deck.id))
         assertEquals(lesson.notes.size, db.noteDao().count())
-        assertEquals(setOf("fr-g03:1"), settings.installedLessons.first())
+        assertEquals(setOf("fr-g03:${lesson.version}"), settings.installedLessons.first())
 
         installer.installMissing(listOf(lesson)) // the next app start
         assertEquals(lesson.notes.size, db.noteDao().count())

@@ -112,7 +112,7 @@ class VerbsLessonTest {
             assertFalse(text, Regex("""\d( |\u00A0)?(h|\$)(?![a-z])""").findAll(text).any { it.groupValues[1] != "\u00A0" })
         }
         assertTrue(french.any { it.endsWith("\u00A0?") })
-        assertTrue(french.any { "8\u00A0h\u00A015" in it })
+        assertTrue(all.any { "8\u00A0h\u00A015" in it })
     }
 
     @Test
@@ -177,7 +177,7 @@ class VerbsLessonTest {
         // 9 forms and 10 verbs with a "listen" and a "say it" card, 17 sentences, 2 pairs with two cards each.
         assertEquals(9 * 2 + 10 * 2 + 17 + 2 * 2, db.cardDao().countInDeck(deck.id))
         assertEquals(lesson.notes.size, db.noteDao().count())
-        assertEquals(setOf("fr-g02:1"), settings.installedLessons.first())
+        assertEquals(setOf("fr-g02:${lesson.version}"), settings.installedLessons.first())
 
         installer.installMissing(listOf(lesson)) // the next app start
         assertEquals(lesson.notes.size, db.noteDao().count())

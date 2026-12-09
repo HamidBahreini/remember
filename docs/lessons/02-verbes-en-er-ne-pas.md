@@ -1,6 +1,6 @@
 # Lesson: 02 Les verbes en -er + ne … pas
 
-Built-in lesson `fr-g02`, version 1, deck “Français › Grammaire › 02 Les verbes en -er + ne … pas”.
+Built-in lesson `fr-g02`, version 2, deck “Français › Grammaire › 02 Les verbes en -er + ne … pas”.
 Generated from `BuiltInLessons.kt` by `LessonDocTest`. Don’t edit this file by hand.
 
 **For the reviewer.** Please check the spelling, accents, IPA and liaisons, and whether the English
@@ -52,7 +52,7 @@ The same endings. *aimer* starts with a vowel, so *je* becomes *j'* and the pron
 
 1. **Three endings are silent.** **-e**, **-es** and **-ent** are not pronounced, so the verb sounds the same in seven of the nine forms: **je parle** ▶ **tu parles** ▶ **ils parlent** ▶ all end in /paʁl/. Only **nous parlons** ▶ and **vous parlez** ▶ have an ending you can hear; **-ez** sounds like the **-er** of *parler*. Never pronounce the **-ent** of a verb. In nouns and adverbs it is heard, as /ɑ̃/: *l'argent* (money), *souvent* (often).
 2. **il parle or ils parlent?** They sound exactly the same, /il paʁl/; only the context tells. With a verb that starts with a vowel the liaison tells you: **il aime** ▶ [i.lɛm], **ils‿aiment** ▶ /il.z‿ɛm/.
-3. **Elision and liaison** work as with *avoir* in lesson 01. Before a vowel or a silent h, *je* becomes *j'*: **j'aime** ▶ **j'habite** ▶ **j'écoute** ▶ After *nous*, *vous*, *ils* and *elles* the **s** sounds /z/: **nous‿aimons** ▶ **vous‿habitez** ▶ **elles‿écoutent** ▶ And the **n** of *on* is heard: **on‿aime** ▶
+3. **Elision and liaison** work as with *avoir* in lesson 01. Before a vowel or a silent h, *je* becomes *j'*: **j'aime** ▶ **j'habite** ▶ **j'écoute** ▶ After *nous*, *vous*, *ils* and *elles*, before a vowel or a silent h, the **s** sounds /z/: **nous‿aimons** ▶ **vous‿habitez** ▶ **elles‿écoutent** ▶ And the **n** of *on* is heard: **on‿aime** ▶
 4. **A spelling change in the nous form.** **nous mangeons** ▶ keeps an **e** so that the g stays soft, /ʒ/. **nous commençons** ▶ has a **ç** so that the c stays /s/. The sound doesn't change, and the other forms are regular: *je mange*, *je commence*. A few verbs change an accent or a letter in more forms, like **j'achète** ▶ (from *acheter*, to buy); a later lesson covers them.
 5. **One present for several English tenses.** **Je travaille.** ▶ means “I work” and “I'm working”. With *depuis* it means “I have been …ing”: **J'habite à Toronto depuis deux ans.** ▶ (I've been living in Toronto for two years.)
 6. **aimer: like or love.** With things and activities it means “like”: **J'aime le café.** ▶ With a person it means “love”: **Je t'aime.** ▶ To say that you like a person, add *bien*: **J'aime bien mes collègues.** ▶ (I like my colleagues.)
@@ -99,13 +99,13 @@ the example sentence and reads it aloud.
 |---|---|---|---|---|---|
 | 1 | parler | /paʁ.le/ | to speak, to talk | On **parle** français au Québec. (People speak French in Quebec.) | Here *on* means “people” in general. Usually no article between *parler* and a language: *je parle français*. |
 | 2 | habiter | /a.bi.te/ | to live (in a place) | J'**habite** dans un appartement. (I live in an apartment.) | The **h** is silent: *j'habite*, and with a liaison *nous‿habitons* /nu.z‿a.bi.tɔ̃/. |
-| 3 | travailler | /tʁa.va.je/ | to work | Je **travaille** de 9 h à 17 h. (I work from 9 to 5.) | **-ill-** sounds /j/: *je travaille* /ʒə tʁa.vaj/. Times use the 24-hour clock: 17 h = 5 p.m. |
+| 3 | travailler | /tʁa.va.je/ | to work | Je **travaille** de neuf heures à dix-sept heures. (I work from 9 to 5.) | **-ill-** sounds /j/: *je travaille* /ʒə tʁa.vaj/. Times use the 24-hour clock: *dix-sept heures* (17 h) is 5 p.m. In *neuf heures* the f sounds /v/. |
 | 4 | étudier | /e.ty.dje/ | to study | Il **étudie** le français le soir. (He studies French in the evening.) | The **i** stays in every form: *nous‿étudions*, *vous‿étudiez*. After *étudier* a language takes *le*; after *parler* it usually doesn't. |
 | 5 | manger | /mɑ̃.ʒe/ | to eat | Tu **manges** avec nous ? (Are you eating with us?) | In the *nous* form an **e** keeps the g soft, /ʒ/: *nous mangeons*. |
 | 6 | écouter | /e.ku.te/ | to listen (to) | J'**écoute** la radio dans la voiture. (I listen to the radio in the car.) | No word for “to”: *écouter la radio*, *écouter le professeur*. |
 | 7 | regarder | /ʁə.ɡaʁ.de/ | to watch, to look at | Ils **regardent** le hockey à la télé. (They're watching hockey on TV.) | The **-ent** is silent: /il ʁə.ɡaʁd/. No word for “at”: *regarder la carte*, to look at the map. |
 | 8 | chercher | /ʃɛʁ.ʃe/ | to look for | Nous **cherchons** un appartement. (We're looking for an apartment.) | No word for “for”: *chercher un appartement*. |
-| 9 | commencer | /kɔ.mɑ̃.se/ | to start, to begin | Le film **commence** à 20 h. (The movie starts at 8 p.m.) | In the *nous* form **ç** keeps the /s/ sound: *nous commençons*. |
+| 9 | commencer | /kɔ.mɑ̃.se/ | to start, to begin | Le film **commence** à vingt heures. (The movie starts at 8 p.m.) | In the *nous* form **ç** keeps the /s/ sound: *nous commençons*. |
 | 10 | coûter | /ku.te/ | to cost | Le billet **coûte** trois dollars. (The ticket costs three dollars.) | Prices in French Canada are written 3 $ or 3,75 $: the $ after the amount, a comma before the cents. |
 
 ## 4. Gap sentences (17)
@@ -122,8 +122,8 @@ whole sentence aloud. The answer is in [brackets] here.
 | 5 | Nous [mangeons] à midi. | We eat at noon. | *nous mangeons*: the **e** keeps the g soft, /ʒ/. |
 | 6 | Vous [parlez] anglais ? | Do you speak English? | **-ez** sounds /e/: /vu paʁ.le/. |
 | 7 | Ils [parlent] trop vite. | They speak too fast. | The **-ent** is silent: *ils parlent* sounds exactly like *il parle*. |
-| 8 | Les magasins [ferment] à 21 h. | The stores close at 9 p.m. | 21 h = 9 p.m. (the 24-hour clock). |
-| 9 | L'autobus [arrive] à 8 h 15. | The bus arrives at 8:15. | In Quebec people often say *l'autobus*; in France, *le bus*. |
+| 8 | Les magasins [ferment] à vingt et une heures. | The stores close at 9 p.m. | *vingt et une heures* (21 h) is 9 p.m., on the 24-hour clock. *une*, because *heure* is feminine. |
+| 9 | L'autobus [arrive] à huit heures quinze. | The bus arrives at 8:15. | Written 8 h 15. In Quebec people often say *l'autobus*; in France, *le bus*. |
 | 10 | Les enfants [jouent] au hockey. | The children play hockey. | *jouer au* + a sport: *jouer au hockey*, *jouer au soccer*. Liaison: les‿enfants /le.z‿ɑ̃.fɑ̃/. |
 | 11 | J'[habite] à Toronto depuis deux ans. | I've been living in Toronto for two years. | With *depuis*, French uses the present for something that started in the past and still goes on. Liaison: deux‿ans /dø.z‿ɑ̃/. |
 | 12 | Je [ne] parle [pas] espagnol. | I don't speak Spanish. | *ne* before the verb, *pas* after it. |

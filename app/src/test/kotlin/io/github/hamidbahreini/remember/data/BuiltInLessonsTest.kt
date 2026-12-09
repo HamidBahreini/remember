@@ -200,6 +200,27 @@ class BuiltInLessonsTest {
         }
     }
 
+    @Test
+    fun `no lesson reads digits aloud - its French says times, prices and numbers in words`() = runTest {
+        // A voice reads "21 h" or "4,99 $" its own way. The English and the notes show the digits.
+        installer.installMissing(BuiltInLessons.All)
+        val types = notes.noteTypes().associateBy { it.id }
+        for (lesson in BuiltInLessons.All) {
+            for (item in DeckIntro.render(lesson.intro).playItems.filterIsInstance<PlayItem.Tts>()) {
+                assertFalse("${lesson.key} introduction: ${item.text}", item.text.any { it.isDigit() })
+            }
+            for (lessonNote in lesson.notes) {
+                val note = db.noteDao().byGuid(lessonNote.guid)!!
+                for (card in db.cardDao().ofNote(note.id)) {
+                    val faces = CardFaces.render(types.getValue(note.noteTypeId), note.fields, card.ord, "fr_FR")!!
+                    for (item in (faces.front.playItems + faces.back.playItems).filterIsInstance<PlayItem.Tts>()) {
+                        assertFalse("${lessonNote.guid} card ${card.ord}: ${item.text}", item.text.any { it.isDigit() })
+                    }
+                }
+            }
+        }
+    }
+
     /** The lesson's new cards in the order they are introduced, as "guid-end:ord". */
     private suspend fun newCardOrder(): List<String> =
         db.cardDao().inDecks(listOf(lessonDeck()!!.id))

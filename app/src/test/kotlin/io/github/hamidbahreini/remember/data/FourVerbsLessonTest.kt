@@ -158,7 +158,7 @@ class FourVerbsLessonTest {
         // 24 forms with a "listen" and a "say it" card, 18 sentences, 3 pairs with two cards each.
         assertEquals(24 * 2 + 18 + 3 * 2, db.cardDao().countInDeck(deck.id))
         assertEquals(lesson.notes.size, db.noteDao().count())
-        assertEquals(setOf("fr-g04:1"), settings.installedLessons.first())
+        assertEquals(setOf("fr-g04:${lesson.version}"), settings.installedLessons.first())
 
         installer.installMissing(listOf(lesson)) // the next app start
         assertEquals(lesson.notes.size, db.noteDao().count())

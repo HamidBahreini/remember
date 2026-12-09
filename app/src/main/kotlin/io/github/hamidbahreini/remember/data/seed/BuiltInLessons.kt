@@ -372,7 +372,7 @@ object BuiltInLessons {
             So listen to the article: <i>le</i> /lə/, <i>les</i> /le/.</li>
         <li><b>Liaison.</b> Before a vowel sound the <b>s</b> of <i>les</i> and <i>des</i> is pronounced /z/, and the
             <b>n</b> of <i>un</i> is heard: ${say("les‿hommes")} /le.z‿ɔm/, ${say("des‿œufs")} /de.z‿ø/, ${say("un‿homme")} /œ̃.n‿ɔm/.
-            Today many speakers say <i>un</i> with /ɛ̃/, the vowel of <i>pain</i>, instead of /œ̃/.
+            In France many speakers today say <i>un</i> with /ɛ̃/, the vowel of <i>pain</i>, instead of /œ̃/; Quebec French usually keeps /œ̃/.
             The ‿ is only a pronunciation mark; it is never written.</li>
         <li><b>A final -e is not a reliable sign of the feminine.</b> <i>le livre</i>, <i>le fromage</i>, <i>le téléphone</i> and
             <i>l'homme</i> are masculine. <i>la maison</i> and <i>l'eau</i> are feminine without it.</li>
@@ -410,7 +410,8 @@ object BuiltInLessons {
         // 2 (2026-12-01, after a second reviewer): la clé no longer stands among the words without a final -e,
         // un may be /ɛ̃/, du / de la / de l' explained on the two cards that use them, ville and mille next to fille.
         // 3 (2026-12-01): the same note on du / de la / de l' in point 1 of the introduction (de l'eau froide).
-        version = 3,
+        // 4 (2026-12-08, after the reviewer of lessons 02 to 04): un with /ɛ̃/ mostly in France; Quebec French keeps /œ̃/.
+        version = 4,
         deckName = "Français::Vocabulaire::01 La maison et la vie quotidienne",
         language = DeckLanguage.French,
         intro = HomeIntro,
@@ -470,13 +471,13 @@ object BuiltInLessons {
         ),
     )
 
-    /** A common -er verb: the infinitive with its IPA and meaning, and a short sentence with the verb in bold. [id] has no accents. */
-    /** A word with an example sentence (the word in bold) and its meaning, and a note. */
+    /** A word with an example sentence (the word in bold) and its meaning, and a note. [id] has no accents. */
     private class ExampleWord(
         val id: String, val word: String, val ipa: String, val meaning: String, val sentence: String, val sentenceMeaning: String, val note: String = "",
     )
 
-    // Times and prices as French Canada writes them: 17 h, 3,75 $ (a non-breaking space before h and $).
+    // The French that is read aloud says times and prices in words. The notes write them as French Canada does,
+    // 17 h and 3,75 $, with a non-breaking space before h and $.
     private val ErVerbs = listOf(
         ExampleWord(
             "parler", "parler", "paʁ.le", "to speak, to talk", "On <b>parle</b> français au Québec.", "People speak French in Quebec.",
@@ -487,8 +488,9 @@ object BuiltInLessons {
             "The <b>h</b> is silent: <i>j'habite</i>, and with a liaison <i>nous‿habitons</i> /nu.z‿a.bi.tɔ̃/.",
         ),
         ExampleWord(
-            "travailler", "travailler", "tʁa.va.je", "to work", "Je <b>travaille</b> de 9\u00A0h à 17\u00A0h.", "I work from 9 to 5.",
-            "<b>-ill-</b> sounds /j/: <i>je travaille</i> /ʒə tʁa.vaj/. Times use the 24-hour clock: 17\u00A0h = 5 p.m.",
+            "travailler", "travailler", "tʁa.va.je", "to work", "Je <b>travaille</b> de neuf heures à dix-sept heures.", "I work from 9 to 5.",
+            "<b>-ill-</b> sounds /j/: <i>je travaille</i> /ʒə tʁa.vaj/. Times use the 24-hour clock: <i>dix-sept heures</i> (17\u00A0h) is 5 p.m. " +
+                "In <i>neuf heures</i> the f sounds /v/.",
         ),
         ExampleWord(
             "etudier", "étudier", "e.ty.dje", "to study", "Il <b>étudie</b> le français le soir.", "He studies French in the evening.",
@@ -512,7 +514,7 @@ object BuiltInLessons {
             "No word for “for”: <i>chercher un appartement</i>.",
         ),
         ExampleWord(
-            "commencer", "commencer", "kɔ.mɑ̃.se", "to start, to begin", "Le film <b>commence</b> à 20\u00A0h.", "The movie starts at 8 p.m.",
+            "commencer", "commencer", "kɔ.mɑ̃.se", "to start, to begin", "Le film <b>commence</b> à vingt heures.", "The movie starts at 8 p.m.",
             "In the <i>nous</i> form <b>ç</b> keeps the /s/ sound: <i>nous commençons</i>.",
         ),
         ExampleWord(
@@ -538,10 +540,13 @@ object BuiltInLessons {
             "present-ils", "Ils {{c1::parlent}} trop vite.", "They speak too fast.",
             "The <b>-ent</b> is silent: <i>ils parlent</i> sounds exactly like <i>il parle</i>.",
         ),
-        Sentence("present-magasins", "Les magasins {{c1::ferment}} à 21\u00A0h.", "The stores close at 9 p.m.", "21\u00A0h = 9 p.m. (the 24-hour clock)."),
         Sentence(
-            "present-autobus", "L'autobus {{c1::arrive}} à 8\u00A0h\u00A015.", "The bus arrives at 8:15.",
-            "In Quebec people often say <i>l'autobus</i>; in France, <i>le bus</i>.",
+            "present-magasins", "Les magasins {{c1::ferment}} à vingt et une heures.", "The stores close at 9 p.m.",
+            "<i>vingt et une heures</i> (21\u00A0h) is 9 p.m., on the 24-hour clock. <i>une</i>, because <i>heure</i> is feminine.",
+        ),
+        Sentence(
+            "present-autobus", "L'autobus {{c1::arrive}} à huit heures quinze.", "The bus arrives at 8:15.",
+            "Written 8\u00A0h\u00A015. In Quebec people often say <i>l'autobus</i>; in France, <i>le bus</i>.",
         ),
         Sentence(
             "present-enfants", "Les enfants {{c1::jouent}} au hockey.", "The children play hockey.",
@@ -640,8 +645,9 @@ object BuiltInLessons {
         <li><b>il parle or ils parlent?</b> They sound exactly the same, /il paʁl/; only the context tells.
             With a verb that starts with a vowel the liaison tells you: ${say("il aime")} [i.lɛm], ${say("ils‿aiment")} /il.z‿ɛm/.</li>
         <li><b>Elision and liaison</b> work as with <i>avoir</i> in lesson 01. Before a vowel or a silent h, <i>je</i> becomes <i>j'</i>:
-            ${say("j'aime")} ${say("j'habite")} ${say("j'écoute")} After <i>nous</i>, <i>vous</i>, <i>ils</i> and <i>elles</i> the
-            <b>s</b> sounds /z/: ${say("nous‿aimons")} ${say("vous‿habitez")} ${say("elles‿écoutent")} And the <b>n</b> of <i>on</i> is heard: ${say("on‿aime")}</li>
+            ${say("j'aime")} ${say("j'habite")} ${say("j'écoute")} After <i>nous</i>, <i>vous</i>, <i>ils</i> and <i>elles</i>,
+            before a vowel or a silent h, the <b>s</b> sounds /z/: ${say("nous‿aimons")} ${say("vous‿habitez")} ${say("elles‿écoutent")}
+            And the <b>n</b> of <i>on</i> is heard: ${say("on‿aime")}</li>
         <li><b>A spelling change in the nous form.</b> ${say("nous mangeons")} keeps an <b>e</b> so that the g stays soft, /ʒ/.
             ${say("nous commençons")} has a <b>ç</b> so that the c stays /s/. The sound doesn't change, and the other forms are regular:
             <i>je mange</i>, <i>je commence</i>. A few verbs change an accent or a letter in more forms, like ${say("j'achète")}
@@ -678,7 +684,8 @@ object BuiltInLessons {
     val VerbesEnEr = Lesson(
         key = VerbsKey,
         // 1 (2026-12-08): before the owner's reviewer.
-        version = 1,
+        // 2 (2026-12-08, after the reviewer): the times in the French sentences said in words; the liaison /z/ only before a vowel.
+        version = 2,
         // Short enough for Home to show it whole on two lines.
         deckName = "Français::Grammaire::02 Les verbes en -er + ne … pas",
         language = DeckLanguage.French,
@@ -700,7 +707,11 @@ object BuiltInLessons {
 
     /** The numbers that get cards. The meaning is the number in digits, so "Say it" shows the digits. */
     private val Numbers = listOf(
-        Form("1", "un", "œ̃", "1", "Before a feminine noun: <i>une</i> /yn/, <i>une pomme</i>. Many speakers say /ɛ̃/, the vowel of <i>pain</i>."),
+        Form(
+            "1", "un", "œ̃", "1",
+            "Before a feminine noun: <i>une</i> /yn/, <i>une pomme</i>. " +
+                "In France many speakers say /ɛ̃/, the vowel of <i>pain</i>; Quebec French usually keeps /œ̃/.",
+        ),
         Form("2", "deux", "dø", "2", "Before a vowel, a liaison with /z/: <i>deux‿ans</i> /dø.z‿ɑ̃/. Don't confuse it with <i>douze</i> /duz/, 12."),
         Form("3", "trois", "tʁwa", "3", "Before a vowel, a liaison with /z/: <i>trois‿enfants</i> /tʁwa.z‿ɑ̃.fɑ̃/."),
         Form("4", "quatre", "katʁ", "4"),
@@ -744,7 +755,8 @@ object BuiltInLessons {
     private val Days = listOf(
         Noun(
             "lundi", "lundi", M, "lœ̃.di", "Monday", "Le magasin est fermé le <b>lundi</b>.", "The store is closed on Mondays.",
-            "Days are masculine and have no capital letter. <i>le lundi</i> = on Mondays, every Monday. Many speakers say /lɛ̃.di/.",
+            "Days are masculine and have no capital letter. <i>le lundi</i> = on Mondays, every Monday. " +
+                "In France many speakers say /lɛ̃.di/; Quebec French usually keeps /lœ̃.di/.",
         ),
         Noun(
             "mardi", "mardi", M, "maʁ.di", "Tuesday", "J'ai un cours de français <b>mardi</b>.", "I have a French class on Tuesday.",
@@ -775,7 +787,7 @@ object BuiltInLessons {
         ),
         Sentence(
             "time-11h15", "Mon rendez-vous est à {{c1::onze}} heures et quart.", "My appointment is at a quarter past eleven (11\u00A0h\u00A015).",
-            "<i>et quart</i> = a quarter past; <i>et demie</i> = half past; <i>moins le quart</i> = a quarter to.",
+            "<i>et quart</i> = a quarter past; <i>et demie</i> = half past; <i>moins le quart</i> = a quarter to (in Quebec often <i>moins quart</i>).",
         ),
         Sentence("time-midi", "Il est {{c1::midi}}.", "It's noon.", "<i>midi</i> = noon, 12\u00A0h; <i>minuit</i> = midnight."),
         Sentence("time-minutes", "L'autobus arrive dans {{c1::dix}} minutes.", "The bus comes in ten minutes.", "/di mi.nyt/: before a consonant the x of <i>dix</i> is silent."),
@@ -789,7 +801,7 @@ object BuiltInLessons {
         ),
         Sentence(
             "price-75", "Ça fait {{c1::soixante-quinze}} dollars.", "That comes to $75 (75\u00A0$).",
-            "<i>soixante-quinze</i> = 60 + 15. <i>Ça fait …</i> = That comes to … (at the till).",
+            "<i>soixante-quinze</i> = 60 + 15. <i>Ça fait …</i> = That comes to … (at the checkout).",
         ),
         Sentence(
             "price-1000", "L'appartement coûte {{c1::mille}} dollars par mois.", "The apartment costs $1,000 a month (1\u00A0000\u00A0$).",
@@ -875,7 +887,8 @@ object BuiltInLessons {
         <ul>
         <li>Timetables, stores and the TEF use the 24-hour clock, written with <b>h</b>: 9${"\u00A0"}h, 14${"\u00A0"}h${"\u00A0"}30, 21${"\u00A0"}h.</li>
         <li>In conversation people also use the 12-hour clock: ${say("deux heures et demie")} (half past two),
-            ${say("onze heures et quart")} (a quarter past eleven), ${saySentence("cinq heures moins le quart")} (a quarter to five),
+            ${say("onze heures et quart")} (a quarter past eleven), ${saySentence("cinq heures moins le quart")} (a quarter to five;
+            in Quebec you often hear <i>moins quart</i>, without <i>le</i>),
             with <i>du matin</i>, <i>de l'après-midi</i> or <i>du soir</i> when it isn't clear.</li>
         <li><i>heure</i> is feminine: ${say("une heure")} ${saySentence("vingt et une heures")} And ${say("midi")} is noon, ${say("minuit")} midnight.</li>
         </ul>
@@ -890,8 +903,8 @@ object BuiltInLessons {
         ${say("quatre dollars quatre-vingt-dix-neuf")} or just ${say("quatre quatre-vingt-dix-neuf")}</p>
         <ul>
         <li>To ask the price: ${say("C'est combien\u00A0?")} or ${say("Ça coûte combien\u00A0?")}</li>
-        <li>At the till: ${saySentence("Ça fait douze dollars.")} (That comes to twelve dollars.)</li>
-        <li>The price on the shelf usually doesn't include the sales taxes (in Quebec, the TPS and the TVQ); they are added at the till.</li>
+        <li>At the checkout (<i>à la caisse</i>): ${saySentence("Ça fait douze dollars.")} (That comes to twelve dollars.)</li>
+        <li>The price on the shelf usually doesn't include the sales taxes (in Quebec, the TPS and the TVQ); they are added at the checkout.</li>
         </ul>
 
         <h3>The cards</h3>
@@ -906,7 +919,8 @@ object BuiltInLessons {
     val NombresHeuresJoursPrix = Lesson(
         key = NumbersKey,
         // 1 (2026-12-08): before the owner's reviewer.
-        version = 1,
+        // 2 (2026-12-08, after the reviewer): /ɛ̃/ for un and lundi mostly in France, moins quart in Quebec, "at the checkout".
+        version = 2,
         deckName = "Français::Vocabulaire::02 Nombres, heure, jours et prix",
         language = DeckLanguage.French,
         intro = NumbersIntro,
@@ -1014,26 +1028,61 @@ object BuiltInLessons {
         Sentence("quelle", "{{c1::Quelle}} est votre adresse\u00A0?", "What is your address?", "<i>adresse</i> is feminine, so <i>quelle</i>; it sounds the same as <i>quel</i>."),
     )
 
-    /** What to say in a situation, as in the first part of a speaking test: to a stranger, with vous. */
-    private class Ask(val id: String, val situation: String, val phrase: String, val note: String = "")
+    /**
+     * What to say in a situation, as in the first part of a speaking test: to a stranger, with vous. [also] holds the
+     * other correct answers, shown on the back so that a correct variant doesn't feel wrong.
+     */
+    private class Ask(val id: String, val situation: String, val phrase: String, val note: String = "", val also: List<String> = emptyList())
+
+    /** Another correct answer to a "What do you say?" card, and its register when it has one. */
+    private fun alt(french: String, register: String = "") = "<i>$french</i>" + if (register.isEmpty()) "" else " ($register)"
 
     private val Asks = listOf(
         Ask(
             "repeter", "You didn't understand. Ask the person (<i>vous</i>) to repeat.", "Pouvez-vous répéter, s'il vous plaît\u00A0?",
             "<i>Pouvez-vous</i> = can you (polite). Shorter: <i>Pardon\u00A0?</i>",
+            also = listOf(alt("Vous pouvez répéter, s'il vous plaît\u00A0?"), alt("Est-ce que vous pouvez répéter, s'il vous plaît\u00A0?")),
         ),
-        Ask("lentement", "Ask the person (<i>vous</i>) to speak more slowly.", "Pouvez-vous parler plus lentement, s'il vous plaît\u00A0?"),
-        Ask("comprends", "Say that you don't understand.", "Je ne comprends pas.", "<i>comprendre</i> = to understand."),
-        Ask("anglais", "Ask a stranger whether they speak English.", "Est-ce que vous parlez anglais\u00A0?"),
-        Ask("metro", "Stop a stranger and ask where the metro station is.", "Excusez-moi, où est la station de métro\u00A0?"),
+        Ask(
+            "lentement", "Ask the person (<i>vous</i>) to speak more slowly.", "Pouvez-vous parler plus lentement, s'il vous plaît\u00A0?",
+            also = listOf(
+                alt("Vous pouvez parler plus lentement, s'il vous plaît\u00A0?"),
+                alt("Est-ce que vous pouvez parler plus lentement, s'il vous plaît\u00A0?"),
+            ),
+        ),
+        Ask(
+            "comprends", "Say that you don't understand.", "Je ne comprends pas.", "<i>comprendre</i> = to understand.",
+            also = listOf(alt("Je comprends pas.", "everyday")),
+        ),
+        Ask(
+            "anglais", "Ask a stranger whether they speak English.", "Est-ce que vous parlez anglais\u00A0?",
+            also = listOf(alt("Vous parlez anglais\u00A0?"), alt("Parlez-vous anglais\u00A0?", "formal")),
+        ),
+        Ask(
+            "metro", "Stop a stranger and ask where the metro station is.", "Excusez-moi, où est la station de métro\u00A0?",
+            also = listOf(alt("Pardon, où est la station de métro\u00A0?"), alt("Excusez-moi, où est le métro\u00A0?")),
+        ),
         Ask(
             "banque", "Ask whether there is a bank near here.", "Est-ce qu'il y a une banque près d'ici\u00A0?",
             "<i>il y a</i> = there is, there are.",
+            also = listOf(alt("Il y a une banque près d'ici\u00A0?")),
         ),
-        Ask("heure", "Ask what time the pharmacy closes.", "À quelle heure est-ce que la pharmacie ferme\u00A0?"),
-        Ask("prix", "In a store, ask how much it is.", "C'est combien\u00A0?"),
-        Ask("chose", "Point at something and ask what it is.", "Qu'est-ce que c'est\u00A0?"),
-        Ask("habites", "Ask a new classmate (<i>tu</i>) where they live.", "Tu habites où\u00A0?"),
+        Ask(
+            "heure", "Ask what time the pharmacy closes.", "À quelle heure est-ce que la pharmacie ferme\u00A0?",
+            also = listOf(alt("La pharmacie ferme à quelle heure\u00A0?"), alt("À quelle heure ferme la pharmacie\u00A0?")),
+        ),
+        Ask(
+            "prix", "In a store, ask how much it is.", "C'est combien\u00A0?",
+            also = listOf(alt("Ça coûte combien\u00A0?"), alt("Combien ça coûte\u00A0?")),
+        ),
+        Ask(
+            "chose", "Point at something and ask what it is.", "Qu'est-ce que c'est\u00A0?",
+            also = listOf(alt("C'est quoi\u00A0?", "everyday")),
+        ),
+        Ask(
+            "habites", "Ask a new classmate (<i>tu</i>) where they live.", "Tu habites où\u00A0?",
+            also = listOf(alt("Où est-ce que tu habites\u00A0?"), alt("Où habites-tu\u00A0?", "formal")),
+        ),
     )
 
     private fun questionWordNote(word: ExampleWord) = LessonNote(
@@ -1052,8 +1101,18 @@ object BuiltInLessons {
 
     private fun askNote(ask: Ask) = LessonNote(
         questionsGuid("ask-${ask.id}"), "phrase",
-        mapOf("Situation" to ask.situation, "Phrase" to ask.phrase, "Notes" to ask.note),
+        mapOf("Situation" to ask.situation, "Phrase" to ask.phrase, "Notes" to askNotes(ask)),
     )
+
+    /** The note, then "Also correct: A or B" on a line of its own. */
+    private fun askNotes(ask: Ask): String {
+        val also = when (ask.also.size) {
+            0 -> ""
+            1 -> "Also correct: ${ask.also.single()}"
+            else -> "Also correct: ${ask.also.dropLast(1).joinToString(", ")} or ${ask.also.last()}"
+        }
+        return listOf(ask.note, also).filter { it.isNotEmpty() }.joinToString("<br>")
+    }
 
     private val EstCePair = LessonNote(
         questionsGuid("pair-est-ce-que"), "minimal-pair",
@@ -1095,22 +1154,26 @@ object BuiltInLessons {
         </ul>
 
         <h3>Being polite</h3>
-        <p>Use <i>vous</i> with a stranger, in a store or at work, and in a speaking test. Start with ${say("Excusez-moi")} (excuse me)
-        and end with ${say("s'il vous plaît")} (please). If you didn't understand: ${saySentence("Pouvez-vous répéter, s'il vous plaît\u00A0?")}</p>
+        <p>Use <i>vous</i> with a stranger, in a store or at work, and in a speaking test. In Quebec people switch to <i>tu</i> quickly,
+        even at work: start with <i>vous</i> and follow the other person.</p>
+        <p>To get a stranger's attention, say ${say("Excusez-moi")} (excuse me), and end a request with ${say("s'il vous plaît")} (please).
+        If you didn't understand: ${saySentence("Pouvez-vous répéter, s'il vous plaît\u00A0?")}</p>
 
         <h3>The cards</h3>
         <ul>
         <li><b>Listen</b> and <b>Say it</b> for each question word, as in the earlier lessons.</li>
         <li><b>Which one did you hear?</b> <i>est-ce que</i> or <i>qu'est-ce que</i>.</li>
         <li><b>Fill the gap:</b> the question word, or what makes the question, in a short question.</li>
-        <li><b>What do you say?</b> At the end, a situation in English: you ask the question in French, aloud.</li>
+        <li><b>What do you say?</b> At the end, a situation in English: you ask the question in French, aloud.
+            The back shows the other correct ways to ask it too.</li>
         </ul>
     """.trimIndent()
 
     val PoserDesQuestions = Lesson(
         key = QuestionsKey,
-        // 1 (2026-12-09): before the owner's reviewer.
-        version = 1,
+        // 1 (2026-12-08): before the owner's reviewer.
+        // 2 (2026-12-08, after the reviewer): the other correct answers on the back of "What do you say?"; tu in Quebec.
+        version = 2,
         deckName = "Français::Grammaire::03 Poser des questions",
         language = DeckLanguage.French,
         intro = QuestionsIntro,
@@ -1206,7 +1269,8 @@ object BuiltInLessons {
         // venir
         Sentence(
             "venir-du", "Je {{c1::viens}} du Mexique.", "I'm from Mexico.",
-            "<i>venir de</i> = to come from. <i>de</i> + <i>le</i> = <b>du</b> (le Mexique); before most feminine countries just <i>de</i>: <i>Je viens de France.</i>",
+            "<i>venir de</i> = to come from. <i>de</i> + <i>le</i> = <b>du</b> (le Mexique); before most feminine countries just <i>de</i>: " +
+                "<i>Je viens de France.</i> Before a vowel, <b>d'</b>: <i>Je viens d'Italie.</i> <i>Je viens d'Iran.</i>",
         ),
         Sentence("venir-avec", "Vous {{c1::venez}} avec nous\u00A0?", "Are you coming with us?"),
         Sentence(
@@ -1309,8 +1373,9 @@ object BuiltInLessons {
 
     val AllerFaireVenirPrendre = Lesson(
         key = FourVerbsKey,
-        // 1 (2026-12-09): before the owner's reviewer.
-        version = 1,
+        // 1 (2026-12-08): before the owner's reviewer.
+        // 2 (2026-12-08, after the reviewer): d' before a vowel on the venir de card.
+        version = 2,
         deckName = "Français::Grammaire::04 aller, faire, venir, prendre",
         language = DeckLanguage.French,
         intro = keepEndings(FourVerbsIntro),
