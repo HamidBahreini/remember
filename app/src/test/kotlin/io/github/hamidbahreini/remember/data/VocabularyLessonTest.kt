@@ -229,10 +229,13 @@ class VocabularyLessonTest {
     }
 
     @Test
-    fun `both lessons that come with the app are added side by side`() = runTest {
+    fun `the lessons that come with the app are added side by side`() = runTest {
         installer.installMissing()
         assertEquals(
-            listOf("English", "Français", "Français::Grammaire", "Français::Grammaire::01 être & avoir (présent)", "Français::Vocabulaire", deckName),
+            listOf(
+                "English", "Français", "Français::Grammaire", "Français::Grammaire::01 être & avoir (présent)",
+                "Français::Grammaire::02 Les verbes en -er + ne … pas", "Français::Vocabulaire", deckName,
+            ),
             db.deckDao().all().map { it.name },
         )
         assertEquals(BuiltInLessons.All.sumOf { it.notes.size }, db.noteDao().count())

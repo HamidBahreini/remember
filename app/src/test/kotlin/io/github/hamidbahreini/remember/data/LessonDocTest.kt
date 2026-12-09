@@ -17,7 +17,13 @@ class LessonDocTest {
     private val docs = mapOf(
         BuiltInLessons.EtreAvoirPresent to "01-etre-avoir.md",
         BuiltInLessons.MaisonVieQuotidienne to "vocabulaire-01-la-maison.md",
+        BuiltInLessons.VerbesEnEr to "02-verbes-en-er-ne-pas.md",
     )
+
+    @Test
+    fun `every lesson that comes with the app has a document`() {
+        assertEquals(BuiltInLessons.All.toSet(), docs.keys)
+    }
 
     @Test
     fun `the lesson documents match the lessons`() {
@@ -38,8 +44,9 @@ class LessonDocTest {
 /** A lesson as Markdown. The intro HTML is simple and written by me, so a few patterns are enough. */
 object LessonDoc {
     private const val Nbsp = ' '
+    private const val NoBreakHyphen = '\u2011'
 
-    /** A lesson of nouns with pictures gets its own layout; the grammar lesson keeps the one it had. */
+    /** A lesson of nouns with pictures gets its own layout; the grammar lessons share another one. */
     fun markdown(lesson: Lesson): String = if (lesson.notes.any { it.media.isNotEmpty() }) vocabulary(lesson) else grammar(lesson)
 
     private fun vocabulary(lesson: Lesson): String = buildString {
@@ -81,8 +88,20 @@ object LessonDoc {
         }
     }
 
+    /** What a grammar lesson's gap sentences leave out, and the title of its pairs. */
+    private class GrammarWords(val gap: String, val pairs: String)
+
+    private val grammarWords = mapOf(
+        "fr-g01" to GrammarWords("the verb", "sont or ont?"),
+        "fr-g02" to GrammarWords("a verb, or <i>ne … pas</i>,", "Singular or plural?"),
+    )
+
     private fun grammar(lesson: Lesson): String = buildString {
-        val forms = lesson.notes.filter { it.noteTypeKey == "french-word" }
+        val words = grammarWords.getValue(lesson.key)
+        // A verb to learn comes with its example sentence; a form doesn't.
+        val forms = lesson.notes.filter { it.noteTypeKey == "french-word" && it.fields["Sentence"].isNullOrEmpty() }
+        val verbs = lesson.notes.filter { it.noteTypeKey == "french-word" && !it.fields["Sentence"].isNullOrEmpty() }
+        var section = 1
         val sentences = lesson.notes.filter { it.noteTypeKey == "cloze" }
         val pairs = lesson.notes.filter { it.noteTypeKey == "minimal-pair" }
         appendLine("# Lesson: ${lesson.deckName.substringAfterLast("::")}")
@@ -95,11 +114,11 @@ object LessonDoc {
         appendLine("syllables. ▶ in the app is a button that reads the French aloud (text-to-speech, fr-FR), 🐢 reads it")
         appendLine("slowly. In the app a non-breaking space comes before ? and ! in French; here it looks like a normal space.")
         appendLine()
-        appendLine("## 1. Introduction (shown before studying)")
+        appendLine("## ${section++}. Introduction (shown before studying)")
         appendLine()
         appendLine(introMarkdown(lesson.intro))
         appendLine()
-        appendLine("## 2. The ${forms.size} forms")
+        appendLine("## ${section++}. The ${forms.size} forms")
         appendLine()
         appendLine("Every form has two cards: **Listen** (I hear the French and say what it means) and, a day later,")
         appendLine("**Say it** (I see the English cue and say the French aloud). The note is shown on the back of both.")
@@ -110,10 +129,25 @@ object LessonDoc {
             val f = note.fields
             appendLine("| ${index + 1} | ${f["Word"]} | /${f["IPA"]}/ | ${inline(f["Meaning"])} | ${inline(f["Notes"])} |")
         }
+        if (verbs.isNotEmpty()) {
+            appendLine()
+            appendLine("## ${section++}. The ${verbs.size} verbs")
+            appendLine()
+            appendLine("Every verb has the same two cards, **Listen** first and **Say it** a day later. The back of both shows")
+            appendLine("the example sentence and reads it aloud.")
+            appendLine()
+            appendLine("| # | French | IPA | English | Example | Note |")
+            appendLine("|---|---|---|---|---|---|")
+            verbs.forEachIndexed { index, note ->
+                val f = note.fields
+                val example = "${inline(f["Sentence"])} (${inline(f["SentenceMeaning"])})"
+                appendLine("| ${index + 1} | ${f["Word"]} | /${f["IPA"]}/ | ${inline(f["Meaning"])} | $example | ${inline(f["Notes"])} |")
+            }
+        }
         appendLine()
-        appendLine("## 3. Gap sentences (${sentences.size})")
+        appendLine("## ${section++}. Gap sentences (${sentences.size})")
         appendLine()
-        appendLine("The card shows the sentence with the verb missing and the English meaning; the back reads the")
+        appendLine("The card shows the sentence with ${inline(words.gap)} missing and the English meaning; the back reads the")
         appendLine("whole sentence aloud. The answer is in [brackets] here.")
         appendLine()
         appendLine("| # | French | English | Note |")
@@ -124,7 +158,7 @@ object LessonDoc {
             appendLine("| ${index + 1} | $french | ${inline(f["Meaning"])} | ${inline(f["Extra"])} |")
         }
         appendLine()
-        appendLine("## 4. sont or ont? (${pairs.size} pairs)")
+        appendLine("## ${section++}. ${words.pairs} (${pairs.size} pairs)")
         appendLine()
         appendLine("The card reads one of the two aloud and shows both written; I pick the one I heard.")
         appendLine("Each pair has two cards, one for each word.")
@@ -144,6 +178,7 @@ object LessonDoc {
         .replace(Regex("</?i>"), "*")
         .replace("|", "\\|")
         .replace(Nbsp, ' ')
+        .replace(NoBreakHyphen, '-')
         .replace(Regex("\\s+"), " ")
         .trim()
 
@@ -151,6 +186,10 @@ object LessonDoc {
         var text = html
             .replace(Regex("""\s*\[tts [^]]+]"""), " ▶") // a play button
             .replace("<span class=\"tie\">‿</span>", "‿")
+            // A sentence that may wrap has a span for each word but the last: one sentence again.
+            .replace(Regex("""((?:<span class="fr word">[^<]*</span> )+)<span class="say"><span class="fr">""")) { sentence ->
+                "<span class=\"say\"><span class=\"fr\">" + Regex("""<span class="fr word">([^<]*)</span> """).replace(sentence.groupValues[1], "$1 ")
+            }
             .replace(Regex("""<span class="fr">(.*?)</span>"""), "<b>$1</b>")
             .replace(Regex("""</?span[^>]*>"""), "")
         // Tables: one row per line.

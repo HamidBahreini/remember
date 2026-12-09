@@ -417,5 +417,275 @@ object BuiltInLessons {
         notes = HomeNouns.map(::nounNote),
     )
 
-    val All: List<Lesson> = listOf(EtreAvoirPresent, MaisonVieQuotidienne)
+    // ---------------------------------------------------------------- Grammaire 02: -er verbs in the present, and ne … pas
+
+    private const val VerbsKey = "fr-g02"
+    private fun verbsGuid(part: String) = "remember:$VerbsKey:$part"
+
+    /**
+     * An ending like "-ent" must not break after its hyphen at the end of a line, so the hyphen that starts a
+     * word becomes a non-breaking one (U+2011), which looks the same. Only for the lesson's explanations: no
+     * French that is read aloud starts with a hyphen.
+     */
+    private fun keepEndings(html: String) = html.replace(Regex("""(?<=[\s>(])-(?=\p{L})"""), "\u2011")
+    private fun keepEndings(fields: Map<String, String>) = fields.mapValues { (_, value) -> keepEndings(value) }
+
+    /** The model verb: only in the introduction's table. "il parle" and "ils parlent" sound the same, so no cards. */
+    private val Parler = listOf(
+        Form("parler-je", "je parle", "ʒə paʁl", "I speak"),
+        Form("parler-tu", "tu parles", "ty paʁl", "you speak", gloss = "you speak (informal)"),
+        Form("parler-il", "il parle", "il paʁl", "he speaks"),
+        Form("parler-elle", "elle parle", "ɛl paʁl", "she speaks"),
+        Form("parler-on", "on parle", "ɔ̃ paʁl", "we speak", gloss = "we speak (everyday)"),
+        Form("parler-nous", "nous parlons", "nu paʁ.lɔ̃", "we speak"),
+        Form("parler-vous", "vous parlez", "vu paʁ.le", "you speak", gloss = "you speak (polite or plural)"),
+        Form("parler-ils", "ils parlent", "il paʁl", "they speak", gloss = "they speak (masculine)"),
+        Form("parler-elles", "elles parlent", "ɛl paʁl", "they speak", gloss = "they speak (feminine)"),
+    )
+
+    /** The forms to learn: a verb that starts with a vowel, so every form sounds different (elision, liaison, enchaînement). */
+    private val Aimer = listOf(
+        Form("aimer-je", "j'aime", "ʒɛm", "I like", "Elision: <i>je</i> + <i>aime</i> → <b>j'aime</b>. With a person it means “love”: <i>Je t'aime.</i> (I love you.)"),
+        Form(
+            "aimer-tu", "tu aimes", "ty ɛm", "you like (to one person you know well)",
+            "The <b>-s</b> is silent: /ty ɛm/. <i>tu</i> keeps its <b>u</b> before a vowel (in casual speech you may hear <i>t'aimes</i>).",
+            gloss = "you like (informal)",
+        ),
+        Form("aimer-il", "il aime", "il ɛm", "he likes", "Enchaînement: the <b>l</b> joins the vowel, [i.lɛm]. Compare <i>ils‿aiment</i> /il.z‿ɛm/, they like."),
+        Form("aimer-elle", "elle aime", "ɛl ɛm", "she likes", "Enchaînement: [ɛ.lɛm]. Compare <i>elles‿aiment</i> /ɛl.z‿ɛm/, they like."),
+        Form("aimer-on", "on aime", "ɔ̃.n‿ɛm", "we like (everyday speech, with <i>on</i>)", "Liaison: on‿aime, the <b>n</b> is pronounced.", gloss = "we like (everyday)"),
+        Form("aimer-nous", "nous aimons", "nu.z‿ɛ.mɔ̃", "we like (with <i>nous</i>)", "Liaison: nous‿aimons, the <b>s</b> of <i>nous</i> sounds /z/.", gloss = "we like"),
+        Form(
+            "aimer-vous", "vous aimez", "vu.z‿ɛ.me", "you like (polite, or to several people)",
+            "Liaison: vous‿aimez, the <b>s</b> of <i>vous</i> sounds /z/. The <b>-ez</b> sounds /e/, like the <b>-er</b> of <i>aimer</i>.",
+            gloss = "you like (polite or plural)",
+        ),
+        Form(
+            "aimer-ils", "ils aiment", "il.z‿ɛm", "they like (men, or a mixed group)",
+            "Liaison: ils‿aiment, with /z/. The <b>-ent</b> is silent. Compare <i>il aime</i> [i.lɛm], he likes.", gloss = "they like (masculine)",
+        ),
+        Form(
+            "aimer-elles", "elles aiment", "ɛl.z‿ɛm", "they like (women)",
+            "Liaison: elles‿aiment, with /z/. The <b>-ent</b> is silent. Compare <i>elle aime</i> [ɛ.lɛm], she likes.", gloss = "they like (feminine)",
+        ),
+    )
+
+    /** A common -er verb: the infinitive with its IPA and meaning, and a short sentence with the verb in bold. [id] has no accents. */
+    private class Verb(val id: String, val word: String, val ipa: String, val meaning: String, val sentence: String, val sentenceMeaning: String, val note: String = "")
+
+    // Times and prices as French Canada writes them: 17 h, 3,75 $ (a non-breaking space before h and $).
+    private val ErVerbs = listOf(
+        Verb(
+            "parler", "parler", "paʁ.le", "to speak, to talk", "On <b>parle</b> français au Québec.", "People speak French in Quebec.",
+            "Here <i>on</i> means “people” in general. Usually no article between <i>parler</i> and a language: <i>je parle français</i>.",
+        ),
+        Verb(
+            "habiter", "habiter", "a.bi.te", "to live (in a place)", "J'<b>habite</b> dans un appartement.", "I live in an apartment.",
+            "The <b>h</b> is silent: <i>j'habite</i>, and with a liaison <i>nous‿habitons</i> /nu.z‿a.bi.tɔ̃/.",
+        ),
+        Verb(
+            "travailler", "travailler", "tʁa.va.je", "to work", "Je <b>travaille</b> de 9\u00A0h à 17\u00A0h.", "I work from 9 to 5.",
+            "<b>-ill-</b> sounds /j/: <i>je travaille</i> /ʒə tʁa.vaj/. Times use the 24-hour clock: 17\u00A0h = 5 p.m.",
+        ),
+        Verb(
+            "etudier", "étudier", "e.ty.dje", "to study", "Il <b>étudie</b> le français le soir.", "He studies French in the evening.",
+            "The <b>i</b> stays in every form: <i>nous‿étudions</i>, <i>vous‿étudiez</i>. " +
+                "After <i>étudier</i> a language takes <i>le</i>; after <i>parler</i> it usually doesn't.",
+        ),
+        Verb(
+            "manger", "manger", "mɑ̃.ʒe", "to eat", "Tu <b>manges</b> avec nous\u00A0?", "Are you eating with us?",
+            "In the <i>nous</i> form an <b>e</b> keeps the g soft, /ʒ/: <i>nous mangeons</i>.",
+        ),
+        Verb(
+            "ecouter", "écouter", "e.ku.te", "to listen (to)", "J'<b>écoute</b> la radio dans la voiture.", "I listen to the radio in the car.",
+            "No word for “to”: <i>écouter la radio</i>, <i>écouter le professeur</i>.",
+        ),
+        Verb(
+            "regarder", "regarder", "ʁə.ɡaʁ.de", "to watch, to look at", "Ils <b>regardent</b> le hockey à la télé.", "They're watching hockey on TV.",
+            "The <b>-ent</b> is silent: /il ʁə.ɡaʁd/. No word for “at”: <i>regarder la carte</i>, to look at the map.",
+        ),
+        Verb(
+            "chercher", "chercher", "ʃɛʁ.ʃe", "to look for", "Nous <b>cherchons</b> un appartement.", "We're looking for an apartment.",
+            "No word for “for”: <i>chercher un appartement</i>.",
+        ),
+        Verb(
+            "commencer", "commencer", "kɔ.mɑ̃.se", "to start, to begin", "Le film <b>commence</b> à 20\u00A0h.", "The movie starts at 8 p.m.",
+            "In the <i>nous</i> form <b>ç</b> keeps the /s/ sound: <i>nous commençons</i>.",
+        ),
+        Verb(
+            "couter", "coûter", "ku.te", "to cost", "Le billet <b>coûte</b> trois dollars.", "The ticket costs three dollars.",
+            "Prices in French Canada are written 3\u00A0$ or 3,75\u00A0$: the $ after the amount, a comma before the cents.",
+        ),
+    )
+
+    private const val NotAfterNe = "After a negative verb, <i>un</i>, <i>une</i> and <i>des</i> become <i>de</i>: " +
+        "<i>J'ai une voiture.</i> → <i>Je n'ai pas de voiture.</i>"
+
+    private val ErSentences = listOf(
+        Sentence("present-je", "Je {{c1::parle}} français et anglais.", "I speak French and English."),
+        Sentence("present-tu", "Tu {{c1::habites}} à Montréal\u00A0?", "Do you live in Montreal?", "<i>à</i> before a city: <i>à Montréal</i>, <i>à Toronto</i>."),
+        Sentence("present-elle", "Elle {{c1::travaille}} dans un hôpital.", "She works in a hospital.", "Liaison: un‿hôpital /œ̃.n‿ɔ.pi.tal/; the h is silent."),
+        Sentence(
+            "present-on", "On {{c1::reste}} à la maison ce soir.", "We're staying home tonight.",
+            "<i>rester</i> means “to stay”, not “to rest” (that is <i>se reposer</i>).",
+        ),
+        Sentence("present-nous", "Nous {{c1::mangeons}} à midi.", "We eat at noon.", "<i>nous mangeons</i>: the <b>e</b> keeps the g soft, /ʒ/."),
+        Sentence("present-vous", "Vous {{c1::parlez}} anglais\u00A0?", "Do you speak English?", "<b>-ez</b> sounds /e/: /vu paʁ.le/."),
+        Sentence(
+            "present-ils", "Ils {{c1::parlent}} trop vite.", "They speak too fast.",
+            "The <b>-ent</b> is silent: <i>ils parlent</i> sounds exactly like <i>il parle</i>.",
+        ),
+        Sentence("present-magasins", "Les magasins {{c1::ferment}} à 21\u00A0h.", "The stores close at 9 p.m.", "21\u00A0h = 9 p.m. (the 24-hour clock)."),
+        Sentence(
+            "present-autobus", "L'autobus {{c1::arrive}} à 8\u00A0h\u00A015.", "The bus arrives at 8:15.",
+            "In Quebec people often say <i>l'autobus</i>; in France, <i>le bus</i>.",
+        ),
+        Sentence(
+            "present-enfants", "Les enfants {{c1::jouent}} au hockey.", "The children play hockey.",
+            "<i>jouer au</i> + a sport: <i>jouer au hockey</i>, <i>jouer au soccer</i>. Liaison: les‿enfants /le.z‿ɑ̃.fɑ̃/.",
+        ),
+        Sentence(
+            "present-depuis", "J'{{c1::habite}} à Toronto depuis deux ans.", "I've been living in Toronto for two years.",
+            "With <i>depuis</i>, French uses the present for something that started in the past and still goes on. Liaison: deux‿ans /dø.z‿ɑ̃/.",
+        ),
+        Sentence("negation-ne-pas", "Je {{c1::ne}} parle {{c1::pas}} espagnol.", "I don't speak Spanish.", "<i>ne</i> before the verb, <i>pas</i> after it."),
+        Sentence("negation-n", "Il {{c1::n'aime pas}} le froid.", "He doesn't like the cold.", "<i>ne</i> becomes <i>n'</i> before a vowel."),
+        Sentence(
+            "negation-nous", "Nous {{c1::n'habitons pas}} à Québec.", "We don't live in Quebec City.",
+            "No liaison here: <i>n'</i> stands between <i>nous</i> and the verb, /nu na.bi.tɔ̃ pa/. <i>à Québec</i> is the city; <i>au Québec</i>, the province.",
+        ),
+        Sentence(
+            "negation-dimanche", "Elle {{c1::ne travaille pas}} le dimanche.", "She doesn't work on Sundays.",
+            "<i>le dimanche</i>, with <i>le</i>: on Sundays, every Sunday.",
+        ),
+        Sentence("negation-de", "Je n'ai pas {{c1::de}} voiture.", "I don't have a car.", NotAfterNe),
+        Sentence(
+            "negation-le", "Je n'aime pas {{c1::le}} café.", "I don't like coffee.",
+            "<i>le</i>, <i>la</i>, <i>l'</i> and <i>les</i> don't change after a negative verb; only <i>un</i>, <i>une</i> and <i>des</i> become <i>de</i>.",
+        ),
+    )
+
+    private fun aimerNote(form: Form) = LessonNote(
+        verbsGuid("form-${form.id}"), "french-word",
+        keepEndings(mapOf("Word" to form.french, "Meaning" to form.meaning, "IPA" to form.ipa, "Notes" to form.note)),
+        cardOrder = listOf(Listen, SayIt),
+    )
+
+    private fun verbNote(verb: Verb) = LessonNote(
+        verbsGuid("verb-${verb.id}"), "french-word",
+        keepEndings(
+            mapOf(
+                "Word" to verb.word, "Meaning" to verb.meaning, "IPA" to verb.ipa,
+                "Sentence" to verb.sentence, "SentenceMeaning" to verb.sentenceMeaning, "Notes" to verb.note,
+            ),
+        ),
+        cardOrder = listOf(Listen, SayIt),
+    )
+
+    private fun verbSentenceNote(sentence: Sentence) = LessonNote(
+        verbsGuid("cloze-${sentence.id}"), "cloze",
+        keepEndings(mapOf("Text" to sentence.french, "Meaning" to sentence.meaning, "Extra" to sentence.extra)),
+    )
+
+    /** Singular or plural: the same verb, told apart only by the liaison of the plural. */
+    private fun numberPair(id: String, singular: String, singularMeaning: String, plural: String, pluralMeaning: String, note: String) = LessonNote(
+        verbsGuid("pair-$id"), "minimal-pair",
+        keepEndings(mapOf("WordA" to singular, "MeaningA" to singularMeaning, "WordB" to plural, "MeaningB" to pluralMeaning, "Note" to note)),
+    )
+
+    private val AimePair = numberPair(
+        "il-aime", "il aime", "he likes", "ils aiment", "they like",
+        "<i>il aime</i> [i.lɛm]: the <b>l</b> joins the vowel. <i>ils‿aiment</i> /il.z‿ɛm/: the liaison gives /z/. " +
+            "With a verb that starts with a consonant you can't hear the difference: <i>il parle</i>, <i>ils parlent</i>.",
+    )
+    private val HabitePair = numberPair(
+        "elle-habite", "elle habite", "she lives", "elles habitent", "they live (women)",
+        "<i>elle habite</i> [ɛ.la.bit]: the <b>l</b> joins the vowel, and the h is silent. <i>elles‿habitent</i> /ɛl.z‿a.bit/: the liaison gives /z/.",
+    )
+
+    /**
+     * A sentence and its play buttons: a long sentence may wrap between words, and its last word stays with the
+     * buttons. A short one stays whole, like a phrase.
+     */
+    private fun saySentence(french: String): String {
+        val words = french.split(' ')
+        if (words.size <= 3) return say(french)
+        val head = words.dropLast(1).joinToString(" ") { "<span class=\"fr word\">$it</span>" }
+        return "$head <span class=\"say\"><span class=\"fr\">${words.last()}</span> [tts fr_FR:$french]</span>"
+    }
+
+    private val VerbsIntro = """
+        <h2>-er verbs in the present tense, and ne … pas</h2>
+        <p>Most French verbs end in <b>-er</b>: <i>parler</i> (to speak), <i>aimer</i> (to like), <i>habiter</i> (to live).
+        Almost all of them are regular: learn one, and you know them all. The one exception, <i>aller</i> (to go), comes in a later lesson.</p>
+        <p>Tap ▶ to hear a form (🐢 plays it slowly), then say it aloud yourself.</p>
+
+        <h3>parler: to speak</h3>
+        <p>Take away <b>-er</b> and add the endings <b>-e, -es, -e, -ons, -ez, -ent</b>.</p>
+        <table class="forms">${Parler.joinToString("") { row(it) }}</table>
+
+        <h3>aimer: to like, to love</h3>
+        <p>The same endings. <i>aimer</i> starts with a vowel, so <i>je</i> becomes <i>j'</i> and the pronoun joins the verb.</p>
+        <table class="forms">${Aimer.joinToString("") { row(it) }}</table>
+
+        <h3>Six things to notice</h3>
+        <ol>
+        <li><b>Three endings are silent.</b> <b>-e</b>, <b>-es</b> and <b>-ent</b> are not pronounced, so the verb sounds the same
+            in seven of the nine forms: ${say("je parle")} ${say("tu parles")} ${say("ils parlent")} all end in /paʁl/.
+            Only ${say("nous parlons")} and ${say("vous parlez")} have an ending you can hear; <b>-ez</b> sounds like the <b>-er</b> of <i>parler</i>.
+            Never pronounce the <b>-ent</b> of a verb. In nouns and adverbs it is heard, as /ɑ̃/: <i>l'argent</i> (money), <i>souvent</i> (often).</li>
+        <li><b>il parle or ils parlent?</b> They sound exactly the same, /il paʁl/; only the context tells.
+            With a verb that starts with a vowel the liaison tells you: ${say("il aime")} [i.lɛm], ${say("ils‿aiment")} /il.z‿ɛm/.</li>
+        <li><b>Elision and liaison</b> work as with <i>avoir</i> in lesson 01. Before a vowel or a silent h, <i>je</i> becomes <i>j'</i>:
+            ${say("j'aime")} ${say("j'habite")} ${say("j'écoute")} After <i>nous</i>, <i>vous</i>, <i>ils</i> and <i>elles</i> the
+            <b>s</b> sounds /z/: ${say("nous‿aimons")} ${say("vous‿habitez")} ${say("elles‿écoutent")} And the <b>n</b> of <i>on</i> is heard: ${say("on‿aime")}</li>
+        <li><b>A spelling change in the nous form.</b> ${say("nous mangeons")} keeps an <b>e</b> so that the g stays soft, /ʒ/.
+            ${say("nous commençons")} has a <b>ç</b> so that the c stays /s/. The sound doesn't change, and the other forms are regular:
+            <i>je mange</i>, <i>je commence</i>. A few verbs change an accent or a letter in more forms, like ${say("j'achète")}
+            (from <i>acheter</i>, to buy); a later lesson covers them.</li>
+        <li><b>One present for several English tenses.</b> ${saySentence("Je travaille.")} means “I work” and “I'm working”.
+            With <i>depuis</i> it means “I have been …ing”: ${saySentence("J'habite à Toronto depuis deux ans.")} (I've been living in Toronto for two years.)</li>
+        <li><b>aimer: like or love.</b> With things and activities it means “like”: ${saySentence("J'aime le café.")}
+            With a person it means “love”: ${saySentence("Je t'aime.")} To say that you like a person, add <i>bien</i>:
+            ${saySentence("J'aime bien mes collègues.")} (I like my colleagues.)</li>
+        </ol>
+
+        <h3>ne … pas: not</h3>
+        <p><b>ne</b> goes before the verb and <b>pas</b> after it: ${saySentence("Je parle anglais.")} → ${saySentence("Je ne parle pas anglais.")}</p>
+        <ul>
+        <li>Before a vowel or a silent h, <i>ne</i> becomes <b>n'</b>: ${saySentence("Je n'aime pas le froid.")} ${saySentence("Il n'habite pas ici.")}</li>
+        <li>The same with <i>être</i> and <i>avoir</i>: ${saySentence("Je ne suis pas fatigué.")} ${saySentence("Je n'ai pas faim.")}</li>
+        <li>After a negative verb, <b>un</b>, <b>une</b> and <b>des</b> become <b>de</b> (<b>d'</b> before a vowel):
+            ${saySentence("J'ai une voiture.")} → ${saySentence("Je n'ai pas de voiture.")} ${saySentence("Il a des enfants.")} → ${saySentence("Il n'a pas d'enfants.")}
+            <b>le</b>, <b>la</b>, <b>l'</b> and <b>les</b> don't change: ${saySentence("Je n'aime pas le café.")}
+            And after <i>être</i> nothing changes: ${saySentence("Ce n'est pas un problème.")} (It's not a problem.)</li>
+        <li>In everyday speech the <i>ne</i> is often left out: ${saySentence("Je parle pas anglais.")} You will hear this all the time, in Quebec too.
+            Understand it, but write <i>ne</i>, and say it when you speak carefully, in an exam for example.</li>
+        </ul>
+
+        <h3>The cards</h3>
+        <ul>
+        <li><b>Listen:</b> you hear a form or a verb and say what it means.</li>
+        <li><b>Say it:</b> a day later you see the English and say the French aloud before you look.</li>
+        <li><b>Singular or plural?</b> you hear <i>il aime</i> or <i>ils aiment</i> (and <i>elle habite</i> or <i>elles habitent</i>) and pick the one you heard.</li>
+        <li><b>Fill the gap:</b> a short sentence with a verb, or <i>ne … pas</i>, missing.</li>
+        </ul>
+    """.trimIndent()
+
+    val VerbesEnEr = Lesson(
+        key = VerbsKey,
+        // 1 (2026-12-08): before the owner's reviewer.
+        version = 1,
+        // Short enough for Home to show it whole on two lines.
+        deckName = "Français::Grammaire::02 Les verbes en -er + ne … pas",
+        language = DeckLanguage.French,
+        intro = keepEndings(VerbsIntro),
+        // The forms of aimer and the pair that needs both il aime and ils aiment; the verbs, the second pair right after
+        // habiter; then the sentences, the negative ones last.
+        notes = Aimer.flatMap { form -> listOf(aimerNote(form)) + if (form.id == "aimer-ils") listOf(AimePair) else emptyList() } +
+            ErVerbs.flatMap { verb -> listOf(verbNote(verb)) + if (verb.id == "habiter") listOf(HabitePair) else emptyList() } +
+            ErSentences.map(::verbSentenceNote),
+    )
+
+    val All: List<Lesson> = listOf(EtreAvoirPresent, MaisonVieQuotidienne, VerbesEnEr)
 }
