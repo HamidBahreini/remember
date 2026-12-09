@@ -54,6 +54,12 @@ internal suspend fun assertEveryCardRenders(db: RememberDatabase, notes: NoteRep
                     assertFalse(name, faces.front.html.contains(note.fields.getValue("MeaningA")))
                     assertTrue(name, faces.back.html.contains(note.fields.getValue(meaning)) && !faces.back.html.contains(">${note.fields.getValue(other)}<"))
                 }
+                "phrase" -> { // what do you say: the situation, no French and no audio before the answer
+                    val phrase = note.fields.getValue("Phrase")
+                    assertTrue(name, faces.front.html.contains(note.fields.getValue("Situation")) && !faces.front.html.contains(phrase))
+                    assertTrue(name, faces.front.playItems.isEmpty())
+                    assertEquals(name, listOf(PlayItem.Tts("fr_FR", phrase.replace('\u00A0', ' '))), faces.back.playItems)
+                }
                 else -> error("$name: a note type the lesson checks don't know")
             }
         }

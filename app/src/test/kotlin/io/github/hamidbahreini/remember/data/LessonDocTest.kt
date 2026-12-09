@@ -19,6 +19,7 @@ class LessonDocTest {
         BuiltInLessons.MaisonVieQuotidienne to "vocabulaire-01-la-maison.md",
         BuiltInLessons.VerbesEnEr to "02-verbes-en-er-ne-pas.md",
         BuiltInLessons.NombresHeuresJoursPrix to "vocabulaire-02-nombres-heure-jours-prix.md",
+        BuiltInLessons.PoserDesQuestions to "03-poser-des-questions.md",
     )
 
     @Test
@@ -106,6 +107,10 @@ object LessonDoc {
             "a number or a day", "Numbers that sound alike",
             form = "number", forms = "numbers", cue = "the number in digits", examples = "days", everyExample = "Every day of the week",
         ),
+        "fr-g03" to GrammarWords(
+            "one word or phrase", "<i>est-ce que</i> or <i>qu'est-ce que</i>?",
+            examples = "question words", everyExample = "Every question word",
+        ),
     )
 
     private fun grammar(lesson: Lesson): String = buildString {
@@ -130,22 +135,29 @@ object LessonDoc {
         appendLine()
         appendLine(introMarkdown(lesson.intro))
         appendLine()
-        appendLine("## ${section++}. The ${forms.size} ${words.forms}")
-        appendLine()
-        appendLine("Every ${words.form} has two cards: **Listen** (I hear the French and say what it means) and, a day later,")
-        appendLine("**Say it** (I see ${words.cue} and say the French aloud). The note is shown on the back of both.")
-        appendLine()
-        appendLine("| # | French | IPA | English cue | Note |")
-        appendLine("|---|---|---|---|---|")
-        forms.forEachIndexed { index, note ->
-            val f = note.fields
-            appendLine("| ${index + 1} | ${f["Word"]} | /${f["IPA"]}/ | ${inline(f["Meaning"])} | ${inline(f["Notes"])} |")
+        if (forms.isNotEmpty()) {
+            appendLine("## ${section++}. The ${forms.size} ${words.forms}")
+            appendLine()
+            appendLine("Every ${words.form} has two cards: **Listen** (I hear the French and say what it means) and, a day later,")
+            appendLine("**Say it** (I see ${words.cue} and say the French aloud). The note is shown on the back of both.")
+            appendLine()
+            appendLine("| # | French | IPA | English cue | Note |")
+            appendLine("|---|---|---|---|---|")
+            forms.forEachIndexed { index, note ->
+                val f = note.fields
+                appendLine("| ${index + 1} | ${f["Word"]} | /${f["IPA"]}/ | ${inline(f["Meaning"])} | ${inline(f["Notes"])} |")
+            }
         }
         if (verbs.isNotEmpty()) {
             appendLine()
             appendLine("## ${section++}. The ${verbs.size} ${words.examples}")
             appendLine()
-            appendLine("${words.everyExample} has the same two cards, **Listen** first and **Say it** a day later. The back of both shows")
+            if (forms.isEmpty()) {
+                appendLine("${words.everyExample} has two cards: **Listen** (I hear the French and say what it means) and, a day later,")
+                appendLine("**Say it** (I see the English cue and say the French aloud). The back of both shows")
+            } else {
+                appendLine("${words.everyExample} has the same two cards, **Listen** first and **Say it** a day later. The back of both shows")
+            }
             appendLine("the example sentence and reads it aloud.")
             appendLine()
             appendLine("| # | French | IPA | English | Example | Note |")
@@ -170,7 +182,7 @@ object LessonDoc {
             appendLine("| ${index + 1} | $french | ${inline(f["Meaning"])} | ${inline(f["Extra"])} |")
         }
         appendLine()
-        appendLine("## ${section++}. ${words.pairs} (${pairs.size} pairs)")
+        appendLine("## ${section++}. ${inline(words.pairs)} (${pairs.size} ${if (pairs.size == 1) "pair" else "pairs"})")
         appendLine()
         appendLine("The card reads one of the two aloud and shows both written; I pick the one I heard.")
         appendLine("Each pair has two cards, one for each word.")
@@ -180,6 +192,20 @@ object LessonDoc {
         for (note in pairs) {
             val f = note.fields
             appendLine("| ${f["WordA"]} | ${f["MeaningA"]} | ${f["WordB"]} | ${f["MeaningB"]} | ${inline(f["Note"])} |")
+        }
+        val phrases = lesson.notes.filter { it.noteTypeKey == "phrase" }
+        if (phrases.isNotEmpty()) {
+            appendLine()
+            appendLine("## ${section++}. What do you say? (${phrases.size})")
+            appendLine()
+            appendLine("The card shows a situation in English; I say the French aloud, then the back shows it and reads it aloud.")
+            appendLine()
+            appendLine("| # | Situation | French | Note |")
+            appendLine("|---|---|---|---|")
+            phrases.forEachIndexed { index, note ->
+                val f = note.fields
+                appendLine("| ${index + 1} | ${inline(f["Situation"])} | ${inline(f["Phrase"])} | ${inline(f["Notes"])} |")
+            }
         }
     }
 

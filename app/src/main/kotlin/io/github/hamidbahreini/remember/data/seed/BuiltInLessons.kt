@@ -471,48 +471,51 @@ object BuiltInLessons {
     )
 
     /** A common -er verb: the infinitive with its IPA and meaning, and a short sentence with the verb in bold. [id] has no accents. */
-    private class Verb(val id: String, val word: String, val ipa: String, val meaning: String, val sentence: String, val sentenceMeaning: String, val note: String = "")
+    /** A word with an example sentence (the word in bold) and its meaning, and a note. */
+    private class ExampleWord(
+        val id: String, val word: String, val ipa: String, val meaning: String, val sentence: String, val sentenceMeaning: String, val note: String = "",
+    )
 
     // Times and prices as French Canada writes them: 17 h, 3,75 $ (a non-breaking space before h and $).
     private val ErVerbs = listOf(
-        Verb(
+        ExampleWord(
             "parler", "parler", "paʁ.le", "to speak, to talk", "On <b>parle</b> français au Québec.", "People speak French in Quebec.",
             "Here <i>on</i> means “people” in general. Usually no article between <i>parler</i> and a language: <i>je parle français</i>.",
         ),
-        Verb(
+        ExampleWord(
             "habiter", "habiter", "a.bi.te", "to live (in a place)", "J'<b>habite</b> dans un appartement.", "I live in an apartment.",
             "The <b>h</b> is silent: <i>j'habite</i>, and with a liaison <i>nous‿habitons</i> /nu.z‿a.bi.tɔ̃/.",
         ),
-        Verb(
+        ExampleWord(
             "travailler", "travailler", "tʁa.va.je", "to work", "Je <b>travaille</b> de 9\u00A0h à 17\u00A0h.", "I work from 9 to 5.",
             "<b>-ill-</b> sounds /j/: <i>je travaille</i> /ʒə tʁa.vaj/. Times use the 24-hour clock: 17\u00A0h = 5 p.m.",
         ),
-        Verb(
+        ExampleWord(
             "etudier", "étudier", "e.ty.dje", "to study", "Il <b>étudie</b> le français le soir.", "He studies French in the evening.",
             "The <b>i</b> stays in every form: <i>nous‿étudions</i>, <i>vous‿étudiez</i>. " +
                 "After <i>étudier</i> a language takes <i>le</i>; after <i>parler</i> it usually doesn't.",
         ),
-        Verb(
+        ExampleWord(
             "manger", "manger", "mɑ̃.ʒe", "to eat", "Tu <b>manges</b> avec nous\u00A0?", "Are you eating with us?",
             "In the <i>nous</i> form an <b>e</b> keeps the g soft, /ʒ/: <i>nous mangeons</i>.",
         ),
-        Verb(
+        ExampleWord(
             "ecouter", "écouter", "e.ku.te", "to listen (to)", "J'<b>écoute</b> la radio dans la voiture.", "I listen to the radio in the car.",
             "No word for “to”: <i>écouter la radio</i>, <i>écouter le professeur</i>.",
         ),
-        Verb(
+        ExampleWord(
             "regarder", "regarder", "ʁə.ɡaʁ.de", "to watch, to look at", "Ils <b>regardent</b> le hockey à la télé.", "They're watching hockey on TV.",
             "The <b>-ent</b> is silent: /il ʁə.ɡaʁd/. No word for “at”: <i>regarder la carte</i>, to look at the map.",
         ),
-        Verb(
+        ExampleWord(
             "chercher", "chercher", "ʃɛʁ.ʃe", "to look for", "Nous <b>cherchons</b> un appartement.", "We're looking for an apartment.",
             "No word for “for”: <i>chercher un appartement</i>.",
         ),
-        Verb(
+        ExampleWord(
             "commencer", "commencer", "kɔ.mɑ̃.se", "to start, to begin", "Le film <b>commence</b> à 20\u00A0h.", "The movie starts at 8 p.m.",
             "In the <i>nous</i> form <b>ç</b> keeps the /s/ sound: <i>nous commençons</i>.",
         ),
-        Verb(
+        ExampleWord(
             "couter", "coûter", "ku.te", "to cost", "Le billet <b>coûte</b> trois dollars.", "The ticket costs three dollars.",
             "Prices in French Canada are written 3\u00A0$ or 3,75\u00A0$: the $ after the amount, a comma before the cents.",
         ),
@@ -571,7 +574,7 @@ object BuiltInLessons {
         cardOrder = listOf(Listen, SayIt),
     )
 
-    private fun verbNote(verb: Verb) = LessonNote(
+    private fun verbNote(verb: ExampleWord) = LessonNote(
         verbsGuid("verb-${verb.id}"), "french-word",
         keepEndings(
             mapOf(
@@ -917,5 +920,205 @@ object BuiltInLessons {
         } + Days.map(::dayNote) + NumberSentences.map(::numberSentenceNote),
     )
 
-    val All: List<Lesson> = listOf(EtreAvoirPresent, MaisonVieQuotidienne, VerbesEnEr, NombresHeuresJoursPrix)
+    // ---------------------------------------------------------------- Grammaire 03: asking questions
+
+    private const val QuestionsKey = "fr-g03"
+    private fun questionsGuid(part: String) = "remember:$QuestionsKey:$part"
+
+    private const val AtTheEnd = "In everyday speech the question word often comes at the end, without <i>est-ce que</i>."
+
+    /** The question words, each with a question that uses it. Questions use the verbs of lessons 01 and 02. */
+    private val QuestionWords = listOf(
+        ExampleWord("qui", "qui", "ki", "who?", "<b>Qui</b> parle anglais ici\u00A0?", "Who speaks English here?"),
+        ExampleWord(
+            "quoi", "quoi", "kwa", "what? (at the end of a question)", "Tu regardes <b>quoi</b>\u00A0?", "What are you watching?",
+            "At the start of a question, “what” is <i>qu'est-ce que</i>. Alone, <i>Quoi\u00A0?</i> is casual; <i>Pardon\u00A0?</i> is polite.",
+        ),
+        ExampleWord(
+            "ou", "où", "u", "where?", "<b>Où</b> est la pharmacie\u00A0?", "Where is the pharmacy?",
+            "With a grave accent. Without it, <i>ou</i> means “or”; they sound the same.",
+        ),
+        ExampleWord(
+            "quand", "quand", "kɑ̃", "when?", "<b>Quand</b> est-ce que le cours commence\u00A0?", "When does the class start?",
+            "Before a vowel the d sounds /t/: quand‿est-ce que /kɑ̃.t‿ɛs.kə/.",
+        ),
+        ExampleWord(
+            "comment", "comment", "kɔ.mɑ̃", "how?", "<b>Comment</b> ça va\u00A0?", "How are you?",
+            "<i>Comment vous appelez-vous\u00A0?</i> = What is your name? (polite).",
+        ),
+        ExampleWord(
+            "combien", "combien", "kɔ̃.bjɛ̃", "how much? how many?", "Ça coûte <b>combien</b>\u00A0?", "How much does it cost?",
+            "Before a noun: <i>combien de</i>. <i>Vous avez combien d'enfants\u00A0?</i> (How many children do you have?)",
+        ),
+        ExampleWord(
+            "pourquoi", "pourquoi", "puʁ.kwa", "why?", "<b>Pourquoi</b> est-ce que tu étudies le français\u00A0?", "Why are you studying French?",
+            "The answer starts with <i>parce que</i> (because): <i>Parce que j'habite à Montréal.</i>",
+        ),
+        ExampleWord(
+            "quel", "quel", "kɛl", "which? what? (before a noun or <i>est</i>)", "<b>Quel</b> est votre numéro de téléphone\u00A0?",
+            "What is your phone number?",
+            "It agrees with its noun: <i>quel</i>, <i>quelle</i>, <i>quels</i>, <i>quelles</i>, all /kɛl/. <i>Quelle heure est-il\u00A0?</i>",
+        ),
+        ExampleWord(
+            "est-ce-que", "est-ce que", "ɛs.kə", "(starts a yes/no question)", "<b>Est-ce que</b> le magasin est ouvert\u00A0?",
+            "Is the store open?",
+            "It turns a sentence into a question without changing anything else. Before a vowel: <i>est-ce qu'il</i>, <i>est-ce qu'elle</i>.",
+        ),
+        ExampleWord(
+            "qu-est-ce-que", "qu'est-ce que", "kɛs.kə", "what? (at the start of a question)", "<b>Qu'est-ce que</b> tu manges\u00A0?",
+            "What are you eating?",
+            "Literally “what is it that”. At the end of a question it becomes <i>quoi</i>: <i>Vous cherchez quoi\u00A0?</i>",
+        ),
+    )
+
+    private val QuestionSentences = listOf(
+        // Yes or no
+        Sentence("oui-non-est-ce-que", "{{c1::Est-ce que}} tu parles français\u00A0?", "Do you speak French?"),
+        Sentence("oui-non-qu", "{{c1::Est-ce qu'}}il habite à Toronto\u00A0?", "Does he live in Toronto?", "Before a vowel, <i>que</i> becomes <i>qu'</i>."),
+        Sentence(
+            "oui-non-inversion", "{{c1::Parlez}}-vous anglais\u00A0?", "Do you speak English? (formal)",
+            "Inversion: the verb, a hyphen, then the subject. Formal and written; in speech people say <i>Vous parlez anglais\u00A0?</i>",
+        ),
+        Sentence(
+            "oui-non-si", "Tu n'aimes pas le hockey\u00A0? — {{c1::Si}}, j'aime le hockey.", "Don't you like hockey? — Yes, I do.",
+            "<i>si</i> = yes, as the answer to a negative question.",
+        ),
+        // The question word first, with est-ce que
+        Sentence("mot-ou", "{{c1::Où}} est-ce que vous habitez\u00A0?", "Where do you live?"),
+        Sentence(
+            "mot-quand", "{{c1::Quand}} est-ce que le magasin ouvre\u00A0?", "When does the store open?",
+            "Liaison: quand‿est-ce que, with /t/.",
+        ),
+        Sentence("mot-qu-est-ce-que", "{{c1::Qu'est-ce que}} vous cherchez\u00A0?", "What are you looking for?"),
+        Sentence("mot-pourquoi", "{{c1::Pourquoi}} est-ce que le magasin est fermé\u00A0?", "Why is the store closed?"),
+        // The question word at the end, in everyday speech
+        Sentence("fin-ou", "Tu travailles {{c1::où}}\u00A0?", "Where do you work?", AtTheEnd),
+        Sentence("fin-quoi", "Tu cherches {{c1::quoi}}\u00A0?", "What are you looking for?", "At the end, <i>que</i> becomes <i>quoi</i>."),
+        Sentence("fin-quand", "Le cours commence {{c1::quand}}\u00A0?", "When does the class start?", AtTheEnd),
+        Sentence("fin-combien", "Le billet d'autobus coûte {{c1::combien}}\u00A0?", "How much is the bus ticket?"),
+        Sentence(
+            "fin-combien-de", "Vous avez {{c1::combien}} d'enfants\u00A0?", "How many children do you have?",
+            "<i>combien de</i> + a noun; <i>de</i> becomes <i>d'</i> before a vowel.",
+        ),
+        Sentence(
+            "fin-quelle-heure", "Le film commence à {{c1::quelle}} heure\u00A0?", "What time does the movie start?",
+            "<i>heure</i> is feminine, so <i>quelle</i>.",
+        ),
+        // Who, how, which
+        Sentence("qui", "{{c1::Qui}} est ton professeur\u00A0?", "Who is your teacher?"),
+        Sentence("comment", "{{c1::Comment}} ça va\u00A0? — Ça va bien, merci.", "How are you? — I'm fine, thanks."),
+        Sentence(
+            "quel", "{{c1::Quel}} est votre nom\u00A0?", "What is your name?",
+            "On a form, <i>nom</i> is the last name and <i>prénom</i> the first name.",
+        ),
+        Sentence("quelle", "{{c1::Quelle}} est votre adresse\u00A0?", "What is your address?", "<i>adresse</i> is feminine, so <i>quelle</i>; it sounds the same as <i>quel</i>."),
+    )
+
+    /** What to say in a situation, as in the first part of a speaking test: to a stranger, with vous. */
+    private class Ask(val id: String, val situation: String, val phrase: String, val note: String = "")
+
+    private val Asks = listOf(
+        Ask(
+            "repeter", "You didn't understand. Ask the person (<i>vous</i>) to repeat.", "Pouvez-vous répéter, s'il vous plaît\u00A0?",
+            "<i>Pouvez-vous</i> = can you (polite). Shorter: <i>Pardon\u00A0?</i>",
+        ),
+        Ask("lentement", "Ask the person (<i>vous</i>) to speak more slowly.", "Pouvez-vous parler plus lentement, s'il vous plaît\u00A0?"),
+        Ask("comprends", "Say that you don't understand.", "Je ne comprends pas.", "<i>comprendre</i> = to understand."),
+        Ask("anglais", "Ask a stranger whether they speak English.", "Est-ce que vous parlez anglais\u00A0?"),
+        Ask("metro", "Stop a stranger and ask where the metro station is.", "Excusez-moi, où est la station de métro\u00A0?"),
+        Ask(
+            "banque", "Ask whether there is a bank near here.", "Est-ce qu'il y a une banque près d'ici\u00A0?",
+            "<i>il y a</i> = there is, there are.",
+        ),
+        Ask("heure", "Ask what time the pharmacy closes.", "À quelle heure est-ce que la pharmacie ferme\u00A0?"),
+        Ask("prix", "In a store, ask how much it is.", "C'est combien\u00A0?"),
+        Ask("chose", "Point at something and ask what it is.", "Qu'est-ce que c'est\u00A0?"),
+        Ask("habites", "Ask a new classmate (<i>tu</i>) where they live.", "Tu habites où\u00A0?"),
+    )
+
+    private fun questionWordNote(word: ExampleWord) = LessonNote(
+        questionsGuid("word-${word.id}"), "french-word",
+        mapOf(
+            "Word" to word.word, "Meaning" to word.meaning, "IPA" to word.ipa,
+            "Sentence" to word.sentence, "SentenceMeaning" to word.sentenceMeaning, "Notes" to word.note,
+        ),
+        cardOrder = listOf(Listen, SayIt),
+    )
+
+    private fun questionNote(sentence: Sentence) = LessonNote(
+        questionsGuid("cloze-${sentence.id}"), "cloze",
+        mapOf("Text" to sentence.french, "Meaning" to sentence.meaning, "Extra" to sentence.extra),
+    )
+
+    private fun askNote(ask: Ask) = LessonNote(
+        questionsGuid("ask-${ask.id}"), "phrase",
+        mapOf("Situation" to ask.situation, "Phrase" to ask.phrase, "Notes" to ask.note),
+    )
+
+    private val EstCePair = LessonNote(
+        questionsGuid("pair-est-ce-que"), "minimal-pair",
+        mapOf(
+            "WordA" to "est-ce que", "MeaningA" to "(a yes/no question)", "WordB" to "qu'est-ce que", "MeaningB" to "what …?",
+            "Note" to "<i>est-ce que</i> /ɛs.kə/ starts with a vowel; <i>qu'est-ce que</i> /kɛs.kə/ with /k/.",
+        ),
+    )
+
+    private val QuestionsIntro = """
+        <h2>Asking questions</h2>
+        <p>To ask for information you need two things: a way to make a yes/no question, and the question words.</p>
+        <p>Tap ▶ to hear a question (🐢 plays it slowly), then say it aloud yourself.</p>
+
+        <h3>Three ways to ask a yes/no question</h3>
+        <ol>
+        <li><b>The voice goes up</b> (everyday speech): the sentence doesn't change, only the voice rises at the end.
+            ${saySentence("Vous parlez anglais\u00A0?")} The app's voice may hardly rise; listen for it when people speak.</li>
+        <li><b><i>est-ce que</i> at the start</b> (correct everywhere, and the easiest): ${saySentence("Est-ce que vous parlez anglais\u00A0?")}
+            Before a vowel, <i>qu'</i>: ${saySentence("Est-ce qu'il habite ici\u00A0?")}</li>
+        <li><b>Inversion</b> (formal and written; learn to recognize it): the verb, a hyphen, then the subject.
+            ${saySentence("Parlez-vous anglais\u00A0?")} Also in fixed phrases: ${saySentence("Comment allez-vous\u00A0?")}</li>
+        </ol>
+        <p>Answer with ${say("oui")} (yes) or ${say("non")} (no). After a negative question, “yes” is ${say("si")}:
+        ${saySentence("Tu n'aimes pas le café\u00A0? — Si\u00A0!")} (Don't you like coffee? — Yes, I do!)</p>
+
+        <h3>The question words</h3>
+        <table class="forms">${QuestionWords.take(8).joinToString("") { row(Form(it.id, it.word, it.ipa, it.meaning, gloss = it.meaning.substringBefore(" ("))) }}</table>
+
+        <h3>Where the question word goes</h3>
+        <ul>
+        <li>At the start, followed by <i>est-ce que</i>: ${saySentence("Où est-ce que tu habites\u00A0?")}
+            “What” at the start is <i>qu'est-ce que</i>: ${saySentence("Qu'est-ce que tu cherches\u00A0?")}</li>
+        <li>In everyday speech, often at the end, without <i>est-ce que</i>: ${saySentence("Tu habites où\u00A0?")}
+            At the end, “what” is <i>quoi</i>: ${saySentence("Tu cherches quoi\u00A0?")}</li>
+        <li><i>quel</i> agrees with its noun (<i>quel</i>, <i>quelle</i>, <i>quels</i>, <i>quelles</i>), and all four sound /kɛl/:
+            ${saySentence("Quel est votre nom\u00A0?")} ${saySentence("Quelle heure est-il\u00A0?")}</li>
+        <li><i>pourquoi</i> is answered with <i>parce que</i>: ${saySentence("Parce que j'habite à Montréal.")}</li>
+        </ul>
+
+        <h3>Being polite</h3>
+        <p>Use <i>vous</i> with a stranger, in a store or at work, and in a speaking test. Start with ${say("Excusez-moi")} (excuse me)
+        and end with ${say("s'il vous plaît")} (please). If you didn't understand: ${saySentence("Pouvez-vous répéter, s'il vous plaît\u00A0?")}</p>
+
+        <h3>The cards</h3>
+        <ul>
+        <li><b>Listen</b> and <b>Say it</b> for each question word, as in the earlier lessons.</li>
+        <li><b>Which one did you hear?</b> <i>est-ce que</i> or <i>qu'est-ce que</i>.</li>
+        <li><b>Fill the gap:</b> the question word, or what makes the question, in a short question.</li>
+        <li><b>What do you say?</b> At the end, a situation in English: you ask the question in French, aloud.</li>
+        </ul>
+    """.trimIndent()
+
+    val PoserDesQuestions = Lesson(
+        key = QuestionsKey,
+        // 1 (2026-12-09): before the owner's reviewer.
+        version = 1,
+        deckName = "Français::Grammaire::03 Poser des questions",
+        language = DeckLanguage.French,
+        intro = QuestionsIntro,
+        // The question words with the pair after the second of its two, the gap sentences, then the questions to say.
+        notes = QuestionWords.flatMap { word ->
+            listOf(questionWordNote(word)) + if (word.id == "qu-est-ce-que") listOf(EstCePair) else emptyList()
+        } + QuestionSentences.map(::questionNote) + Asks.map(::askNote),
+    )
+
+    val All: List<Lesson> = listOf(EtreAvoirPresent, MaisonVieQuotidienne, VerbesEnEr, NombresHeuresJoursPrix, PoserDesQuestions)
 }
