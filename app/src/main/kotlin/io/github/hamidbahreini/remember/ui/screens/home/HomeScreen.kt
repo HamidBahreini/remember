@@ -97,6 +97,7 @@ fun HomeScreen(
     onBrowse: (DeckRow?) -> Unit,
     modifier: Modifier = Modifier,
     onOpenAskAi: () -> Unit = {},
+    onAddCardsFromText: (DeckRow) -> Unit = {},
     /** The button of a backup alert: "Reconnect" (true) or "Open backups" (false). */
     onBackupAlert: (reconnect: Boolean) -> Unit = {},
     /** The offer on a new installation (no study of mine yet): restore from Drive (true) or from a file (false); or "Not now". */
@@ -151,7 +152,7 @@ fun HomeScreen(
                 }
             }
             items(decks, key = { it.id }) { deck ->
-                DeckLine(deck, onOpenDeck, onAddSubDeck, onAddNote, onBrowse, onRename, onOptions, onDelete)
+                DeckLine(deck, onOpenDeck, onAddSubDeck, onAddNote, onAddCardsFromText, onBrowse, onRename, onOptions, onDelete)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
         }
@@ -346,6 +347,7 @@ private fun DeckLine(
     onOpenDeck: (DeckRow) -> Unit,
     onAddSubDeck: (DeckRow) -> Unit,
     onAddNote: (DeckRow) -> Unit,
+    onAddCardsFromText: (DeckRow) -> Unit,
     onBrowse: (DeckRow) -> Unit,
     onRename: (DeckRow) -> Unit,
     onOptions: (DeckRow) -> Unit,
@@ -395,6 +397,7 @@ private fun DeckLine(
                     },
                 )
                 item(R.string.deck_menu_add_note, onAddNote)
+                item(R.string.deck_menu_add_from_text, onAddCardsFromText)
                 item(R.string.deck_menu_browse, onBrowse)
                 item(R.string.deck_menu_options, onOptions)
                 item(R.string.deck_menu_add_sub_deck, onAddSubDeck)

@@ -907,4 +907,73 @@
     <string name="ask_ai_cost_below">کمتر از %1$s</string>
     <string name="ask_ai_save_first">اول تغییراتت را ذخیره کن</string>
     <string name="editor_history_by_ai_model">توسط هوش مصنوعی (%1$s)</string>
+    <!-- افزودن کارت از متن (SPEC §9.2) -->
+    <string name="deck_menu_add_from_text">افزودن کارت از متن…</string>
+    <string name="add_cards_title">افزودن کارت از متن</string>
+    <string name="add_cards_step_type">۱. نوع کارت</string>
+    <string name="add_cards_step_ask">۲. از Gemini بپرس</string>
+    <string name="add_cards_step_paste">۳. جواب را بچسبان</string>
+    <string name="add_cards_type_word">واژه</string>
+    <string name="add_cards_type_word_about">یک واژه با حرف تعریف، معنی، تلفظ و یک مثال. اول آن را می‌شنوی و یک روز بعد آن را می‌گویی.</string>
+    <string name="add_cards_type_cloze">جمله با جای خالی</string>
+    <string name="add_cards_type_cloze_about">جمله‌ای با واژه‌هایی که باید جایشان را پر کنی.</string>
+    <string name="add_cards_type_phrase">عبارت برای گفتن</string>
+    <string name="add_cards_type_phrase_about">یک موقعیت؛ عبارتی را که به آن می‌خورد می‌گویی.</string>
+    <string name="add_cards_type_basic">رو و پشت</string>
+    <string name="add_cards_type_basic_about">یک واژه یا پرسش روی کارت و جوابش پشت آن.</string>
+    <string name="add_cards_type_basic_reverse">رو و پشت، از هر دو طرف</string>
+    <string name="add_cards_type_basic_reverse_about">دو کارت: از رو به پشت و از پشت به رو.</string>
+    <string name="add_cards_topic">موضوع (اختیاری)</string>
+    <string name="add_cards_topic_example">مثلاً: در مطب پزشک</string>
+    <string name="add_cards_count">تعداد</string>
+    <string name="add_cards_copy_prompt">کپی پرامپت برای Gemini</string>
+    <string name="add_cards_ask_help">پرامپت به Gemini می‌گوید چه بنویسد و چطور، تا برنامه بتواند جوابش را بخواند.</string>
+    <string name="add_cards_prompt_copied">کپی شد. آن را در برنامهٔ Gemini بچسبان. وقتی Gemini جواب داد، زیر جوابش روی Copy بزن و به اینجا برگرد.</string>
+    <string name="add_cards_paste">چسباندن</string>
+    <string name="add_cards_open_file">باز کردن فایل</string>
+    <string name="add_cards_clear">پاک کردن</string>
+    <string name="add_cards_answer">جواب Gemini</string>
+    <string name="add_cards_clipboard_empty">چیزی برای چسباندن نیست. اول جواب Gemini را کپی کن.</string>
+    <string name="add_cards_file_unreadable">این فایل خوانده نمی‌شود.</string>
+    <string name="add_cards_file_too_big">این فایل برای کارت‌ها زیادی بزرگ است (بیش از ۱ مگابایت).</string>
+    <string name="add_cards_nothing_found">در این متن کارتی نیست. همهٔ جواب Gemini را بچسبان: هر کارت یک خط است و بین فیلدهایش « | » هست.</string>
+    <plurals name="add_cards_to_add">
+        <item quantity="one">%d یادداشت برای افزودن</item>
+        <item quantity="other">%d یادداشت برای افزودن</item>
+    </plurals>
+    <plurals name="add_cards_left_out">
+        <item quantity="one">%d مورد کنار گذاشته شد: از قبل در کارت‌هایت هست یا دو بار در متن آمده</item>
+        <item quantity="other">%d مورد کنار گذاشته شد: از قبل در کارت‌هایت هست یا دو بار در متن آمده</item>
+    </plurals>
+    <plurals name="add_cards_not_read">
+        <item quantity="one">%d خط خوانده نمی‌شود</item>
+        <item quantity="other">%d خط خوانده نمی‌شود</item>
+    </plurals>
+    <plurals name="add_cards_problem_columns">
+        <item quantity="one">خط %1$d: %2$d فیلد به جای %3$d.</item>
+        <item quantity="other">خط %1$d: %2$d فیلد به جای %3$d.</item>
+    </plurals>
+    <string name="add_cards_problem_empty">خط %1$d: %2$s خالی است.</string>
+    <string name="add_cards_problem_no_gap">خط %1$d: جای خالی ندارد. جای خالی این‌طور نوشته می‌شود: {{c1::word}}</string>
+    <string name="add_cards_problem_missing_column">سطر عنوان‌ها ستون %s را ندارد، پس چیزی افزوده نمی‌شود.</string>
+    <string name="add_cards_warning_unused">ستون %s به کار نمی‌رود.</string>
+    <string name="add_cards_warning_no_gender">خط %1$d: %2$s جنس (m یا f) ندارد و حرف تعریفش هم آن را نشان نمی‌دهد.</string>
+    <string name="add_cards_skipped_in_cards">خط %1$d: %2$s از قبل در %3$s هست.</string>
+    <string name="add_cards_skipped_repeated">خط %1$d: %2$s در خط %3$d هم آمده.</string>
+    <string name="add_cards_section_to_add">برای افزودن</string>
+    <plurals name="add_cards_add">
+        <item quantity="one">افزودن %d یادداشت</item>
+        <item quantity="other">افزودن %d یادداشت</item>
+    </plurals>
+    <plurals name="add_cards_added">
+        <item quantity="one">%1$d یادداشت با برچسب %3$s به %2$s افزوده شد.</item>
+        <item quantity="other">%1$d یادداشت با برچسب %3$s به %2$s افزوده شد.</item>
+    </plurals>
+    <string name="add_cards_added_later">برای پاک کردنشان در آینده: فهرست یادداشت‌ها، فیلتر با این برچسب، انتخاب همه، حذف.</string>
+    <string name="add_cards_undo">برگرداندن</string>
+    <string name="add_cards_done">تمام</string>
+    <plurals name="add_cards_removed">
+        <item quantity="one">%d یادداشت دوباره پاک شد.</item>
+        <item quantity="other">%d یادداشت دوباره پاک شدند.</item>
+    </plurals>
 </resources>

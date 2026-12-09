@@ -917,4 +917,73 @@
     <string name="ask_ai_cost_below">under %1$s</string>
     <string name="ask_ai_save_first">Save your changes first</string>
     <string name="editor_history_by_ai_model">by AI (%1$s)</string>
+    <!-- Add cards from text (SPEC §9.2) -->
+    <string name="deck_menu_add_from_text">Add cards from text…</string>
+    <string name="add_cards_title">Add cards from text</string>
+    <string name="add_cards_step_type">1. Card type</string>
+    <string name="add_cards_step_ask">2. Ask Gemini</string>
+    <string name="add_cards_step_paste">3. Paste the answer</string>
+    <string name="add_cards_type_word">Word</string>
+    <string name="add_cards_type_word_about">A word with its article, meaning, pronunciation and an example. You hear it first; a day later you say it.</string>
+    <string name="add_cards_type_cloze">Gap sentence</string>
+    <string name="add_cards_type_cloze_about">A sentence with words to fill in.</string>
+    <string name="add_cards_type_phrase">Phrase to say</string>
+    <string name="add_cards_type_phrase_about">A situation; you say the phrase that fits it.</string>
+    <string name="add_cards_type_basic">Front and back</string>
+    <string name="add_cards_type_basic_about">A word or question on the front, its answer on the back.</string>
+    <string name="add_cards_type_basic_reverse">Front and back, both ways</string>
+    <string name="add_cards_type_basic_reverse_about">Two cards: front to back, and back to front.</string>
+    <string name="add_cards_topic">Topic (optional)</string>
+    <string name="add_cards_topic_example">for example: at the doctor\'s</string>
+    <string name="add_cards_count">Cards</string>
+    <string name="add_cards_copy_prompt">Copy the prompt for Gemini</string>
+    <string name="add_cards_ask_help">The prompt tells Gemini what to write and how, so that the app can read its answer.</string>
+    <string name="add_cards_prompt_copied">Copied. Paste it in the Gemini app. When Gemini has answered, tap Copy under its answer and come back here.</string>
+    <string name="add_cards_paste">Paste</string>
+    <string name="add_cards_open_file">Open a file</string>
+    <string name="add_cards_clear">Clear</string>
+    <string name="add_cards_answer">Gemini\'s answer</string>
+    <string name="add_cards_clipboard_empty">Nothing to paste. Copy Gemini\'s answer first.</string>
+    <string name="add_cards_file_unreadable">This file can\'t be read.</string>
+    <string name="add_cards_file_too_big">This file is too big for cards (over 1 MB).</string>
+    <string name="add_cards_nothing_found">No cards in this text. Paste Gemini\'s whole answer: each card is a line with “ | ” between its fields.</string>
+    <plurals name="add_cards_to_add">
+        <item quantity="one">%d note to add</item>
+        <item quantity="other">%d notes to add</item>
+    </plurals>
+    <plurals name="add_cards_left_out">
+        <item quantity="one">%d left out: already in your cards, or twice in the text</item>
+        <item quantity="other">%d left out: already in your cards, or twice in the text</item>
+    </plurals>
+    <plurals name="add_cards_not_read">
+        <item quantity="one">%d line can\'t be read</item>
+        <item quantity="other">%d lines can\'t be read</item>
+    </plurals>
+    <plurals name="add_cards_problem_columns">
+        <item quantity="one">Line %1$d: %2$d field instead of %3$d.</item>
+        <item quantity="other">Line %1$d: %2$d fields instead of %3$d.</item>
+    </plurals>
+    <string name="add_cards_problem_empty">Line %1$d: %2$s is empty.</string>
+    <string name="add_cards_problem_no_gap">Line %1$d: no gap. A gap is written {{c1::word}}.</string>
+    <string name="add_cards_problem_missing_column">The header line has no column %s, so nothing can be added.</string>
+    <string name="add_cards_warning_unused">The column %s isn\'t used.</string>
+    <string name="add_cards_warning_no_gender">Line %1$d: %2$s has no gender (m or f), and its article doesn\'t show it.</string>
+    <string name="add_cards_skipped_in_cards">Line %1$d: %2$s is already in %3$s.</string>
+    <string name="add_cards_skipped_repeated">Line %1$d: %2$s is also on line %3$d.</string>
+    <string name="add_cards_section_to_add">To add</string>
+    <plurals name="add_cards_add">
+        <item quantity="one">Add %d note</item>
+        <item quantity="other">Add %d notes</item>
+    </plurals>
+    <plurals name="add_cards_added">
+        <item quantity="one">%1$d note added to %2$s, with the tag %3$s.</item>
+        <item quantity="other">%1$d notes added to %2$s, with the tag %3$s.</item>
+    </plurals>
+    <string name="add_cards_added_later">To remove them later: Browse notes, filter by this tag, Select all, Delete.</string>
+    <string name="add_cards_undo">Undo</string>
+    <string name="add_cards_done">Done</string>
+    <plurals name="add_cards_removed">
+        <item quantity="one">The note was removed again.</item>
+        <item quantity="other">The %d notes were removed again.</item>
+    </plurals>
 </resources>

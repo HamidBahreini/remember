@@ -16,6 +16,7 @@ import io.github.hamidbahreini.remember.ui.screens.deck.DeckIntroDestination
 import io.github.hamidbahreini.remember.ui.screens.deckoptions.DeckOptionsDestination
 import io.github.hamidbahreini.remember.ui.screens.editor.NoteEditorDestination
 import io.github.hamidbahreini.remember.ui.screens.home.HomeDestination
+import io.github.hamidbahreini.remember.ui.screens.importcards.AddCardsDestination
 import io.github.hamidbahreini.remember.ui.screens.notetypes.NoteTypeEditorDestination
 import io.github.hamidbahreini.remember.ui.screens.notetypes.NoteTypesDestination
 import io.github.hamidbahreini.remember.ui.screens.review.ReviewDestination
@@ -44,6 +45,10 @@ data class ReviewRoute(val deckId: Long)
 /** Adding a note ([noteId] 0, optionally into [deckId]) or editing one. 0 means "none". */
 @Serializable
 data class NoteEditorRoute(val noteId: Long = 0, val deckId: Long = 0)
+
+/** Adding cards to [deckId] from text a chatbot wrote (SPEC §9.2). The view model reads `deckId`. */
+@Serializable
+data class AddCardsRoute(val deckId: Long)
 
 /** The app's settings. */
 @Serializable
@@ -111,6 +116,7 @@ fun RememberNavHost(
                 onOpenStats = { navController.navigate(StatsRoute) },
                 onOpenAskAi = { navController.navigate(AskAiThreadsRoute) },
                 onAddNote = { deckId -> navController.navigate(NoteEditorRoute(deckId = deckId)) },
+                onAddCardsFromText = { deckId -> navController.navigate(AddCardsRoute(deckId)) },
                 onBrowse = { deckId -> navController.navigate(BrowseRoute(deckId ?: 0)) },
                 // A deck with an introduction (a lesson) shows it first; any other deck starts studying at once.
                 onOpenDeck = { deckId, hasIntro -> navController.navigate(if (hasIntro) DeckIntroRoute(deckId) else ReviewRoute(deckId)) },
@@ -131,6 +137,9 @@ fun RememberNavHost(
                 onAskAi = { noteId -> navController.navigate(AskAiChatRoute(noteId = noteId)) },
                 onBack = { navController.popBackStack() },
             )
+        }
+        composable<AddCardsRoute> {
+            AddCardsDestination(onBack = { navController.popBackStack() })
         }
         composable<DeckOptionsRoute> {
             DeckOptionsDestination(onBack = { navController.popBackStack() })
