@@ -283,6 +283,9 @@ Reviews per day, true retention (last 30 days), due forecast (next 14 days), str
 - French text in lessons has a non-breaking space before ? and !, so they never wrap onto a new line.
 - The full content of every lesson is exported to `docs/lessons/` (a test keeps it in step), so a second reviewer can check the French.
 - Later lessons follow the same shape. AI-written lessons (Phase 3+) go through the AI Inbox like any other AI content (§6.6).
+- **Next lessons (the owner's OK, 2026-12-08), in the order that leads toward TEF Canada:** Grammaire 02 "Les verbes en -er au présent + ne … pas" (most French verbs, and negation: most simple sentences); Vocabulaire 02 "Les nombres, l'heure, les jours et les prix" (TEF listening is full of numbers, times, dates and prices; 70–99 are hard to hear; speaking Section A asks prices and opening hours); Grammaire 03 "Poser des questions" (speaking Section A is asking for information); then, if time allows, Grammaire 04 "aller, faire, venir, prendre + le futur proche". Later: the town, services and transport; partitive articles and quantities; the passé composé (writing Section A); adjectives; object pronouns.
+  - Where it is natural, the contexts are Canadian, as in TEF Canada: prices like 4,99 $, times like 14 h 30, Canadian places and services.
+  - Each lesson is written to `docs/lessons/` and checked by the owner's reviewer before it reaches the real app.
 
 ---
 
@@ -610,6 +613,16 @@ Official format: two role-plays with an examiner. Section A, 5 min: obtain infor
   - Explain how I back up the keystore and its passwords. Without them, updates can't be installed over the existing app.
   - The dev app (`io.github.hamidbahreini.remember.dev`) is separate, so testing never risks the real app's data.
 - **Never uninstall without a backup.** Show this warning on the backup screen.
+
+### 9.2 Add cards from text (2026-12-08)
+So I can keep adding study material on my own without a new build. A simplified form of the CSV import above; export and JSON wait.
+- A deck's menu has "Add cards from text…". I choose a card type: in a French deck French Word, Cloze, Phrase or Basic; in an English deck Phrase, Cloze, Basic or Basic + reverse.
+- "Copy the prompt for Gemini" copies a prompt for the Gemini app (or any chatbot), in English, with an optional topic and number of cards I typed: one card per line, a header line with the column names, fields separated by " | " (French and English text never use "|", and it survives copying on the phone), everything in one code block. It gives my level for the deck's language (§2), asks for meanings in English (simple English in an English deck), nouns with their article, and the gender (m/f) wherever the article doesn't show it (l', les, des). For a Cloze, the gap is written `{{c1::…}}`. A Persian meaning column only when "Also explain in Persian" is on.
+- I paste the answer, or open a text file. The app accepts what Gemini usually writes without cleaning by hand: a code block, a Markdown table (outer pipes and the separator line), " | " lines, tab-separated lines, and CSV with quotes. A header line maps columns by name (in any order, unknown columns named as a warning); without one, the columns must be in the prompt's order. `**bold**` becomes bold; other text is taken as written.
+- A preview before anything is added: the notes to add; the ones skipped because the deck already has a note of that type with the same first field, or the paste repeats it; each line that can't be read, with its line number and why (too few or too many columns, an empty first field, a Cloze without a gap); a French noun whose gender the article shows (le, la, un, une) gets it from the article, otherwise a warning.
+- "Add N notes" adds them with source "import"; their history says "by the app or an import". Every note of the batch gets the tag `import-YYYY-MM-DD` (a second batch the same day `import-YYYY-MM-DD-2`, and so on), so Browse finds the batch and "Select all" + "Delete" removes it. Undo right after the import removes the whole batch.
+- New cards come in the order of the paste; a French Word's listening card comes before its say-it card, as in the built-in lessons.
+- Audio is text-to-speech, as on every card without a recording. Pictures can be added afterwards in the editor.
 
 ---
 

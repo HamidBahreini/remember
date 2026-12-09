@@ -225,6 +225,22 @@ Planned for the owner as the only user: no setup screens or texts for other peop
   - Done (2026-12-08): kept with the owner's private notes (not in the repository): changing a model and its thinking level, the second model and when it helps, the other models worth trying (with the price to add for one the table doesn't know), every AI message with what it means and what to do, and where to start reading to continue the project.
 - Order (the owner's timing, 2026-12-07; 3.16 and the OK for 3.10 added 2026-12-08): 3.13, 3.14 with the daily-limit switch, 3.16, 3.7, 3.8, the rest of 3.9, then 3.10 as soon as 3.7, 3.8 and the rest of 3.9 pass (the owner's OK; a backup first), then 3.15; all a few days before the owner's Claude subscription ends, so there is time for fixes. Whether the default model should change if Google keeps overloading gemini-3.8-flash: answered by 3.16 (it changed).
 
+**Before 2026-12-16: studying on my own** (the owner's OK, 2026-12-08). Nothing new after 12-13; 12-14 to 12-16 are kept for fixes.
+- [ ] 3.17 Fixes from the owner's Phase 3 checks, as they come.
+- [ ] 3.18 "Add cards from text" (SPEC §9.2): new study material without a new build.
+  - A deck's menu gets "Add cards from text…". I choose a card type (French deck: French Word, Cloze, Phrase, Basic; English deck: Phrase, Cloze, Basic, Basic + reverse), optionally a topic and how many cards, and tap "Copy the prompt for Gemini". The prompt asks for one card per line, fields separated by " | " (a character French and English text don't use, which survives copying on the phone), a header line with the column names, in one code block; meanings in English (simple English in an English deck); my level for that language; nouns with their article, and their gender (m/f) when the article doesn't show it (l', les, des).
+  - I paste Gemini's answer (or open a .txt/.csv/.tsv file). The app reads a code block, a Markdown table (with its separator line and outer pipes), " | " lines, tab-separated lines and CSV with quotes, without any cleaning by hand; a header line maps the columns by name. `**bold**` becomes bold.
+  - A preview: the new notes as they will be added; notes the deck already has (same type, same first field) and lines repeated in the paste are skipped; lines the app can't read are named with the reason; a French noun without a gender the article shows gets it from le/la/un/une, otherwise a warning.
+  - "Add N notes": source "import", every note tagged with its batch (`import-2026-12-09`, then `import-2026-12-09-2`, …), its history says it came from an import; new cards in the order of the paste, a French Word's listening card first (as in the lessons). Undo right after; later, Browse finds a batch by its tag, and "Select all" + "Delete" removes it. No database change.
+  - Tests (parsing every format, mapping, duplicates, genders, tags, order, undo), en/fa strings, screenshots (en/fa × light/dark), the prompt in `docs/`, then on the phone with a real answer from the Gemini app.
+- [ ] 3.19 Lesson "Français::Grammaire::02 Les verbes en -er au présent + ne … pas". Then written to `docs/lessons/` for the owner's reviewer.
+- [ ] 3.20 Lesson "Français::Vocabulaire::02 Les nombres, l'heure, les jours et les prix" (Canadian contexts as in TEF Canada: 4,99 $, 14 h 30). Then `docs/lessons/` for the reviewer.
+- [ ] 3.21 Lesson "Français::Grammaire::03 Poser des questions". Then `docs/lessons/` for the reviewer.
+- [ ] 3.22 If time allows: lesson "Français::Grammaire::04 aller, faire, venir, prendre + le futur proche".
+- [ ] 3.23 Sunday 12-13: the reviewer's fixes, the full check, then the real app (a backup first) with the import and the new lessons; the owner's checklist.
+- [ ] 3.24 The owner's private guide gets "Adding cards with Gemini".
+- Left out before 12-16: AI card generation in the app and the AI Inbox (Phase 4: a database change, too risky without anyone to fix it; the Gemini app does the generating), 3.11, 3.12, pictures for imported cards, export and Anki import, the Claude client, any database change.
+
 After that (or later, if time runs out):
 - [ ] 3.11 Settings → Advanced → Prompts: view, edit, reset to default (the owner's changes saved in `PromptOverride`).
 - [ ] 3.12 Long threads: the older part summarized by the cheap model and sent instead (the whole thread stays saved).
