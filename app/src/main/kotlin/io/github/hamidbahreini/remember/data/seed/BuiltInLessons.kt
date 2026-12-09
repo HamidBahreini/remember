@@ -687,5 +687,235 @@ object BuiltInLessons {
             ErSentences.map(::verbSentenceNote),
     )
 
-    val All: List<Lesson> = listOf(EtreAvoirPresent, MaisonVieQuotidienne, VerbesEnEr)
+    // ---------------------------------------------------------------- Vocabulaire 02: numbers, the time, the days and prices
+
+    private const val NumbersKey = "fr-v02"
+    private fun numbersGuid(part: String) = "remember:$NumbersKey:$part"
+
+    // Everything read aloud is written in words: "4,99 $" would be read as "quatre virgule quatre-vingt-dix-neuf".
+    // The digits are in the meanings and the notes.
+
+    /** The numbers that get cards. The meaning is the number in digits, so "Say it" shows the digits. */
+    private val Numbers = listOf(
+        Form("1", "un", "œ̃", "1", "Before a feminine noun: <i>une</i> /yn/, <i>une pomme</i>. Many speakers say /ɛ̃/, the vowel of <i>pain</i>."),
+        Form("2", "deux", "dø", "2", "Before a vowel, a liaison with /z/: <i>deux‿ans</i> /dø.z‿ɑ̃/. Don't confuse it with <i>douze</i> /duz/, 12."),
+        Form("3", "trois", "tʁwa", "3", "Before a vowel, a liaison with /z/: <i>trois‿enfants</i> /tʁwa.z‿ɑ̃.fɑ̃/."),
+        Form("4", "quatre", "katʁ", "4"),
+        Form("5", "cinq", "sɛ̃k", "5", "The <b>q</b> is pronounced: /sɛ̃k/."),
+        Form("6", "six", "sis", "6", "/sis/ alone, /si/ before a consonant (<i>six livres</i>), /siz/ before a vowel (<i>six‿ans</i> /si.z‿ɑ̃/)."),
+        Form("7", "sept", "sɛt", "7", "The <b>p</b> is silent."),
+        Form("8", "huit", "ɥit", "8", "Before a consonant the <b>t</b> is often silent: <i>huit jours</i> /ɥi ʒuʁ/."),
+        Form("9", "neuf", "nœf", "9", "Before <i>ans</i> and <i>heures</i> the <b>f</b> sounds /v/: <i>neuf‿ans</i> /nœ.v‿ɑ̃/, <i>neuf‿heures</i> /nœ.v‿œʁ/."),
+        Form("10", "dix", "dis", "10", "Like <i>six</i>: /dis/ alone, /di/ before a consonant (<i>dix minutes</i>), /diz/ before a vowel (<i>dix‿ans</i>)."),
+        Form("11", "onze", "ɔ̃z", "11"),
+        Form("12", "douze", "duz", "12", "Don't confuse it with <i>deux</i> /dø/, 2."),
+        Form("13", "treize", "tʁɛz", "13", "Don't confuse it with <i>seize</i> /sɛz/, 16."),
+        Form("14", "quatorze", "ka.tɔʁz", "14"),
+        Form("15", "quinze", "kɛ̃z", "15"),
+        Form("16", "seize", "sɛz", "16", "Don't confuse it with <i>treize</i> /tʁɛz/, 13. After 16 comes 10 + 7, <i>dix-sept</i> (17), then <i>dix-huit</i> (18) and <i>dix-neuf</i> (19)."),
+        Form("20", "vingt", "vɛ̃", "20", "The <b>g</b> and the <b>t</b> are silent, but the t is heard from 21 to 29: <i>vingt-deux</i> /vɛ̃t.dø/."),
+        Form("30", "trente", "tʁɑ̃t", "30"),
+        Form("40", "quarante", "ka.ʁɑ̃t", "40"),
+        Form("50", "cinquante", "sɛ̃.kɑ̃t", "50"),
+        Form("60", "soixante", "swa.sɑ̃t", "60", "The <b>x</b> sounds /s/."),
+        Form(
+            "70", "soixante-dix", "swa.sɑ̃t.dis", "70",
+            "60 + 10. Then 60 + 11 and so on: <i>soixante et onze</i> (71), <i>soixante-douze</i> (72) … <i>soixante-dix-neuf</i> (79).",
+        ),
+        Form("80", "quatre-vingts", "ka.tʁə.vɛ̃", "80", "4 × 20. It loses its <b>s</b> when another number follows: <i>quatre-vingt-un</i> (81), without <i>et</i>."),
+        Form("90", "quatre-vingt-dix", "ka.tʁə.vɛ̃.dis", "90", "80 + 10: <i>quatre-vingt-onze</i> (91) … <i>quatre-vingt-dix-neuf</i> (99)."),
+        Form("100", "cent", "sɑ̃", "100", "<i>deux cents</i> (200) has an s, but not when a number follows: <i>deux cent cinquante</i> (250)."),
+        Form(
+            "1000", "mille", "mil", "1\u00A0000",
+            "Never an s: <i>deux mille</i>. Written with a space: 1\u00A0000, 2\u00A0500. A year: <i>deux mille vingt-six</i> (2026).",
+        ),
+    )
+
+    /** The introduction's first table: 0 to 20, with the three that are built from ten. */
+    private val ZeroToTwenty = listOf(Form("0", "zéro", "ze.ʁo", "0")) + Numbers.take(16) +
+        listOf(Form("17", "dix-sept", "di.sɛt", "17"), Form("18", "dix-huit", "di.zɥit", "18"), Form("19", "dix-neuf", "diz.nœf", "19")) +
+        Numbers.first { it.id == "20" }
+    private val Tens = Numbers.dropWhile { it.id != "30" }
+
+    private const val Weekend = "The weekend is <i>le week-end</i>; in Quebec people often say <i>la fin de semaine</i>."
+    private val Days = listOf(
+        Noun(
+            "lundi", "lundi", M, "lœ̃.di", "Monday", "Le magasin est fermé le <b>lundi</b>.", "The store is closed on Mondays.",
+            "Days are masculine and have no capital letter. <i>le lundi</i> = on Mondays, every Monday. Many speakers say /lɛ̃.di/.",
+        ),
+        Noun(
+            "mardi", "mardi", M, "maʁ.di", "Tuesday", "J'ai un cours de français <b>mardi</b>.", "I have a French class on Tuesday.",
+            "Without <i>le</i>: this Tuesday, the next one.",
+        ),
+        Noun("mercredi", "mercredi", M, "mɛʁ.kʁə.di", "Wednesday", "On mange au restaurant <b>mercredi</b> soir.", "We're eating at a restaurant on Wednesday evening."),
+        Noun(
+            "jeudi", "jeudi", M, "ʒø.di", "Thursday", "Le <b>jeudi</b>, je travaille à la maison.", "On Thursdays, I work from home.",
+            "<b>eu</b> is /ø/, as in <i>deux</i>.",
+        ),
+        Noun("vendredi", "vendredi", M, "vɑ̃.dʁə.di", "Friday", "<b>Vendredi</b>, on regarde un film.", "On Friday, we're watching a movie."),
+        Noun(
+            "samedi", "samedi", M, "sam.di", "Saturday", "Le <b>samedi</b>, les enfants jouent au hockey.", "On Saturdays, the children play hockey.",
+            "The <b>e</b> in the middle is silent: /sam.di/. $Weekend",
+        ),
+        Noun("dimanche", "dimanche", M, "di.mɑ̃ʃ", "Sunday", "La pharmacie est ouverte le <b>dimanche</b>.", "The pharmacy is open on Sundays.", Weekend),
+    )
+
+    private val NumberSentences = listOf(
+        Sentence(
+            "time-14h30", "Il est {{c1::quatorze}} heures trente.", "It's 2:30 p.m. (14\u00A0h\u00A030)",
+            "Written 14\u00A0h\u00A030. In conversation people also say <i>deux heures et demie</i> (de l'après-midi).",
+        ),
+        Sentence("time-9h", "Le magasin ouvre à {{c1::neuf}} heures.", "The store opens at 9 a.m.", "<i>neuf‿heures</i>: the f sounds /v/, /nœ.v‿œʁ/."),
+        Sentence(
+            "time-21h", "La pharmacie ferme à {{c1::vingt et une}} heures.", "The pharmacy closes at 9 p.m. (21\u00A0h)",
+            "<i>heure</i> is feminine, so 21\u00A0h is <i>vingt et une heures</i>.",
+        ),
+        Sentence(
+            "time-11h15", "Mon rendez-vous est à {{c1::onze}} heures et quart.", "My appointment is at a quarter past eleven (11\u00A0h\u00A015).",
+            "<i>et quart</i> = a quarter past; <i>et demie</i> = half past; <i>moins le quart</i> = a quarter to.",
+        ),
+        Sentence("time-midi", "Il est {{c1::midi}}.", "It's noon.", "<i>midi</i> = noon, 12\u00A0h; <i>minuit</i> = midnight."),
+        Sentence("time-minutes", "L'autobus arrive dans {{c1::dix}} minutes.", "The bus comes in ten minutes.", "/di mi.nyt/: before a consonant the x of <i>dix</i> is silent."),
+        Sentence(
+            "price-2-50", "Le café coûte {{c1::deux}} dollars cinquante.", "The coffee costs $2.50 (2,50\u00A0$).",
+            "Say the dollars, then the cents. Written 2,50\u00A0$: a comma, then the $ after the amount.",
+        ),
+        Sentence(
+            "price-19-99", "Le livre coûte {{c1::dix-neuf}} dollars quatre-vingt-dix-neuf.", "The book costs $19.99 (19,99\u00A0$).",
+            "<i>dix-neuf</i> /diz.nœf/: the x sounds /z/.",
+        ),
+        Sentence(
+            "price-75", "Ça fait {{c1::soixante-quinze}} dollars.", "That comes to $75 (75\u00A0$).",
+            "<i>soixante-quinze</i> = 60 + 15. <i>Ça fait …</i> = That comes to … (at the till).",
+        ),
+        Sentence(
+            "price-1000", "L'appartement coûte {{c1::mille}} dollars par mois.", "The apartment costs $1,000 a month (1\u00A0000\u00A0$).",
+            "Written with a space between the thousands: 1\u00A0000\u00A0$.",
+        ),
+        Sentence(
+            "age-21", "J'ai {{c1::vingt et un}} ans.", "I'm 21.",
+            "21, 31, 41, 51 and 61 take <i>et</i>: <i>vingt et un</i>, <i>trente et un</i>. For your age, French uses <i>avoir</i> (lesson 01). Liaison: un‿ans /œ̃.n‿ɑ̃/.",
+        ),
+        Sentence("age-71", "Ma grand-mère a {{c1::soixante et onze}} ans.", "My grandmother is 71.", "71 = 60 + 11, with <i>et</i>. 72 = <i>soixante-douze</i>."),
+        Sentence("age-80", "Mon grand-père a {{c1::quatre-vingts}} ans.", "My grandfather is 80.", "80 has an s; 81, <i>quatre-vingt-un</i>, doesn't. Liaison: quatre-vingts‿ans, with /z/."),
+        Sentence(
+            "phone-514", "L'indicatif de Montréal, c'est le {{c1::cinq un quatre}}.", "Montreal's area code is 514.",
+            "Area codes are read digit by digit.",
+        ),
+        Sentence("day-today", "On est {{c1::mardi}} aujourd'hui.", "Today is Tuesday.", "<i>On est</i> + a day: it's … today."),
+    )
+
+    private fun numberNote(form: Form) = LessonNote(
+        numbersGuid("number-${form.id}"), "french-word",
+        mapOf("Word" to form.french, "Meaning" to form.meaning, "IPA" to form.ipa, "Notes" to form.note),
+        cardOrder = listOf(Listen, SayIt),
+    )
+
+    private fun dayNote(day: Noun) = LessonNote(
+        numbersGuid("day-${day.id}"), "french-word",
+        mapOf(
+            "Word" to day.word, "Gender" to day.gender, "Meaning" to day.meaning, "IPA" to day.ipa,
+            "Sentence" to day.sentence, "SentenceMeaning" to day.sentenceMeaning, "Notes" to day.note,
+        ),
+        cardOrder = listOf(Listen, SayIt),
+    )
+
+    private fun numberSentenceNote(sentence: Sentence) = LessonNote(
+        numbersGuid("cloze-${sentence.id}"), "cloze",
+        mapOf("Text" to sentence.french, "Meaning" to sentence.meaning, "Extra" to sentence.extra),
+    )
+
+    /** Two numbers that are easy to mix up by ear. */
+    private fun earPair(id: String, a: Form, b: Form, note: String) = LessonNote(
+        numbersGuid("pair-$id"), "minimal-pair",
+        mapOf("WordA" to a.french, "MeaningA" to a.meaning, "WordB" to b.french, "MeaningB" to b.meaning, "Note" to note),
+    )
+
+    private fun number(id: String) = Numbers.first { it.id == id }
+    private val DeuxDouze = earPair(
+        "deux-douze", number("2"), number("12"),
+        "<i>deux</i> /dø/ ends in a vowel; <i>douze</i> /duz/ ends in /z/ and has the /u/ of <i>tout</i>.",
+    )
+    private val TreizeSeize = earPair("treize-seize", number("13"), number("16"), "<i>treize</i> /tʁɛz/ starts with /tʁ/; <i>seize</i> /sɛz/ with /s/.")
+
+    private val NumbersIntro = """
+        <h2>Numbers, the time, the days and prices</h2>
+        <p>Numbers are everywhere in daily life and in TEF listening: prices, times, ages, phone numbers.
+        Learn 0 to 20 and the tens by heart; the other numbers are built from them.</p>
+        <p>Tap ▶ to hear a number (🐢 plays it slowly), then say it aloud yourself.</p>
+
+        <h3>0 to 20</h3>
+        <table class="forms">${ZeroToTwenty.joinToString("") { row(it) }}</table>
+
+        <h3>The tens, 100 and 1000</h3>
+        <table class="forms">${Tens.joinToString("") { row(it) }}</table>
+
+        <h3>Building the other numbers</h3>
+        <ol>
+        <li><b>21, 31, 41, 51 and 61 take <i>et</i>:</b> ${say("vingt et un")} ${say("trente et un")}
+            The others take a hyphen: ${say("vingt-deux")} ${say("trente-cinq")} ${say("quarante-huit")}</li>
+        <li><b>70 to 79 count on from 60:</b> 60 + 10, 60 + 11 and so on. ${say("soixante-dix")} (70) ${say("soixante et onze")} (71)
+            ${say("soixante-quinze")} (75)</li>
+        <li><b>80 is 4 × 20, and 90 is 80 + 10:</b> ${say("quatre-vingts")} (80) ${say("quatre-vingt-un")} (81, without <i>et</i>)
+            ${say("quatre-vingt-dix")} (90) ${say("quatre-vingt-dix-neuf")} (99). In Belgium and Switzerland you may hear
+            <i>septante</i> (70) and <i>nonante</i> (90); not in Canada or France.</li>
+        <li><b>100 and 1000:</b> ${say("deux cents")} (200) has an s, but ${say("deux cent cinquante")} (250) doesn't: the s stays only at the end.
+            <i>mille</i> never takes an s: ${say("deux mille vingt-six")} (2026).</li>
+        <li><b>Writing numbers:</b> a space between the thousands and a comma for decimals: 1${"\u00A0"}000, 2,5.</li>
+        <li><b>Some numbers change their sound.</b> <i>six</i> and <i>dix</i> are /sis/ and /dis/ alone, /si/ and /di/ before a consonant,
+            and /siz/ and /diz/ with a liaison: ${say("six livres")} ${say("dix‿ans")} The f of <i>neuf</i> sounds /v/ before <i>ans</i>
+            and <i>heures</i>: ${say("neuf‿heures")}</li>
+        </ol>
+
+        <h3>The time</h3>
+        <p>${saySentence("Quelle heure est-il\u00A0?")} (What time is it?) ${saySentence("Il est quatorze heures trente.")} (It's 2:30 p.m.)</p>
+        <ul>
+        <li>Timetables, stores and the TEF use the 24-hour clock, written with <b>h</b>: 9${"\u00A0"}h, 14${"\u00A0"}h${"\u00A0"}30, 21${"\u00A0"}h.</li>
+        <li>In conversation people also use the 12-hour clock: ${say("deux heures et demie")} (half past two),
+            ${say("onze heures et quart")} (a quarter past eleven), ${saySentence("cinq heures moins le quart")} (a quarter to five),
+            with <i>du matin</i>, <i>de l'après-midi</i> or <i>du soir</i> when it isn't clear.</li>
+        <li><i>heure</i> is feminine: ${say("une heure")} ${saySentence("vingt et une heures")} And ${say("midi")} is noon, ${say("minuit")} midnight.</li>
+        </ul>
+
+        <h3>The days</h3>
+        <p>${say("lundi")} ${say("mardi")} ${say("mercredi")} ${say("jeudi")} ${say("vendredi")} ${say("samedi")} ${say("dimanche")}</p>
+        <p>The days are masculine and have no capital letter. <i>lundi</i> is “on Monday” (this one); <i>le lundi</i> is “on Mondays” (every Monday).
+        The weekend is <i>le week-end</i>; in Quebec people often say ${say("la fin de semaine")}</p>
+
+        <h3>Prices</h3>
+        <p>In French Canada a price is written with a comma and the $ after it: 4,99${"\u00A0"}$. You say the dollars, then the cents:
+        ${say("quatre dollars quatre-vingt-dix-neuf")} or just ${say("quatre quatre-vingt-dix-neuf")}</p>
+        <ul>
+        <li>To ask the price: ${say("C'est combien\u00A0?")} or ${say("Ça coûte combien\u00A0?")}</li>
+        <li>At the till: ${saySentence("Ça fait douze dollars.")} (That comes to twelve dollars.)</li>
+        <li>The price on the shelf usually doesn't include the sales taxes (in Quebec, the TPS and the TVQ); they are added at the till.</li>
+        </ul>
+
+        <h3>The cards</h3>
+        <ul>
+        <li><b>Listen:</b> you hear a number or a day and say what it means.</li>
+        <li><b>Say it:</b> a day later you see the number (or the English) and say the French aloud before you look.</li>
+        <li><b>Which one did you hear?</b> <i>deux</i> or <i>douze</i>, <i>treize</i> or <i>seize</i>.</li>
+        <li><b>Fill the gap:</b> a time, a price, an age or a day in a short sentence.</li>
+        </ul>
+    """.trimIndent()
+
+    val NombresHeuresJoursPrix = Lesson(
+        key = NumbersKey,
+        // 1 (2026-12-08): before the owner's reviewer.
+        version = 1,
+        deckName = "Français::Vocabulaire::02 Nombres, heure, jours et prix",
+        language = DeckLanguage.French,
+        intro = NumbersIntro,
+        // The numbers, each pair right after the second of its two numbers; the days; then the sentences.
+        notes = Numbers.flatMap { form ->
+            listOf(numberNote(form)) + when (form.id) {
+                "12" -> listOf(DeuxDouze)
+                "16" -> listOf(TreizeSeize)
+                else -> emptyList()
+            }
+        } + Days.map(::dayNote) + NumberSentences.map(::numberSentenceNote),
+    )
+
+    val All: List<Lesson> = listOf(EtreAvoirPresent, MaisonVieQuotidienne, VerbesEnEr, NombresHeuresJoursPrix)
 }

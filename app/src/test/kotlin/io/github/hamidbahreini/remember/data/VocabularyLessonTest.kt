@@ -235,6 +235,7 @@ class VocabularyLessonTest {
             listOf(
                 "English", "Français", "Français::Grammaire", "Français::Grammaire::01 être & avoir (présent)",
                 "Français::Grammaire::02 Les verbes en -er + ne … pas", "Français::Vocabulaire", deckName,
+                "Français::Vocabulaire::02 Nombres, heure, jours et prix",
             ),
             db.deckDao().all().map { it.name },
         )

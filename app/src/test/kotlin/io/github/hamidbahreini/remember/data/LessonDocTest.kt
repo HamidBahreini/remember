@@ -18,6 +18,7 @@ class LessonDocTest {
         BuiltInLessons.EtreAvoirPresent to "01-etre-avoir.md",
         BuiltInLessons.MaisonVieQuotidienne to "vocabulaire-01-la-maison.md",
         BuiltInLessons.VerbesEnEr to "02-verbes-en-er-ne-pas.md",
+        BuiltInLessons.NombresHeuresJoursPrix to "vocabulaire-02-nombres-heure-jours-prix.md",
     )
 
     @Test
@@ -46,7 +47,7 @@ object LessonDoc {
     private const val Nbsp = ' '
     private const val NoBreakHyphen = '\u2011'
 
-    /** A lesson of nouns with pictures gets its own layout; the grammar lessons share another one. */
+    /** A lesson of nouns with pictures gets its own layout; the others (grammar, and words without pictures) share another one. */
     fun markdown(lesson: Lesson): String = if (lesson.notes.any { it.media.isNotEmpty() }) vocabulary(lesson) else grammar(lesson)
 
     private fun vocabulary(lesson: Lesson): String = buildString {
@@ -88,12 +89,23 @@ object LessonDoc {
         }
     }
 
-    /** What a grammar lesson's gap sentences leave out, and the title of its pairs. */
-    private class GrammarWords(val gap: String, val pairs: String)
+    /**
+     * What a lesson's gap sentences leave out, the title of its pairs, and what its words are: [form] and [forms] are
+     * the words without an example sentence, shown with [cue] on the "Say it" card; [examples] are the words with one.
+     */
+    private class GrammarWords(
+        val gap: String, val pairs: String,
+        val form: String = "form", val forms: String = "forms", val cue: String = "the English cue",
+        val examples: String = "verbs", val everyExample: String = "Every verb",
+    )
 
     private val grammarWords = mapOf(
         "fr-g01" to GrammarWords("the verb", "sont or ont?"),
         "fr-g02" to GrammarWords("a verb, or <i>ne … pas</i>,", "Singular or plural?"),
+        "fr-v02" to GrammarWords(
+            "a number or a day", "Numbers that sound alike",
+            form = "number", forms = "numbers", cue = "the number in digits", examples = "days", everyExample = "Every day of the week",
+        ),
     )
 
     private fun grammar(lesson: Lesson): String = buildString {
@@ -118,10 +130,10 @@ object LessonDoc {
         appendLine()
         appendLine(introMarkdown(lesson.intro))
         appendLine()
-        appendLine("## ${section++}. The ${forms.size} forms")
+        appendLine("## ${section++}. The ${forms.size} ${words.forms}")
         appendLine()
-        appendLine("Every form has two cards: **Listen** (I hear the French and say what it means) and, a day later,")
-        appendLine("**Say it** (I see the English cue and say the French aloud). The note is shown on the back of both.")
+        appendLine("Every ${words.form} has two cards: **Listen** (I hear the French and say what it means) and, a day later,")
+        appendLine("**Say it** (I see ${words.cue} and say the French aloud). The note is shown on the back of both.")
         appendLine()
         appendLine("| # | French | IPA | English cue | Note |")
         appendLine("|---|---|---|---|---|")
@@ -131,9 +143,9 @@ object LessonDoc {
         }
         if (verbs.isNotEmpty()) {
             appendLine()
-            appendLine("## ${section++}. The ${verbs.size} verbs")
+            appendLine("## ${section++}. The ${verbs.size} ${words.examples}")
             appendLine()
-            appendLine("Every verb has the same two cards, **Listen** first and **Say it** a day later. The back of both shows")
+            appendLine("${words.everyExample} has the same two cards, **Listen** first and **Say it** a day later. The back of both shows")
             appendLine("the example sentence and reads it aloud.")
             appendLine()
             appendLine("| # | French | IPA | English | Example | Note |")
