@@ -235,6 +235,7 @@ class VocabularyLessonTest {
             listOf(
                 "English", "Français", "Français::Grammaire", "Français::Grammaire::01 être & avoir (présent)",
                 "Français::Grammaire::02 Les verbes en -er + ne … pas", "Français::Grammaire::03 Poser des questions",
+                "Français::Grammaire::04 aller, faire, venir, prendre",
                 "Français::Vocabulaire", deckName,
                 "Français::Vocabulaire::02 Nombres, heure, jours et prix",
             ),

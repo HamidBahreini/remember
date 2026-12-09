@@ -20,6 +20,7 @@ class LessonDocTest {
         BuiltInLessons.VerbesEnEr to "02-verbes-en-er-ne-pas.md",
         BuiltInLessons.NombresHeuresJoursPrix to "vocabulaire-02-nombres-heure-jours-prix.md",
         BuiltInLessons.PoserDesQuestions to "03-poser-des-questions.md",
+        BuiltInLessons.AllerFaireVenirPrendre to "04-aller-faire-venir-prendre.md",
     )
 
     @Test
@@ -111,6 +112,7 @@ object LessonDoc {
             "one word or phrase", "<i>est-ce que</i> or <i>qu'est-ce que</i>?",
             examples = "question words", everyExample = "Every question word",
         ),
+        "fr-g04" to GrammarWords("the verb (or <i>ne … pas</i> with it)", "Which one did you hear?"),
     )
 
     private fun grammar(lesson: Lesson): String = buildString {

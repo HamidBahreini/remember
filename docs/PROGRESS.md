@@ -248,9 +248,13 @@ Planned for the owner as the only user: no setup screens or texts for other peop
   - Done (2026-12-08), ready for the reviewer: `docs/lessons/03-poser-des-questions.md`. 39 notes, 50 cards (SPEC §5.7): 10 question words, 18 gap sentences, 1 pair (*est-ce que / qu'est-ce que*), and 10 questions to say from a situation (Phrase notes, a first for a lesson).
   - Tests: `QuestionsLessonTest` (the content, every word in its question, every gap sentence a question, *vous* in the questions to say, no-break spaces before ? and !, the introduction, installing, every card rendering, the order, the first study day). The shared card checks know Phrase cards; the document writer has a section for them and leaves out an empty "forms" section.
   - Checked on the emulator: the deck on Home, the whole introduction, the first cards (a word, the pair, a gap sentence). The emulator's speech engine reads "Vous parlez anglais ?" with the same falling pitch as the statement (measured from the audio), so the introduction no longer offers the statement to compare with, and says the app's voice may hardly rise.
-- [ ] 3.22 If time allows: lesson "Français::Grammaire::04 aller, faire, venir, prendre + le futur proche".
+- [x] 3.22 If time allows: lesson "Français::Grammaire::04 aller, faire, venir, prendre + le futur proche".
+  - Done (2026-12-08), ready for the reviewer: `docs/lessons/04-aller-faire-venir-prendre.md`. Deck "Français::Grammaire::04 aller, faire, venir, prendre": 45 notes, 72 cards (SPEC §5.7): 24 forms, 18 gap sentences (5 in the near future), 3 pairs.
+  - Tests: `FourVerbsLessonTest` (the content, liaison marks, the gaps and the near-future sentences, no-break spaces, the introduction's four tables and examples, endings that never break, installing, every card rendering, the order, the first study day).
+  - Checked on the emulator: the deck on Home, the introduction, the first cards and the *vont/font* pair. The emulator's speech engine reads *ils viennent* exactly like "ils vienne" and *ils prennent* like "ils prenne", so the /n/ the pairs rely on is there.
 - [ ] 3.23 Sunday 12-13: the reviewer's fixes, the full check, then the real app (a backup first) with the import and the new lessons; the owner's checklist.
-- [ ] 3.24 The owner's private guide gets "Adding cards with Gemini".
+- [x] 3.24 The owner's private guide gets "Adding cards with Gemini".
+  - Done (2026-12-08): the steps from the deck menu to removing a batch by its tag, and what each message on the screen means.
 - Left out before 12-16: AI card generation in the app and the AI Inbox (Phase 4: a database change, too risky without anyone to fix it; the Gemini app does the generating), 3.11, 3.12, pictures for imported cards, export and Anki import, the Claude client, any database change.
 
 After that (or later, if time runs out):

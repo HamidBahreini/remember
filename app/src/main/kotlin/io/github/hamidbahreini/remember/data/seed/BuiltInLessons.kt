@@ -1120,5 +1120,208 @@ object BuiltInLessons {
         } + QuestionSentences.map(::questionNote) + Asks.map(::askNote),
     )
 
-    val All: List<Lesson> = listOf(EtreAvoirPresent, MaisonVieQuotidienne, VerbesEnEr, NombresHeuresJoursPrix, PoserDesQuestions)
+    // ---------------------------------------------------------------- Grammaire 04: aller, faire, venir, prendre, and the near future
+
+    private const val FourVerbsKey = "fr-g04"
+    private fun fourVerbsGuid(part: String) = "remember:$FourVerbsKey:$part"
+
+    // Six forms of each verb get cards; elle and on sound like il, and elles like ils (the introduction says so).
+    private val Aller = listOf(
+        Form("aller-je", "je vais", "ʒə vɛ", "I go, I'm going"),
+        Form("aller-tu", "tu vas", "ty va", "you go (to one person you know well)", gloss = "you go (informal)"),
+        Form("aller-il", "il va", "il va", "he goes"),
+        Form("aller-nous", "nous allons", "nu.z‿a.lɔ̃", "we go (with <i>nous</i>)", "Liaison: nous‿allons, with /z/.", gloss = "we go"),
+        Form("aller-vous", "vous allez", "vu.z‿a.le", "you go (polite, or to several people)", "Liaison: vous‿allez, with /z/.", gloss = "you go (polite or plural)"),
+        Form("aller-ils", "ils vont", "il vɔ̃", "they go", "/v/. Don't confuse it with <i>ils font</i> /il fɔ̃/, they do."),
+    )
+
+    private val Faire = listOf(
+        Form("faire-je", "je fais", "ʒə fɛ", "I do, I make"),
+        Form("faire-tu", "tu fais", "ty fɛ", "you do, you make (to one person you know well)", gloss = "you do (informal)"),
+        Form("faire-il", "il fait", "il fɛ", "he does, he makes", "The t is silent. <i>Il fait froid.</i> = It's cold (the weather)."),
+        Form(
+            "faire-nous", "nous faisons", "nu fə.zɔ̃", "we do, we make (with <i>nous</i>)",
+            "Here <b>ai</b> sounds /ə/: /fə.zɔ̃/.", gloss = "we do",
+        ),
+        Form(
+            "faire-vous", "vous faites", "vu fɛt", "you do, you make (polite, or to several people)",
+            "Not <i>faisez</i>: like <i>vous êtes</i>, it ends in -tes.", gloss = "you do (polite or plural)",
+        ),
+        Form("faire-ils", "ils font", "il fɔ̃", "they do, they make", "/f/. Don't confuse it with <i>ils vont</i> /il vɔ̃/, they go.", gloss = "they do"),
+    )
+
+    private val Venir = listOf(
+        Form("venir-je", "je viens", "ʒə vjɛ̃", "I come, I'm coming"),
+        Form("venir-tu", "tu viens", "ty vjɛ̃", "you come (to one person you know well)", gloss = "you come (informal)"),
+        Form("venir-il", "il vient", "il vjɛ̃", "he comes", "The t is silent; the word ends in a nasal vowel, /vjɛ̃/."),
+        Form("venir-nous", "nous venons", "nu və.nɔ̃", "we come (with <i>nous</i>)", gloss = "we come"),
+        Form("venir-vous", "vous venez", "vu və.ne", "you come (polite, or to several people)", gloss = "you come (polite or plural)"),
+        Form(
+            "venir-ils", "ils viennent", "il vjɛn", "they come",
+            "Two n's, and the n is heard: /vjɛn/. The singular <i>il vient</i> /vjɛ̃/ has no /n/.",
+        ),
+    )
+
+    private val Prendre = listOf(
+        Form("prendre-je", "je prends", "ʒə pʁɑ̃", "I take", "With food and drinks, “I'll have”: <i>Je prends un café.</i>"),
+        Form("prendre-tu", "tu prends", "ty pʁɑ̃", "you take (to one person you know well)", gloss = "you take (informal)"),
+        Form("prendre-il", "il prend", "il pʁɑ̃", "he takes", "The d is silent."),
+        Form("prendre-nous", "nous prenons", "nu pʁə.nɔ̃", "we take (with <i>nous</i>)", "One n, and /ə/: /pʁə.nɔ̃/.", gloss = "we take"),
+        Form("prendre-vous", "vous prenez", "vu pʁə.ne", "you take (polite, or to several people)", gloss = "you take (polite or plural)"),
+        Form(
+            "prendre-ils", "ils prennent", "il pʁɛn", "they take",
+            "Two n's, and /ɛ/: /pʁɛn/. The singular <i>il prend</i> /pʁɑ̃/ has no /n/.",
+        ),
+    )
+
+    private const val FuturProche = "The near future: <i>aller</i> + a verb in the infinitive, like “I'm going to …”."
+    private val FourVerbSentences = listOf(
+        // aller
+        Sentence("aller-au", "Je {{c1::vais}} au travail en autobus.", "I go to work by bus.", "<i>à</i> + <i>le</i> = <b>au</b>: <i>au travail</i>, <i>au Québec</i>."),
+        Sentence(
+            "aller-epicerie", "Tu {{c1::vas}} à l'épicerie\u00A0?", "Are you going to the grocery store?",
+            "<i>l'épicerie</i> = the grocery store.",
+        ),
+        Sentence(
+            "aller-quebec", "Nous {{c1::allons}} à Québec en fin de semaine.", "We're going to Quebec City on the weekend.",
+            "<i>à Québec</i> = to Quebec City; <i>au Québec</i> = to the province. <i>en fin de semaine</i> = on the weekend (Quebec).",
+        ),
+        // faire
+        Sentence(
+            "faire-froid", "Il {{c1::fait}} froid aujourd'hui.", "It's cold today.",
+            "The weather with <i>faire</i>: <i>il fait froid</i>, <i>il fait chaud</i>, <i>il fait beau</i>.",
+        ),
+        Sentence(
+            "faire-vie", "Qu'est-ce que vous {{c1::faites}} dans la vie\u00A0?", "What do you do for a living?",
+            "A common question when you meet someone.",
+        ),
+        Sentence(
+            "faire-epicerie", "Le samedi, on {{c1::fait}} l'épicerie.", "On Saturdays, we do the grocery shopping.",
+            "<i>faire l'épicerie</i> is said in Quebec; in France, <i>faire les courses</i>.",
+        ),
+        Sentence(
+            "faire-ski", "Ils {{c1::font}} du ski à Mont-Tremblant.", "They go skiing at Mont-Tremblant.",
+            "<i>faire du</i> + a sport: <i>faire du ski</i>, <i>faire du vélo</i>.",
+        ),
+        // venir
+        Sentence(
+            "venir-du", "Je {{c1::viens}} du Mexique.", "I'm from Mexico.",
+            "<i>venir de</i> = to come from. <i>de</i> + <i>le</i> = <b>du</b> (le Mexique); before most feminine countries just <i>de</i>: <i>Je viens de France.</i>",
+        ),
+        Sentence("venir-avec", "Vous {{c1::venez}} avec nous\u00A0?", "Are you coming with us?"),
+        Sentence(
+            "venir-chez", "Ils {{c1::viennent}} chez nous ce soir.", "They're coming to our place tonight.",
+            "<i>chez nous</i> = at or to our place.",
+        ),
+        // prendre
+        Sentence("prendre-metro", "Je {{c1::prends}} le métro tous les jours.", "I take the metro every day."),
+        Sentence(
+            "prendre-cafe", "Qu'est-ce que tu {{c1::prends}}\u00A0? — Un café, s'il te plaît.", "What are you having? — A coffee, please.",
+            "With food and drinks, <i>prendre</i> = to have. <i>s'il te plaît</i> with <i>tu</i>, <i>s'il vous plaît</i> with <i>vous</i>.",
+        ),
+        Sentence("prendre-autobus", "Nous {{c1::prenons}} l'autobus à huit heures.", "We take the bus at eight o'clock."),
+        // the near future
+        Sentence("futur-je", "Je {{c1::vais}} étudier ce soir.", "I'm going to study tonight.", FuturProche),
+        Sentence("futur-on", "On {{c1::va}} regarder un film ce soir.", "We're going to watch a movie tonight."),
+        Sentence("futur-neiger", "Il {{c1::va}} neiger demain.", "It's going to snow tomorrow.", "<i>neiger</i> = to snow; <i>il neige</i> = it's snowing."),
+        Sentence(
+            "futur-negation", "Je {{c1::ne vais pas}} travailler samedi.", "I'm not going to work on Saturday.",
+            "<i>ne … pas</i> goes around <i>aller</i>, not around the second verb.",
+        ),
+        Sentence("futur-avion", "Vous {{c1::allez}} prendre l'avion\u00A0?", "Are you going to take the plane?"),
+    )
+
+    private fun fourVerbsFormNote(form: Form) = LessonNote(
+        fourVerbsGuid("form-${form.id}"), "french-word",
+        keepEndings(mapOf("Word" to form.french, "Meaning" to form.meaning, "IPA" to form.ipa, "Notes" to form.note)),
+        cardOrder = listOf(Listen, SayIt),
+    )
+
+    private fun fourVerbsSentenceNote(sentence: Sentence) = LessonNote(
+        fourVerbsGuid("cloze-${sentence.id}"), "cloze",
+        keepEndings(mapOf("Text" to sentence.french, "Meaning" to sentence.meaning, "Extra" to sentence.extra)),
+    )
+
+    private fun fourVerbsPair(id: String, a: Form, b: Form, note: String) = LessonNote(
+        fourVerbsGuid("pair-$id"), "minimal-pair",
+        mapOf("WordA" to a.french, "MeaningA" to a.gloss, "WordB" to b.french, "MeaningB" to b.gloss, "Note" to note),
+    )
+
+    private val VontFont = fourVerbsPair(
+        "vont-font", Aller.last(), Faire.last(),
+        "<i>vont</i> starts with /v/, <i>font</i> with /f/. Both are said with the upper teeth on the lower lip; /v/ buzzes, /f/ doesn't.",
+    )
+    private val VientViennent = fourVerbsPair(
+        "vient-viennent", Venir[2], Venir.last(),
+        "No liaison tells them apart: only the verb does. <i>il vient</i> /vjɛ̃/ ends in a nasal vowel; <i>ils viennent</i> /vjɛn/ in /n/.",
+    )
+    private val PrendPrennent = fourVerbsPair(
+        "prend-prennent", Prendre[2], Prendre.last(),
+        "<i>il prend</i> /pʁɑ̃/ ends in a nasal vowel; <i>ils prennent</i> /pʁɛn/ in /n/.",
+    )
+
+    private fun verbTable(forms: List<Form>) = "<table class=\"forms\">${forms.joinToString("") { row(it) }}</table>"
+
+    private val FourVerbsIntro = """
+        <h2>aller, faire, venir, prendre, and the near future</h2>
+        <p>Four of the most used verbs in French. All four are irregular, so each form is learned by heart, as with <i>être</i> and <i>avoir</i>.
+        <i>elle</i> and <i>on</i> take the same form as <i>il</i>, and <i>elles</i> the same as <i>ils</i>.</p>
+        <p>Tap ▶ to hear a form (🐢 plays it slowly), then say it aloud yourself.</p>
+
+        <h3>aller: to go</h3>
+        ${verbTable(Aller)}
+        <h3>faire: to do, to make</h3>
+        ${verbTable(Faire)}
+        <h3>venir: to come</h3>
+        ${verbTable(Venir)}
+        <h3>prendre: to take</h3>
+        ${verbTable(Prendre)}
+
+        <h3>Things to notice</h3>
+        <ol>
+        <li><b><i>aller à</i>:</b> <i>à</i> + <i>le</i> becomes <i>au</i>, <i>à</i> + <i>les</i> becomes <i>aux</i>.
+            ${saySentence("Je vais au travail.")} ${saySentence("Elle va à la pharmacie.")} ${saySentence("Tu vas à l'épicerie\u00A0?")}</li>
+        <li><b><i>faire</i></b> is used for many activities and for the weather: ${saySentence("Ils font du ski.")}
+            ${saySentence("Il fait froid.")} (It's cold.) <i>nous faisons</i> is said /fə.zɔ̃/, and <i>vous faites</i> ends like <i>vous êtes</i>.</li>
+        <li><b><i>venir de</i></b> says where someone comes from: ${saySentence("Je viens du Mexique.")} ${saySentence("Elle vient de France.")}</li>
+        <li><b><i>prendre</i></b> is used for transport, and for food and drinks: ${saySentence("Je prends le métro.")}
+            ${saySentence("Je prends un café.")} (I'll have a coffee.)</li>
+        <li><b>Listen for the plural.</b> <i>venir</i> and <i>prendre</i> add /n/ in the plural: ${say("il vient")} ${say("ils viennent")}
+            ${say("il prend")} ${say("ils prennent")} And <i>ils vont</i> (they go) and <i>ils font</i> (they do) differ only in /v/ and /f/:
+            ${say("ils vont")} ${say("ils font")}</li>
+        </ol>
+
+        <h3>The near future: <i>aller</i> + a verb</h3>
+        <p>To say what you are going to do, use <i>aller</i> in the present and then the verb in the infinitive (the form in the dictionary,
+        such as <i>étudier</i>), just like “I'm going to …” in English:</p>
+        <p>${saySentence("Je vais étudier ce soir.")} (I'm going to study tonight.) ${saySentence("Il va neiger demain.")} (It's going to snow tomorrow.)</p>
+        <p><i>ne … pas</i> goes around <i>aller</i>: ${saySentence("Je ne vais pas travailler samedi.")} (I'm not going to work on Saturday.)</p>
+        <p>Time words that go with it: ${say("demain")} (tomorrow), ${say("ce soir")} (tonight), ${say("la semaine prochaine")} (next week),
+        ${say("en fin de semaine")} (on the weekend, in Quebec).</p>
+
+        <h3>The cards</h3>
+        <ul>
+        <li><b>Listen</b> and <b>Say it</b> for six forms of each verb, as in lesson 01.</li>
+        <li><b>Which one did you hear?</b> <i>ils vont</i> or <i>ils font</i>, <i>il vient</i> or <i>ils viennent</i>, <i>il prend</i> or <i>ils prennent</i>.</li>
+        <li><b>Fill the gap:</b> the verb in a short sentence, then in the near future.</li>
+        </ul>
+    """.trimIndent()
+
+    val AllerFaireVenirPrendre = Lesson(
+        key = FourVerbsKey,
+        // 1 (2026-12-09): before the owner's reviewer.
+        version = 1,
+        deckName = "Français::Grammaire::04 aller, faire, venir, prendre",
+        language = DeckLanguage.French,
+        intro = keepEndings(FourVerbsIntro),
+        // The four verbs in turn, each pair after the second of its two forms; then the sentences, the near future last.
+        notes = Aller.map(::fourVerbsFormNote) +
+            Faire.map(::fourVerbsFormNote) + VontFont +
+            Venir.map(::fourVerbsFormNote) + VientViennent +
+            Prendre.map(::fourVerbsFormNote) + PrendPrennent +
+            FourVerbSentences.map(::fourVerbsSentenceNote),
+    )
+
+    val All: List<Lesson> =
+        listOf(EtreAvoirPresent, MaisonVieQuotidienne, VerbesEnEr, NombresHeuresJoursPrix, PoserDesQuestions, AllerFaireVenirPrendre)
 }
