@@ -90,6 +90,25 @@ class CardTextParserTest {
     }
 
     @Test
+    fun `a header line after other lines with a pipe is found, and a line under it may leave out its last field only`() {
+        val parsed = parse(
+            """
+            Here are the cards, with the fields separated by " | ":
+            Word | Gender | Meaning | Notes
+            le pain | m | bread
+            la gare | f
+            - Never use "|" inside a field.
+            """,
+        )
+        assertEquals(listOf(3), parsed.notes.map { it.line })
+        assertEquals(mapOf("Word" to "le pain", "Gender" to "m", "Meaning" to "bread", "Notes" to ""), parsed.notes.single().fields)
+        assertEquals(
+            listOf(LineProblem.ColumnCount(1, 2, 7), LineProblem.ColumnCount(4, 2, 4), LineProblem.ColumnCount(5, 2, 4)),
+            parsed.problems,
+        )
+    }
+
+    @Test
     fun `tab-separated lines, as a spreadsheet copies them`() {
         val parsed = parse("Front\tBack\r\nle livre\tthe book\r\n\r\nla table\tthe table\r\n", CardImportType.Basic)
         assertEquals(listOf(2 to "le livre", 4 to "la table"), parsed.notes.map { it.line to it.fields["Front"] })

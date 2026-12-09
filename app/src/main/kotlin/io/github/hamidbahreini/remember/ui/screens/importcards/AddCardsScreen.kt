@@ -5,15 +5,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -30,18 +36,27 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -73,8 +88,15 @@ fun AddCardsScreen(
     modifier: Modifier = Modifier,
 ) {
     val preview = state.preview
+    val list = rememberLazyListState()
+    // "Added" and "Removed" are at the top, where the list may be far from after a long preview.
+    LaunchedEffect(state.added, state.removed) {
+        if (state.added != null || state.removed != null) list.animateScrollToItem(0)
+    }
     Scaffold(
         modifier = modifier,
+        // The answer field is near the end: the list makes room for the keyboard, so the field stays in sight.
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets.ime),
         topBar = {
             TopAppBar(
                 title = {
@@ -112,7 +134,8 @@ fun AddCardsScreen(
             }
         },
     ) { innerPadding ->
-        LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = innerPadding) {
+        // Padding, not content padding: the list ends above the keyboard, so a focused field can be scrolled into sight.
+        LazyColumn(modifier = Modifier.fillMaxSize().padding(innerPadding), state = list) {
             state.added?.let { batch ->
                 item {
                     Added(batch.noteIds.size, state.deckTitle, batch.tag, onUndo = actions::undo, onDone = onBack)
@@ -138,6 +161,10 @@ fun AddCardsScreen(
 }
 
 private fun LazyListScope.previewItems(preview: ImportPreview) {
+    if (preview.isPrompt) {
+        item { Line(stringResource(R.string.add_cards_pasted_prompt), MaterialTheme.colorScheme.error) }
+        return
+    }
     if (preview.empty) {
         item { Line(stringResource(R.string.add_cards_nothing_found), MaterialTheme.colorScheme.error) }
         return
@@ -238,6 +265,13 @@ private fun Ask(state: AddCardsUiState, actions: AddCardsActions, onCopyPrompt: 
 
 @Composable
 private fun Paste(state: AddCardsUiState, actions: AddCardsActions, onPaste: () -> Unit, onOpenFile: () -> Unit) {
+    // The field is near the end of the list: while I type in it, it stays above the keyboard as that opens.
+    val inSight = remember { BringIntoViewRequester() }
+    var focused by remember { mutableStateOf(false) }
+    val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
+    LaunchedEffect(focused, keyboard) {
+        if (focused && keyboard > 0) inSight.bringIntoView()
+    }
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = onPaste) { Text(stringResource(R.string.add_cards_paste)) }
@@ -255,9 +289,11 @@ private fun Paste(state: AddCardsUiState, actions: AddCardsActions, onPaste: () 
             label = { Text(stringResource(R.string.add_cards_answer)) },
             minLines = 3,
             maxLines = 8,
+            // French and English lines: the keyboard is asked not to correct or capitalize them.
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
             // Cards are written left to right; a line without letters (a code block's ```) stays so on a Persian screen.
             textStyle = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.ContentOrLtr),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().bringIntoViewRequester(inSight).onFocusChanged { focused = it.isFocused },
         )
     }
 }

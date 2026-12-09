@@ -71,7 +71,9 @@ object CardTextParser {
         val warnings = mutableListOf<ImportWarning>()
         val problems = mutableListOf<LineProblem>()
 
-        val headerRow = rows.first().takeIf { isHeader(it.cells, type) }
+        // The header line is the first that names columns: a chatbot may write a line or two before its table.
+        val headerIndex = rows.indexOfFirst { isHeader(it.cells, type) }
+        val headerRow = rows.getOrNull(headerIndex)
         val mapping: List<ImportColumn?> = if (headerRow == null) type.columns else headerMapping(headerRow.cells, type, warnings)
         if (headerRow != null) {
             val missing = type.columns.filter { it.required && it !in mapping }
@@ -82,19 +84,25 @@ object CardTextParser {
 
         val notes = mutableListOf<ParsedNote>()
         val headerKeys = headerRow?.cells?.map(ImportColumn::key)
-        for (row in if (headerRow == null) rows else rows.drop(1)) {
+        rows.forEachIndexed { index, row ->
+            if (index == headerIndex) return@forEachIndexed
+            // Lines before the header line are read as lines without one.
+            val underHeader = headerRow != null && index > headerIndex
             // A chatbot repeats the header line when it writes the cards as several tables.
-            if (headerKeys != null && row.cells.map(ImportColumn::key) == headerKeys) continue
+            if (underHeader && row.cells.map(ImportColumn::key) == headerKeys) return@forEachIndexed
+            val columns = if (underHeader) mapping else type.columns
             val cells = row.cells.toMutableList()
-            while (cells.size > mapping.size && cells.last().isEmpty()) cells.removeAt(cells.lastIndex)
-            // Without a header line a missing field can't be told from a missing column, so the count must fit.
-            if (cells.size > mapping.size || (headerRow == null && cells.size < type.minColumns)) {
-                problems += LineProblem.ColumnCount(row.line, cells.size, if (headerRow == null) type.minColumns else mapping.size)
-                continue
+            while (cells.size > columns.size && cells.last().isEmpty()) cells.removeAt(cells.lastIndex)
+            // Without a header line a missing field can't be told from a missing column, so the count must fit. Under
+            // one, a line may leave out its last field (an empty one), no more: a line with a "|" in a sentence is no card.
+            val fewest = if (underHeader) maxOf(1, columns.size - 1) else type.minColumns
+            if (cells.size > columns.size || cells.size < fewest) {
+                problems += LineProblem.ColumnCount(row.line, cells.size, if (underHeader) columns.size else type.minColumns)
+                return@forEachIndexed
             }
-            while (cells.size < mapping.size) cells += ""
+            while (cells.size < columns.size) cells += ""
             val fields = linkedMapOf<String, String>()
-            mapping.forEachIndexed { index, column -> if (column != null) fields[column.field] = clean(cells[index]) }
+            columns.forEachIndexed { column, field -> if (field != null) fields[field.field] = clean(cells[column]) }
             val problem = checked(row.line, fields, type, warnings)
             if (problem != null) problems += problem else notes += ParsedNote(row.line, fields)
         }

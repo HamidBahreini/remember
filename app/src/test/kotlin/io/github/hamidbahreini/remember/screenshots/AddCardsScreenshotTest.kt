@@ -86,6 +86,16 @@ class AddCardsScreenshotTest(private val variant: ScreenshotVariant) {
         ),
     )
 
+    @Test
+    fun `the prompt pasted instead of Gemini's answer`() = screen(
+        "add_cards_pasted_prompt",
+        french.copy(
+            promptCopied = true,
+            text = "Write 20 French vocabulary cards for my flashcard app. Choose a useful everyday topic yourself.\n\n## About me",
+            preview = ImportPreview(CardImportType.FrenchWord, emptyList(), emptyList(), emptyList(), emptyList(), isPrompt = true),
+        ),
+    )
+
     companion object {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")

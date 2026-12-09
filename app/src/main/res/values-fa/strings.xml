@@ -936,6 +936,7 @@
     <string name="add_cards_clipboard_empty">چیزی برای چسباندن نیست. اول جواب Gemini را کپی کن.</string>
     <string name="add_cards_file_unreadable">این فایل خوانده نمی‌شود.</string>
     <string name="add_cards_file_too_big">این فایل برای کارت‌ها زیادی بزرگ است (بیش از ۱ مگابایت).</string>
+    <string name="add_cards_pasted_prompt">این خودِ پرامپت است، نه جواب Gemini. اول آن را در برنامهٔ Gemini بچسبان؛ بعد جواب Gemini را کپی کن و اینجا بچسبان.</string>
     <string name="add_cards_nothing_found">در این متن کارتی نیست. همهٔ جواب Gemini را بچسبان: هر کارت یک خط است و بین فیلدهایش « | » هست.</string>
     <plurals name="add_cards_to_add">
         <item quantity="one">%d یادداشت برای افزودن</item>
@@ -969,7 +970,7 @@
         <item quantity="one">%1$d یادداشت با برچسب %3$s به %2$s افزوده شد.</item>
         <item quantity="other">%1$d یادداشت با برچسب %3$s به %2$s افزوده شد.</item>
     </plurals>
-    <string name="add_cards_added_later">برای پاک کردنشان در آینده: فهرست یادداشت‌ها، فیلتر با این برچسب، انتخاب همه، حذف.</string>
+    <string name="add_cards_added_later">برای پاک کردنشان در آینده: فهرست یادداشت‌ها، فیلتر با این برچسب، یک یادداشت را نگه دار، انتخاب همه، حذف.</string>
     <string name="add_cards_undo">برگرداندن</string>
     <string name="add_cards_done">تمام</string>
     <plurals name="add_cards_removed">

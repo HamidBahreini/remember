@@ -946,6 +946,7 @@
     <string name="add_cards_clipboard_empty">Nothing to paste. Copy Gemini\'s answer first.</string>
     <string name="add_cards_file_unreadable">This file can\'t be read.</string>
     <string name="add_cards_file_too_big">This file is too big for cards (over 1 MB).</string>
+    <string name="add_cards_pasted_prompt">This is the prompt, not Gemini\'s answer. Paste it in the Gemini app first; then copy Gemini\'s answer and paste that here.</string>
     <string name="add_cards_nothing_found">No cards in this text. Paste Gemini\'s whole answer: each card is a line with “ | ” between its fields.</string>
     <plurals name="add_cards_to_add">
         <item quantity="one">%d note to add</item>
@@ -979,7 +980,7 @@
         <item quantity="one">%1$d note added to %2$s, with the tag %3$s.</item>
         <item quantity="other">%1$d notes added to %2$s, with the tag %3$s.</item>
     </plurals>
-    <string name="add_cards_added_later">To remove them later: Browse notes, filter by this tag, Select all, Delete.</string>
+    <string name="add_cards_added_later">To remove them later: Browse notes, filter by this tag, hold a note, Select all, Delete.</string>
     <string name="add_cards_undo">Undo</string>
     <string name="add_cards_done">Done</string>
     <plurals name="add_cards_removed">

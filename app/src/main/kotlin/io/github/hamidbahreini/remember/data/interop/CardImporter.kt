@@ -34,6 +34,8 @@ data class ImportPreview(
     val skipped: List<SkippedNote>,
     val problems: List<LineProblem>,
     val warnings: List<ImportWarning>,
+    /** The text is the prompt for Gemini, pasted by mistake instead of Gemini's answer. */
+    val isPrompt: Boolean = false,
 ) {
     /** The text holds nothing that looks like a card. */
     val empty: Boolean get() = notes.isEmpty() && skipped.isEmpty() && problems.isEmpty()
@@ -53,6 +55,7 @@ class CardImporter @Inject constructor(
     private val clock: Clock,
 ) {
     suspend fun preview(type: CardImportType, text: String): ImportPreview {
+        if (CardImportPrompts.isPrompt(text)) return ImportPreview(type, emptyList(), emptyList(), emptyList(), emptyList(), isPrompt = true)
         val parsed = CardTextParser.parse(text, type)
         val noteType = noteTypeOf(type)
         val keyField = type.keyField

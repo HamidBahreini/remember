@@ -1,5 +1,6 @@
 package io.github.hamidbahreini.remember.data.interop
 
+import io.github.hamidbahreini.remember.ai.PromptTemplates
 import io.github.hamidbahreini.remember.data.TestNow
 import io.github.hamidbahreini.remember.data.db.RememberDatabase
 import io.github.hamidbahreini.remember.data.entities.ChangedBy
@@ -10,6 +11,7 @@ import io.github.hamidbahreini.remember.data.repositories.DeckRepository
 import io.github.hamidbahreini.remember.data.repositories.NoteRepository
 import io.github.hamidbahreini.remember.data.seed.BuiltInNoteTypes
 import io.github.hamidbahreini.remember.data.testDatabase
+import io.github.hamidbahreini.remember.settings.LearnerProfile
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -19,11 +21,13 @@ import java.util.TimeZone
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 
 /** Adding cards from text (SPEC §9.2): the preview, the batch with its tag and history, the order of the cards, undo. */
 @RunWith(RobolectricTestRunner::class)
@@ -181,6 +185,18 @@ class CardImporterTest {
             for (column in type.columns) assertTrue("${type.name}: ${column.field}", column.field in fields)
             assertTrue(type.name, type.keyField in type.columns.map { it.field })
         }
+    }
+
+    @Test
+    fun `the prompt pasted instead of Gemini's answer adds nothing and is named`() = runTest {
+        val prompt = CardImportPrompts(PromptTemplates(RuntimeEnvironment.getApplication(), db.promptOverrideDao()))
+            .prompt(CardImportType.FrenchWord, DeckLanguage.French, LearnerProfile(), topic = "", count = 20)
+
+        val preview = importer.preview(CardImportType.FrenchWord, prompt)
+
+        assertTrue(preview.isPrompt)
+        assertTrue(preview.notes.isEmpty() && preview.problems.isEmpty())
+        assertFalse(importer.preview(CardImportType.FrenchWord, words).isPrompt)
     }
 
     @Test

@@ -46,6 +46,7 @@ class CardImportPromptsTest {
             assertTrue(what, text.contains("Write 20 "))
             assertTrue(what, text.contains("code block"))
             assertTrue(what, text.contains("Never use \"|\" inside a field."))
+            assertTrue(what, CardImportPrompts.isPrompt(text))
         }
     }
 
@@ -55,6 +56,7 @@ class CardImportPromptsTest {
             val values = CardImportPrompts.values(type, language, profile, "", 20)
             val what = "$language $type $profile"
             for (text in listOf(values.getValue("header") + "\n" + values.getValue("example"), values.getValue("example"))) {
+                assertFalse(what, CardImportPrompts.isPrompt(text))
                 val parsed = CardTextParser.parse(text, type)
                 assertEquals(what, 1, parsed.notes.size)
                 assertTrue("$what: ${parsed.problems}", parsed.problems.isEmpty())

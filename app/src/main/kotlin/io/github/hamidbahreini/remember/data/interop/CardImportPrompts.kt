@@ -20,6 +20,11 @@ class CardImportPrompts @Inject constructor(private val templates: PromptTemplat
         const val DefaultCount = 20
         const val MaxCount = 100
 
+        /** Lines every prompt has and an answer doesn't: the prompt itself was pasted instead of Gemini's answer. */
+        private val PromptMarkers = listOf("## The format", "Write nothing else inside the code block.")
+
+        fun isPrompt(text: String): Boolean = PromptMarkers.all { it in text }
+
         /** The templates of this prompt, for the tests. */
         val Templates: List<String> = CardImportType.entries.map { it.template }.distinct()
 
